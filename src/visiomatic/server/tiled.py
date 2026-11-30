@@ -30,6 +30,7 @@ from tiler import Merger, Tiler #type: ignore
 from .. import package
 from .image import Image, ImageModel
 from .config import override, settings
+from .hdr import HDR_HEADROOM, encode_hdr_jpeg, hdr_available
 
 
 colordict = {
@@ -39,6 +40,18 @@ colordict = {
     'cool': cv2.COLORMAP_COOL,
     'hot': cv2.COLORMAP_HOT
 }
+
+
+
+# Convert the existing sRGB palettes once for display-linear HDR rendering.
+_linear_palette = np.arange(256, dtype=np.uint8).reshape(256, 1)
+hdr_colormaps = {}
+for _name, _code in colordict.items():
+    if _name == 'grey':
+        continue
+    _rgb = cv2.applyColorMap(_linear_palette, _code)[:, 0, ::-1].astype(np.float32) / 255.0
+    hdr_colormaps[_name] = np.where(_rgb <= 0.04045, _rgb / 12.92,
+                                   ((_rgb + 0.055) / 1.055) ** 2.4)
 
 
 
@@ -119,6 +132,8 @@ class TiledModel(BaseModel):
         Tile display gamma.
     quality: int
         JPEG quality (0-100).
+    hdr_available: bool
+        Whether the server can encode Ultra HDR JPEG tiles.
     header: dict
         Image header keyword/value pairs.
     images: List[ImageModel]
@@ -139,6 +154,7 @@ class TiledModel(BaseModel):
     color_saturation: float
     gamma: float
     quality: int
+    hdr_available: bool = False
     header: dict
     images: List[ImageModel]
 
@@ -362,6 +378,7 @@ class Tiled(object):
             color_saturation=self.color_saturation,
             gamma=self.gamma,
             quality=self.quality,
+            hdr_available=hdr_available(),
             header=dict(self.header.items()),
             images=[image.get_model() for image in self.images]
         )
@@ -507,7 +524,8 @@ class Tiled(object):
             contrast: float | None = None,
             gamma: float | None = None,
             colormap: str = 'grey',
-            invert: bool = False) -> np.ndarray:
+            invert: bool = False,
+            hdr: bool = False) -> np.ndarray:
         """
         Process the dynamic range of a tile.
         
@@ -531,6 +549,8 @@ class Tiled(object):
             Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
         invert: bool, optional
             Invert the colormap.
+        hdr: bool, optional
+            Return display-linear samples with HDR headroom.
 
         Returns
         -------
@@ -556,22 +576,11 @@ class Tiled(object):
             ctile = np.nan_to_num(
                 tile[chan] - cminmax[0], nan=0., copy=False
             ) * fac + offset
-            ctile[ctile < 0.] = 0.
-            ctile[ctile > 1.] = 1.
-            ctile = (255.49 * np.power(ctile, invgamma)).astype(np.uint8)
-       	    if invert:
-                ctile = 255 - ctile
-            if (colormap != 'grey'):
-                ctile = cv2.cvtColor(
-                	cv2.applyColorMap(ctile, colordict[colormap]),
-                	cv2.COLOR_BGR2RGB
-                )
-            else:
-                ctile = ctile[:, :, np.newaxis]
         else:
             # Color mode
             cminmax = self.minmax
             if minmax:
+                cminmax = cminmax.copy()
                 iminmax = np.array(minmax, dtype=int)[:, 0] - 1
                 cminmax[iminmax] = np.array(minmax, dtype=np.float32)[:, 1:]
             fac = cminmax[:,1] - cminmax[:,0]
@@ -585,6 +594,7 @@ class Tiled(object):
             ) * fac + offset
             cmix = self.cmix
             if mix is not None:
+                cmix = cmix.copy()
                 indices = np.arange(self.nchannels, dtype=np.float32)
                 imix = np.array(mix, dtype=int)[:, 0] - 1
                 npmix = np.array(mix, dtype=np.float32)[:, 1:]
@@ -597,11 +607,32 @@ class Tiled(object):
                     ctile.shape[1] * ctile.shape[2]
                 )
             ).T.reshape(tile.shape[1], ctile.shape[2], 3).copy()
-            ctile[ctile < 0.0] = 0.0
-            ctile[ctile > 1.0] = 1.0
-            ctile = (255.49 * np.power(ctile, invgamma)).astype(np.uint8)
-       	    if invert:
-                ctile = 255 - ctile
+        if hdr:
+            if invert:
+                ctile = 1.0 - ctile
+            # Keep the default gamma as the reference. Adjust other gamma
+            # settings relative to it before the encoder applies sRGB.
+            np.fmax(ctile, 0.0, out=ctile)
+            exponent = 2.2 * invgamma
+            np.minimum(ctile, HDR_HEADROOM ** (1.0 / exponent), out=ctile)
+            if exponent != 1.0:
+                np.power(ctile, exponent, out=ctile)
+            if channel is not None:
+                if colormap == 'grey':
+                    return ctile[:, :, np.newaxis]
+                # Continue above the colormap endpoint at its brightest hue.
+                levels = (255.49 * np.power(np.minimum(ctile, 1.0), 1.0 / 2.2)).astype(np.uint8)
+                return hdr_colormaps[colormap][levels] * np.maximum(ctile[:, :, np.newaxis], 1.0)
+            return ctile
+
+        np.clip(ctile, 0.0, 1.0, out=ctile)
+        ctile = (255.49 * np.power(ctile, invgamma)).astype(np.uint8)
+        if invert:
+            ctile = 255 - ctile
+        if channel is not None:
+            if colormap == 'grey':
+                return ctile[:, :, np.newaxis]
+            return cv2.cvtColor(cv2.applyColorMap(ctile, colordict[colormap]), cv2.COLOR_BGR2RGB)
         return ctile
 
 
@@ -688,6 +719,7 @@ class Tiled(object):
             gamma: float | None = None,
             colormap: str = 'grey',
             invert: bool = False,
+            hdr: bool = False,
             **_:  Any) -> np.ndarray:
         """
         Compute a gray-level or color image raster from a tile.
@@ -712,6 +744,8 @@ class Tiled(object):
             Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
         invert: bool, optional
             Invert the colormap.
+        hdr: bool, optional
+            Return display-linear samples with HDR headroom.
 
         Returns
         -------
@@ -742,7 +776,8 @@ class Tiled(object):
             contrast=self.contrast if contrast is None else contrast,
             gamma=self.gamma if gamma is None else gamma,
             colormap=colormap,
-            invert=invert
+            invert=invert,
+            hdr=hdr
         )
 
 
@@ -785,6 +820,7 @@ class Tiled(object):
             channel: int | None = None,
             colormap: str = 'grey',
             quality: int | None = None,
+            hdr: bool = False,
             **kwargs: Any) -> bytes:
         """
         Return a JPEG bytestream of a specific tile.
@@ -799,6 +835,8 @@ class Tiled(object):
             Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
         quality: int, optional
             JPEG quality (0-100)
+        hdr: bool, optional
+            Encode an Ultra HDR JPEG with a full-resolution gain map.
         **kwargs:
             Additional get_tile_raster() keyword arguments.
 
@@ -815,13 +853,13 @@ class Tiled(object):
             - The number of requested region tiles exceeds max_region_tile_count.
             - Bounding box coordinates are inconsistent.
         """
+        raster = self.get_tile_raster(  #type: ignore
+            *args, channel=channel, colormap=colormap, hdr=hdr, **kwargs
+        )
+        if hdr:
+            return encode_hdr_jpeg(raster, self.quality if quality is None else quality)
         return self.encode(
-            self.get_tile_raster(  #type: ignore
-                *args,
-                channel=channel,
-                colormap=colormap,
-                **kwargs
-            ),
+            raster,
             channel=channel,
             colormap=colormap,
             quality=quality,

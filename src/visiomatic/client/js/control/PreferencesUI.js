@@ -8,10 +8,13 @@
  * @copyright (c) 2015-2023 CNRS/IAP/CFHT/SorbonneU
  * @author Emmanuel Bertin <bertin@cfht.hawaii.edu>
 */
-import {DomUtil, Util} from 'leaflet';
+import {DomUtil, TileLayer, Util} from 'leaflet';
 
 import {VUtil} from '../util';
 import {UI} from './UI';
+import {FlipSwitch} from './widget';
+
+const hdrPreference = 'visiomaticHDR';
 
 
 export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
@@ -42,6 +45,12 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 		this._className = 'visiomatic-control';
 		this._id = 'visiomatic-preferences';
 		this._sideClass = 'preferences';
+	},
+
+	addTo: function (dest) {
+		const map = dest._sidebar ? dest._map : dest;
+		map.options.hdr = localStorage.getItem(hdrPreference) === 'true';
+		return UI.prototype.addTo.call(this, dest);
 	},
 
 	/**
@@ -108,6 +117,30 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 				this._map.fire('themeChange');
 			}
 		);
+
+		const map = this._map,
+			hdrAvailable = !!this._layer.visio.hdrAvailable,
+			hdrLine = this._addDialogLine('HDR:', this._dialog),
+			hdrElement = this._addDialogElement(hdrLine),
+			hdrSwitch = new FlipSwitch(hdrElement, {
+				id: 'visiomatic-hdr',
+				checked: hdrAvailable && map.options.hdr,
+				title: hdrAvailable ? 'Show brighter highlights on HDR displays' :
+					'Ultra HDR is unavailable on this server'
+			}),
+			hdrInput = hdrElement.querySelector('input');
+
+		hdrInput.disabled = !hdrAvailable;
+		hdrInput.setAttribute('aria-label', 'HDR');
+		hdrSwitch.on('change', () => {
+			map.options.hdr = hdrSwitch.value();
+			localStorage.setItem(hdrPreference, map.options.hdr);
+			map.eachLayer(layer => {
+				if (layer.visio?.hdrAvailable) {
+					TileLayer.prototype.redraw.call(layer);
+				}
+			});
+		});
 	}
 
 });

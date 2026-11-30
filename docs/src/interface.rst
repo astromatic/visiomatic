@@ -174,6 +174,23 @@ The Image Preference dialog gives access to global image display settings:
    Snapshot of the Image Preferences panel.
 
 .. note:: Users with a low bandwidth can improve the reactivity of the display by setting a lower JPEG quality percentage. 
+
+HDR display
+-----------
+
+Open the gear tab (**Preferences**) and turn on **HDR** to show
+brighter image highlights on compatible browser and display combinations.
+The preference is off by default and is saved in the browser. The JPEG
+includes an SDR preview for other displays.
+
+On Python 3.12 and newer, pip installs
+`imagecodecs <https://pypi.org/project/imagecodecs/>`_ with VisiOmatic.
+Its binary wheels include the Ultra HDR encoder.
+
+The server can also use a system installation of
+`libultrahdr 1.4 or newer <https://github.com/google/libultrahdr>`_, including
+on Python 3.10 and 3.11. The toggle is disabled when neither encoder is available.
+
   
 .. #figure:: figures/contrast.jpg
    :alt: Example of contrast adjustments

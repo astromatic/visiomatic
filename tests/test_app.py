@@ -6,8 +6,9 @@ App module tests
 
 from fastapi.testclient import TestClient
 import pytest
+from simplejpeg import decode_jpeg, decode_jpeg_header
 
-from visiomatic.server import app, config
+from visiomatic.server import app, config, hdr
 from .fixures import tmp_cachedir, tmp_image
 
 
@@ -76,6 +77,36 @@ def test_api(client):
     )
     assert response.status_code == 200
 
+
+
+def test_hdr_tiles(client):
+    if not hdr.hdr_available():
+        pytest.skip("Ultra HDR encoder is unavailable")
+
+    image = "/api?FIF=test.fits"
+    assert client.get(image + "&INFO").json()["hdr_available"] is True
+
+    for rendering in ("CHAN=1", "CHAN=1&CMP=hot", "MIX=1:0.5,0.5,0.5"):
+        tile = image + "&JTL=1,0&" + rendering
+        sdr = client.get(tile)
+        result = client.get(tile + "&HDR=1")
+        assert result.status_code == 200
+        assert result.headers["content-type"] == "image/jpeg"
+        assert b"MPF\x00" in result.content
+        assert decode_jpeg_header(result.content)[2] == "YCbCr"
+        assert b"MPF\x00" not in sdr.content
+        assert decode_jpeg(result.content).shape == decode_jpeg(sdr.content).shape
+        assert client.get(tile + "&HDR=1").content == result.content
+        assert client.get(tile).content == sdr.content
+
+
+def test_hdr_unavailable(client, monkeypatch):
+    monkeypatch.setattr(hdr, "_load_encoder", lambda: None)
+    image = "/api?FIF=test.fits"
+    assert client.get(image + "&INFO").json()["hdr_available"] is False
+    tile = image + "&JTL=1,0&CHAN=1"
+    assert client.get(tile + "&HDR=1").status_code == 501
+    assert client.get(tile).status_code == 200
 
 def test_web_client(client):
     """

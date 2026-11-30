@@ -157,6 +157,18 @@ def test_get_tile_raster(tmp_image, tmp_cachedir):
     assert raster.shape[2] == 3
 
 
+
+def test_hdr_raster_preserves_highlights(tmp_image, tmp_cachedir):
+    config.settings["cache_dir"] = tmp_cachedir
+    image = tiled.pickledTiled(tmp_image)
+    pixels = np.array([[[0.0, 0.5, 1.0, 2.0]]], dtype=np.float32)
+    cuts = ((1, 0.0, 1.0),)
+
+    sdr = image.convert_tile(pixels, channel=1, minmax=cuts, gamma=2.2)
+    hdr = image.convert_tile(pixels, channel=1, minmax=cuts, gamma=2.2, hdr=True)
+    assert sdr[0, -1, 0] == sdr[0, -2, 0]
+    np.testing.assert_array_equal(hdr[0, :, 0], pixels[0, 0])
+
 def test_get_encoded_tile(tmp_image, tmp_cachedir):
     """
     Test encoded tile (e.g., JPEG) retrieval and encoding.

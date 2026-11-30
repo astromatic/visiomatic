@@ -27,6 +27,7 @@ from .. import package
 from . import config
 
 from .tiled import colordict, ProfileModel
+from .hdr import HDR_ENCODER_REQUIRED, hdr_available
 from .cache import ImageCache, ImageCacheError
 
 settings = config.settings
@@ -262,6 +263,10 @@ def create_app() -> FastAPI:
                 ge=0,
                 le=100
                 ),
+            HDR: bool = Query(
+                False,
+                title="Encode display tiles as Ultra HDR JPEG"
+                ),
             JTL: str = Query(
                 None,
                 title="Tile coordinates",
@@ -384,6 +389,11 @@ def create_app() -> FastAPI:
                         ) for r in resp
                     )
                 if JTL is not None:
+                    if HDR and not hdr_available():
+                        raise HTTPException(
+                            status_code=501,
+                            detail=HDR_ENCODER_REQUIRED,
+                        )
                     # Regular image tile
                     resp = parse_jtl.findall(JTL)[0]
                     tl = tiled.nlevels - 1 - int(resp[0])
@@ -401,7 +411,8 @@ def create_app() -> FastAPI:
                         gamma=GAM,
                         colormap=CMP,
                         invert=(INV is not None),
-                        quality=QLT
+                        quality=QLT,
+                        hdr=HDR
                     )
                 else:
                     # has to be an image region
@@ -428,7 +439,9 @@ def create_app() -> FastAPI:
                                 "msg": str(err)
                             }]
                         )
-                return responses.Response(content=pix, media_type="image/jpg")
+                return responses.Response(
+                    content=pix, media_type="image/jpeg" if JTL is not None and HDR else "image/jpg"
+                )
         except ImageCacheError as error:
             raise HTTPException(
                 status_code=404,

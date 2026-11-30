@@ -419,6 +419,8 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 				visio.gamma = visioDefault.gamma;
 			}
 
+			visio.hdrAvailable = meta.hdr_available === true;
+
 			// Default compression quality
 			if (meta.quality) {
 				visioDefault.quality = meta.quality;
@@ -1006,10 +1008,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 */
 	getTileUrl: function (coords) {
 		const	visio = this.visio,
-			visioDefault = this.visioDefault,
-			z = this._getZoomForUrl();
+			z = this._getZoomForUrl(),
+			hdr = this._map.options.hdr && visio.hdrAvailable ? '&HDR=1' : '';
 
-		return this.getTileSettingsURL() + '&JTL=' + z.toString() + ',' +
+		return this.getTileSettingsURL() + hdr + '&JTL=' + z.toString() + ',' +
 		 (coords.x + visio.gridSize[z].x * coords.y).toString();
 	},
 

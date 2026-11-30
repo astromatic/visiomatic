@@ -375,6 +375,9 @@ select.visiomatic-control-select:focus {
 	width: 100%;
 	user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;
 }
+div.leaflet-flipswitch {
+	min-width: 68px;
+}
 input.leaflet-flipswitch {
 	display: none;
 }
@@ -397,6 +400,7 @@ label.leaflet-flipswitch {
 	width: 50%;
 	height: 32px;
 	padding: 0;
+	text-align: center;
 	line-height: 32px;
 	font-size: 14px;
 	color: var(--button-background-color);
@@ -407,15 +411,15 @@ label.leaflet-flipswitch {
 }
 .leaflet-flipswitch-inner:before {
 	content: "ON";
-	padding-left: 15px;
+	/* The track is twice the switch width, so 25% reserves the thumb half. */
+	padding-right: 25%;
 	background-color: var(--button-color-on);
-	color: var(--input-color);
+	color: var(--button-color-on-text, white);
 }
 .leaflet-flipswitch-inner:after {
 	content: "OFF";
-	padding-right: 12px;
+	padding-left: 25%;
 	color: var(--input-color);
-	text-align: right;
 }
 .leaflet-flipswitch-button {
 	display: block;

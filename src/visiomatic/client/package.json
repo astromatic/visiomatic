@@ -37,7 +37,7 @@
 		"esbuild": ">=0.25.0",
 		"eslint": "^8.23.1",
 		"jsdoc": "^4.0.4",
-		"playwright": "1.58.2"
+		"playwright": "1.65.1"
 	},
 	"main": "dist/visiomatic.js",
 	"scripts": {
