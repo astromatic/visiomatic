@@ -61,6 +61,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#advanced-settings">Advanced Settings</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#channel-mixing-equalizer2">Channel Mixing </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#image-preferences-contrast">Image Preferences </a></li>
+<li class="toctree-l3"><a class="reference internal" href="#hdr-display">HDR display</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#bookmarks">Bookmarks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#catalog-overlays-make-group">Catalog Overlays </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#region-overlays-location">Region Overlays </a></li>
@@ -246,6 +247,19 @@ compressed the image and the more artifacts in the rendering.</p></li>
 <p class="admonition-title">Note</p>
 <p>Users with a low bandwidth can improve the reactivity of the display by setting a lower JPEG quality percentage.</p>
 </div>
+</section>
+<section id="hdr-display">
+<h3>HDR display<a class="headerlink" href="#hdr-display" title="Link to this heading"></a></h3>
+<p>Open the gear tab (<strong>Preferences</strong>) and turn on <strong>HDR</strong> to show
+brighter image highlights on compatible browser and display combinations.
+The preference is off by default and is saved in the browser. The JPEG
+includes an SDR preview for other displays.</p>
+<p>On Python 3.12 and newer, pip installs
+<a class="reference external" href="https://pypi.org/project/imagecodecs/">imagecodecs</a> with VisiOmatic.
+Its binary wheels include the Ultra HDR encoder.</p>
+<p>The server can also use a system installation of
+<a class="reference external" href="https://github.com/google/libultrahdr">libultrahdr 1.4 or newer</a>, including
+on Python 3.10 and 3.11. The toggle is disabled when neither encoder is available.</p>
 </section>
 <section id="bookmarks">
 <h3>Bookmarks<a class="headerlink" href="#bookmarks" title="Link to this heading"></a></h3>
