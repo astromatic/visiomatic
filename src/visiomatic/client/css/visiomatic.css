@@ -649,77 +649,93 @@ input.leaflet-cmap:checked {
 	display: flow-root;
 }
 
-#visiomatic-control-button-channel-first {
+#visiomatic-control-button-channel-first,
+.visiomatic-bookmark-navigation [data-action="first"] {
 	width: 28px;
 	border-radius: 4px 0px 0px 4px;
 }
 
-#visiomatic-control-button-channel-first >div {
+#visiomatic-control-button-channel-first >div,
+.visiomatic-bookmark-navigation [data-action="first"] > span {
 	mask-image: url(../images/icon-first.svg); -webkit-mask-image: url(../images/icon-first.svg);
 }
 
-#visiomatic-control-button-channel-reverse {
+#visiomatic-control-button-channel-reverse,
+.visiomatic-bookmark-navigation [data-action="reverse"] {
 	width: 28px;
 	border-radius: 0px 0px 0px 0px;
 }
 
-#visiomatic-control-button-channel-reverse >div {
+#visiomatic-control-button-channel-reverse >div,
+.visiomatic-bookmark-navigation [data-action="reverse"] > span {
 	mask-image: url(../images/icon-reverse.svg); -webkit-mask-image: url(../images/icon-reverse.svg);
 }
 
-#visiomatic-control-button-channel-reverse.playing {
+#visiomatic-control-button-channel-reverse.playing,
+.visiomatic-bookmark-navigation [data-action="reverse"].playing {
 	background-color: var(--button-background-color-checked);
 	box-shadow: 1px 1px 2px var(--shadow-color) inset;
 }
 
-#visiomatic-control-button-channel-reverse.playing >div {
+#visiomatic-control-button-channel-reverse.playing >div,
+.visiomatic-bookmark-navigation [data-action="reverse"].playing > span {
 	mask-image: url(../images/icon-pause.svg); -webkit-mask-image: url(../images/icon-pause.svg);
 	background-color: var(--button-color-checked);
 }
 
-#visiomatic-control-button-channel-previous {
+#visiomatic-control-button-channel-previous,
+.visiomatic-bookmark-navigation [data-action="previous"] {
 	width: 28px;
 	border-radius: 0px 0px 0px 0px;
 }
 
-#visiomatic-control-button-channel-previous >div {
+#visiomatic-control-button-channel-previous >div,
+.visiomatic-bookmark-navigation [data-action="previous"] > span {
 	mask-image: url(../images/icon-previous.svg); -webkit-mask-image: url(../images/icon-previous.svg);
 }
 
-#visiomatic-control-button-channel-next {
+#visiomatic-control-button-channel-next,
+.visiomatic-bookmark-navigation [data-action="next"] {
 	width: 28px;
 	border-radius: 0px 0px 0px 0px;
 }
 
-#visiomatic-control-button-channel-next >div {
+#visiomatic-control-button-channel-next >div,
+.visiomatic-bookmark-navigation [data-action="next"] > span {
 	mask-image: url(../images/icon-next.svg); -webkit-mask-image: url(../images/icon-next.svg);
 }
 
-#visiomatic-control-button-channel-play {
+#visiomatic-control-button-channel-play,
+.visiomatic-bookmark-navigation [data-action="play"] {
 	width: 28px;
 	border-radius: 0px 0px 0px 0px;
 }
 
-#visiomatic-control-button-channel-play >div {
+#visiomatic-control-button-channel-play >div,
+.visiomatic-bookmark-navigation [data-action="play"] > span {
 	mask-image: url(../images/icon-play.svg); -webkit-mask-image: url(../images/icon-play.svg);
 }
 
-#visiomatic-control-button-channel-play.playing {
+#visiomatic-control-button-channel-play.playing,
+.visiomatic-bookmark-navigation [data-action="play"].playing {
 	background-color: var(--button-background-color-checked);
 	box-shadow: 1px 1px 2px var(--shadow-color) inset;
 }
 
-#visiomatic-control-button-channel-play.playing >div {
+#visiomatic-control-button-channel-play.playing >div,
+.visiomatic-bookmark-navigation [data-action="play"].playing > span {
 	mask-image: url(../images/icon-pause.svg); -webkit-mask-image: url(../images/icon-pause.svg);
 	background-color: var(--button-color-checked);
 }
 
-#visiomatic-control-button-channel-last {
+#visiomatic-control-button-channel-last,
+.visiomatic-bookmark-navigation [data-action="last"] {
 	width: 28px;
 	border-radius: 0px 4px 4px 0px;
 }
 
-#visiomatic-control-button-channel-last >div {
+#visiomatic-control-button-channel-last >div,
+.visiomatic-bookmark-navigation [data-action="last"] > span {
 	mask-image: url(../images/icon-last.svg); -webkit-mask-image: url(../images/icon-last.svg);
 }
 
@@ -1781,6 +1797,217 @@ cursor: default;
 }
 .sidebar-right .sidebar-close {
 	left: 0px;
+}
+
+
+/* Bookmarks */
+
+a#visiomatic-bookmarks-toggle {
+	mask-image: url(../images/icon-bookmark.svg);
+	-webkit-mask-image: url(../images/icon-bookmark.svg);
+}
+
+.sidebar.bookmarks {
+	width: 290px;
+	max-width: 100%;
+}
+
+.sidebar-left.bookmarks ~ .leaflet-left {
+	left: 304px;
+}
+
+.sidebar-pane .visiomatic-bookmark-dialog {
+	position: static;
+}
+
+.visiomatic-bookmark-actions, .visiomatic-bookmark-navigation,
+.visiomatic-bookmark-settings, .visiomatic-bookmark-row {
+	display: flex;
+	align-items: center;
+}
+
+.visiomatic-bookmark-actions {
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.visiomatic-bookmark-navigation {
+	margin-bottom: 4px;
+}
+
+.visiomatic-bookmark-navigation button {
+	padding: 0;
+	border: 0;
+	flex-shrink: 0;
+}
+
+.visiomatic-bookmark-navigation button > span {
+	display: block;
+	pointer-events: none;
+}
+
+.visiomatic-bookmark-navigation button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.visiomatic-bookmark-navigation .visiomatic-bookmark-repeat {
+	width: 42px;
+	margin-left: 7px;
+}
+
+.visiomatic-bookmark-repeat[data-repeat="once"] > span {
+	mask-image: url(../images/icon-play-once.svg);
+	-webkit-mask-image: url(../images/icon-play-once.svg);
+}
+
+.visiomatic-bookmark-repeat[data-repeat="loop"] > span {
+	mask-image: url(../images/icon-loop.svg);
+	-webkit-mask-image: url(../images/icon-loop.svg);
+}
+
+.visiomatic-bookmark-repeat[data-repeat="bounce"] > span {
+	mask-image: url(../images/icon-back-and-forth.svg);
+	-webkit-mask-image: url(../images/icon-back-and-forth.svg);
+}
+
+.visiomatic-bookmark-settings {
+	gap: 4px;
+	margin-bottom: 10px;
+}
+
+.visiomatic-bookmark-settings label {
+	white-space: nowrap;
+}
+
+.visiomatic-bookmark-dwell {
+	flex: 0 0 94px;
+}
+
+.visiomatic-bookmark-dwell input {
+	padding-right: 62px;
+}
+
+.visiomatic-bookmark-action, .visiomatic-bookmark-handle, .visiomatic-bookmark-restore {
+	background: var(--button-background-color);
+	color: var(--button-color);
+	border: 0;
+	cursor: pointer;
+	font: inherit;
+	box-shadow: -1px -1px 2px var(--shadow-color) inset;
+}
+
+.visiomatic-bookmark-action {
+	padding: 4px 8px;
+	min-height: 27px;
+	border-radius: 4px;
+}
+
+.visiomatic-bookmark-action:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.visiomatic-bookmark-action:hover:enabled, .visiomatic-bookmark-handle:hover,
+.visiomatic-bookmark-restore:hover {
+	background: var(--button-background-color-hover);
+	color: var(--button-color-hover);
+}
+
+.visiomatic-bookmark-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.visiomatic-bookmark-row {
+	position: relative;
+	margin-bottom: 4px;
+	border-radius: 4px;
+	box-shadow: 1px 1px 2px var(--shadow-color);
+}
+
+.visiomatic-bookmark-handle, .visiomatic-bookmark-restore, .visiomatic-bookmark-trash {
+	display: block;
+	flex: 0 0 27px;
+	width: 27px;
+	height: 27px;
+	padding: 0;
+	border: 0;
+}
+
+.visiomatic-bookmark-trash > .visiomatic-control-trash-icon {
+	display: block;
+	pointer-events: none;
+}
+
+.visiomatic-bookmark-handle {
+	border-radius: 4px 0 0 4px;
+	touch-action: none;
+	cursor: grab;
+}
+
+.visiomatic-bookmark-row.dragging {
+	opacity: 0.45;
+}
+
+.visiomatic-bookmark-row.dragging .visiomatic-bookmark-handle {
+	cursor: grabbing;
+}
+
+.visiomatic-bookmark-row.drop-before::before, .visiomatic-bookmark-row.drop-after::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 2px;
+	background: var(--dialog-color);
+	pointer-events: none;
+}
+
+.visiomatic-bookmark-row.drop-before::before {
+	top: -3px;
+}
+
+.visiomatic-bookmark-row.drop-after::after {
+	bottom: -3px;
+}
+
+.visiomatic-bookmark-name {
+	flex: 1;
+	min-width: 0;
+	height: 27px;
+	box-sizing: border-box;
+	padding: 0 6px;
+	border: 0;
+	font: inherit;
+	color: var(--input-color);
+	background: var(--input-background-color);
+	box-shadow: -1px -1px 2px var(--shadow-color) inset;
+}
+
+.visiomatic-bookmark-restore[aria-current="location"] {
+	color: var(--button-color-checked);
+	background: var(--button-background-color-checked);
+}
+
+.visiomatic-bookmark-restore::before {
+	content: '';
+	display: block;
+	width: 15px;
+	height: 15px;
+	margin: auto;
+	background: currentColor;
+	mask: url(../images/icon-location.svg) center / contain no-repeat;
+	-webkit-mask: url(../images/icon-location.svg) center / contain no-repeat;
+}
+
+.visiomatic-bookmark-message {
+	margin: 6px 0;
+}
+
+.visiomatic-bookmark-message:empty {
+	display: none;
 }
 
 /* Server health, matching the PyDIET disk */

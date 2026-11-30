@@ -16,9 +16,10 @@ from visiomatic.server import config
 def main():
     with TemporaryDirectory(prefix="visiomatic-client-") as directory:
         root = Path(directory)
-        (root / "field-a").mkdir()
-        data = np.random.default_rng(1).normal(size=(2, 768, 1024)).astype(np.float32)
-        fits.writeto(root / "field-a" / "sky.fits", data)
+        for field, seed in (("field-a", 1), ("field-b", 2)):
+            (root / field).mkdir()
+            data = np.random.default_rng(seed).normal(size=(2, 768, 1024)).astype(np.float32)
+            fits.writeto(root / field / "sky.fits", data)
         package_dir = Path(__file__).resolve().parents[2] / "src" / "visiomatic"
         config.image_filename = None
         config.settings.update({

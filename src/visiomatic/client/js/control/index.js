@@ -7,6 +7,7 @@
 */
 import "./logo";
 export * from "./exit";
+export * from './BookmarkUI';
 export * from './CatalogUI';
 export * from './ChannelUI';
 export * from './Coords';

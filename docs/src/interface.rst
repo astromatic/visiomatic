@@ -101,10 +101,11 @@ The viewer checks the server when it opens and every ten seconds after that.
 Advanced Settings
 =================
 
-The Advanced Settings menu button gives access to a taskbar with seven tabs (in the default configuration), from top to bottom and as illustrated in :numref:`advanced_menu`:
+The Advanced Settings menu button gives access to a taskbar with the following tabs, from top to bottom. See :numref:`advanced_menu` for an example.
 
 * |equalizer2| Channel Mixing, which allows the user to choose which image channels to use for display, color compositing, or animation.
 * |contrast| Image Preferences, which gives the user control over the image brightness, contrast, color saturation, gamma correction and JPEG compression level. There is also a switch for inverting the color map.
+* Bookmarks, for saving and restoring the image center and zoom.
 * |make-group| Catalog Overlays for superimposing multiple catalogs in vector form, e.g., the 2MASS Point Source Catalog :cite:`2003yCat.2246....0C` or the SDSS Photometric Catalog :cite:`2009ApJS..182..543A`.
 * |location| Region Overlays, for overlaying Points Of Interest (such as local catalogs) or any local vector data sets in `GeoJSON <http://geojson.org/>`_ format.
 * |plot| Profile Overlays, for plotting image profiles and (pseudo-)spectral energy distributions from the full precision pixel values stored on the server.
@@ -194,6 +195,19 @@ The Image Preference dialog gives access to global image display settings:
    Examples of gamma adjustments. A gamma of 1.0 is set in the left image and of 2.0 in the right image, and all other settings are equal in both images. The brightness is strongly affected.
 
 	   
+Bookmarks
+---------
+
+Click **Save current view** to add a bookmark for the current image center and zoom.
+Edit the name in the list and click the location icon to its left to fly to the saved view.
+Drag a row by its handle to move it, or focus the handle and use the Up and Down keys.
+Use the trash icon to delete one bookmark or **Clear all** to clear the current image's list.
+The browser stores a separate list for each image, including the names and ordering.
+The navigation row jumps to the first or last bookmark, steps to a neighbor, or plays the list in either direction.
+Click the active play button to pause.
+**Dwell (s)** sets how long playback stays at a bookmark after arriving. The icon at the right of the navigation row cycles through **No loop**, **Loop**, and **Back and forth**.
+
+
 Catalog Overlays |make-group|
 -----------------------------
 

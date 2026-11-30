@@ -70,6 +70,200 @@ async function newPage(t) {
 	return page;
 }
 
+async function openBookmarks(page, field) {
+	await page.goto(viewerUrl + '/?image=' + field + '/sky.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-bookmarks-toggle').click();
+	await page.waitForFunction(() => !document.querySelector(
+		'.visiomatic-bookmark-actions button'
+	).disabled);
+}
+
+function saveView(page) {
+	return page.getByRole('button', {name: 'Save current view'}).click();
+}
+
+function names(page) {
+	return page.locator('.visiomatic-bookmark-name').evaluateAll(inputs =>
+		inputs.map(input => input.value)
+	);
+}
+
+function getView(page) {
+	return page.evaluate(() => {
+		const {lat, lng} = map.getCenter();
+		return [lat, lng, map.getZoom()];
+	});
+}
+
+function matchesView([lat, lng, zoom]) {
+	return map.getZoom() === zoom && map.project(map.getCenter(), zoom)
+		.distanceTo(map.project([lat, lng], zoom)) < 1;
+}
+
+async function waitForView(page, view) {
+	await page.waitForFunction(matchesView, view);
+}
+
+async function assertView(page, view) {
+	assert.ok(await page.evaluate(matchesView, view),
+		'Expected a view within one display pixel of ' + JSON.stringify(view));
+}
+
+test('bookmarks restore the view, reorder, and persist independently per image', async t => {
+	const page = await newPage(t);
+	await openBookmarks(page, 'field-a');
+	await page.evaluate(() => map.setView([250, 500], 3, {animate: false}));
+	const first = await getView(page);
+	await saveView(page);
+	await page.evaluate(() => map.setView([300, 450], 2, {animate: false}));
+	await saveView(page);
+	await saveView(page);
+	assert.deepEqual(await names(page), ['#1', '#2', '#3']);
+
+	const name = page.getByRole('textbox', {name: 'Rename bookmark #1'});
+	await name.fill('<Cluster>');
+	await name.press('Enter');
+	const restore = page.getByRole('button', {name: 'Restore bookmark <Cluster>'});
+	const renamed = page.getByRole('textbox', {name: 'Rename bookmark <Cluster>'});
+	assert.ok((await restore.boundingBox()).x < (await renamed.boundingBox()).x);
+	await page.evaluate(() => {
+		window.flightFrames = 0;
+		map.on('move', event => {
+			if (event.flyTo) {
+				window.flightFrames++;
+			}
+		});
+	});
+	await restore.click();
+	await waitForView(page, first);
+	assert.ok(await page.evaluate(() => window.flightFrames) > 1);
+
+	const grip = await page.getByRole('button', {name: 'Move bookmark <Cluster>'}).boundingBox();
+	const last = await page.getByRole('button', {name: 'Move bookmark #3'}).boundingBox();
+	await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(last.x + last.width / 2, last.y + last.height - 2, {steps: 10});
+	await page.mouse.up();
+	assert.deepEqual(await names(page), ['#2', '#3', '<Cluster>']);
+	await page.getByRole('button', {name: 'Move bookmark <Cluster>'}).press('ArrowUp');
+	assert.deepEqual(await names(page), ['#2', '<Cluster>', '#3']);
+
+	// A new navigation reloads storage and the map from the server.
+	await openBookmarks(page, 'field-a');
+	assert.deepEqual(await names(page), ['#2', '<Cluster>', '#3']);
+	await page.getByRole('button', {name: 'Restore bookmark <Cluster>'}).click();
+	await waitForView(page, first);
+	await page.getByRole('button', {name: 'Delete bookmark #2'}).click();
+	assert.deepEqual(await names(page), ['<Cluster>', '#3']);
+
+	await openBookmarks(page, 'field-b');
+	assert.deepEqual(await names(page), []);
+	await saveView(page);
+	assert.deepEqual(await names(page), ['#1']);
+
+	await openBookmarks(page, 'field-a');
+	assert.deepEqual(await names(page), ['<Cluster>', '#3']);
+	await page.getByRole('button', {name: 'Clear all bookmarks'}).click();
+	assert.deepEqual(await names(page), []);
+	await openBookmarks(page, 'field-b');
+	assert.deepEqual(await names(page), ['#1']);
+});
+
+test('bookmark navigation flies in order, dwells, and honors all repeat modes', async t => {
+	const page = await newPage(t);
+	await page.clock.install();
+	await openBookmarks(page, 'field-a');
+	const views = [];
+	for (const view of [[250, 500, 3], [300, 450, 2], [400, 600, 3]]) {
+		await page.evaluate(([lat, lng, zoom]) =>
+			map.setView([lat, lng], zoom, {animate: false, reset: true}), view);
+		views.push(await getView(page));
+		await saveView(page);
+	}
+
+	const button = name => page.getByRole('button', {name, exact: true});
+	const repeatIcon = async (name, asset) => {
+		const mode = button('Repeat mode: ' + name);
+		assert.equal(await mode.textContent(), '');
+		assert.equal(await mode.getAttribute('title'), 'Repeat mode: ' + name);
+		assert.match(await mode.locator('span').evaluate(element => getComputedStyle(element).maskImage),
+			new RegExp('/' + asset + '\\.svg'));
+		return mode.boundingBox();
+	};
+	const repeatBox = await repeatIcon('No loop', 'icon-play-once');
+	const lastButtonBox = await button('Go to last bookmark').boundingBox();
+	assert.ok(repeatBox.x >= lastButtonBox.x + lastButtonBox.width);
+	assert.equal(repeatBox.y, lastButtonBox.y);
+	assert.equal(repeatBox.height, lastButtonBox.height);
+	assert.ok(repeatBox.width > lastButtonBox.width);
+
+	let activate = name => button(name).click();
+	const jump = async (name, index) => {
+		await activate(name);
+		await page.clock.runFor(1_000);
+		await waitForView(page, views[index]);
+	};
+	await jump('Go to first bookmark', 0);
+	await jump('Go to next bookmark', 1);
+	await jump('Go to previous bookmark', 0);
+	await jump('Go to last bookmark', 2);
+	await jump('Go to first bookmark', 0);
+
+	const dwell = page.getByRole('spinbutton', {name: 'Dwell (s)'});
+	await page.locator('.visiomatic-bookmark-dwell .leaflet-spinbox-down').click();
+	assert.equal(Number(await dwell.inputValue()), 1.5);
+	await page.locator('.visiomatic-bookmark-dwell .leaflet-spinbox-up').click();
+	assert.equal(Number(await dwell.inputValue()), 2);
+	await dwell.fill('1');
+	await dwell.press('Tab');
+
+	// Freeze wall time so locator waits and machine load don't affect the dwell checks.
+	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+	activate = name => button(name).evaluate(element => element.click());
+	await activate('Play bookmarks forward');
+	await page.clock.runFor(400);
+	await assertView(page, views[0]);
+	await page.clock.runFor(1500);
+	await assertView(page, views[1]);
+	// The second bookmark gets a full dwell after the first flight ends.
+	await page.clock.runFor(400);
+	await assertView(page, views[1]);
+	await page.clock.runFor(1600);
+	await assertView(page, views[2]);
+	await page.clock.runFor(900);
+	assert.equal(await button('Pause bookmarks').count(), 0);
+
+	await activate('Repeat mode: No loop');
+	await repeatIcon('Loop', 'icon-loop');
+	await activate('Play bookmarks forward');
+	await page.clock.runFor(1900);
+	await assertView(page, views[0]);
+	await activate('Pause bookmarks');
+	await page.clock.runFor(2000);
+	await assertView(page, views[0]);
+
+	await jump('Go to last bookmark', 2);
+	await activate('Repeat mode: Loop');
+	await repeatIcon('Back and forth', 'icon-back-and-forth');
+	await activate('Play bookmarks forward');
+	await page.clock.runFor(1900);
+	await assertView(page, views[1]);
+	await page.clock.runFor(1800);
+	await assertView(page, views[0]);
+	await page.clock.runFor(1800);
+	await assertView(page, views[1]);
+	await activate('Pause bookmarks');
+
+	await activate('Repeat mode: Back and forth');
+	await jump('Go to last bookmark', 2);
+	await activate('Play bookmarks backward');
+	await page.clock.runFor(1900);
+	await assertView(page, views[1]);
+	await jump('Go to first bookmark', 0);
+	assert.equal(await button('Pause bookmarks').count(), 0);
+});
+
 test('health disk matches PyDIET colors and recovers after failure and timeout', async t => {
 	const page = await newPage(t);
 	await page.clock.install();

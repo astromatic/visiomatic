@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import glob, math, pickle
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 
 from methodtools import lru_cache #type: ignore
 from math import isnan
-from os import PathLike, path, replace, stat, stat_result, unlink
+from os import PathLike, fsencode, path, replace, stat, stat_result, unlink
 from sys import modules
 from typing import Any, List, NamedTuple, Tuple
 from urllib.parse import quote, unquote
@@ -96,6 +97,8 @@ class TiledModel(BaseModel):
         Name of the web service.
     version: str
         Version of the web service.
+    image_id: str
+        Stable identifier for the image path, used by client-side bookmarks.
     full_size: List[int]
         Full raster size, FITS style (x comes first).
     tile_size: List[int]
@@ -124,6 +127,7 @@ class TiledModel(BaseModel):
     type: str
     version: str
     image_name: str
+    image_id: str
     object_name: str
     full_size: Tuple[int, ...]
     tile_size: Tuple[int, ...]
@@ -346,6 +350,7 @@ class Tiled(object):
             type=package.name,
             version="3.0",
             image_name=self.image_name,
+            image_id=sha256(fsencode(path.normcase(self.filename))).hexdigest(),
             object_name=self.object_name,
             full_size=self.shape[2:0:-1],
             tile_size=self.tile_shape[2:0:-1],

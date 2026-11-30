@@ -435,7 +435,8 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 				visio.framerate = visioDefault.framerate;
 			}
 
-			// Image filename
+			// Image identity and filename
+			visio.imageId = meta.image_id;
 			if (meta.image_name) {
 				visio.imageName = meta.image_name;
 			}

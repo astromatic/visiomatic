@@ -202,11 +202,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 				);
 				this._extraMap.on('move', this._onExtraMapMoving, this);
 				this._extraMap.on('moveend', this._onExtraMapMoved, this);
-				this._extraMap.setView(
-					this._mainMap.getCenter(),
-					this._decideZoom(true)
-				);
-				this._setDisplay(this._decideMinimized());
+				this._onMainMapMoved();
 			}, this));
 		}, this));
 
@@ -373,10 +369,14 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 	_onMainMapMoved: function (e) {
 		if (!this._extraMapMoving) {
 			this._mainMapMoving = true;
-			this._extraMap.setView(
-				this._mainMap.getCenter(),
-				this._decideZoom(true)
-			);
+			try {
+				// Finish mirroring synchronously so a delayed minimap moveend
+				// cannot send the previous center back during a main-map flight.
+				this._extraMap.setView(this._mainMap.getCenter(), this._decideZoom(true),
+					{reset: true, animate: false});
+			} finally {
+				this._mainMapMoving = false;
+			}
 			this._setDisplay(this._decideMinimized());
 		} else {
 			this._extraMapMoving = false;
@@ -433,8 +433,6 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 				this._decideZoom(false)
 			);
 			this._shadowRect.setStyle({opacity: 0, fillOpacity: 0});
-		} else {
-			this._mainMapMoving = false;
 		}
 	},
 
