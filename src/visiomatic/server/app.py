@@ -1,7 +1,7 @@
 """
 Application module
 """
-# Copyright CFHT/CNRS/SorbonneU/CEA/UParisSaclay
+# Copyright CFHT/CNRS/CEA/UParisSaclay
 # Licensed under the MIT licence
 
 from __future__ import annotations
@@ -202,9 +202,10 @@ def create_app() -> FastAPI:
 
         Returns
         -------
-        response: dict
-            Returns {"ok": True} if server is alive.
+        response:  byte stream
+            Returns "ok" string if server is alive.
         """
+        return {"ok": True}
 
 
     # Tile endpoint
