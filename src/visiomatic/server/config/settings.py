@@ -7,7 +7,7 @@ Configuration settings for the application.
 from __future__ import annotations
 
 from os import cpu_count, path
-from typing import Any, Tuple
+from typing import Any, Literal, Tuple
 
 from astropy import units as u #type: ignore[import-untyped]
 from pydantic import Field
@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 from ... import package
+from ..types import AnnotatedQuantity
 from .fields import SField
 
 # Enable imperial units such as inches
@@ -22,6 +23,17 @@ u.imperial.enable()
 
 
 class HostSettings(BaseSettings):
+    """Host and Uvicorn process settings.
+
+    Values may be supplied as keyword arguments or through environment
+    variables prefixed with the package name.
+
+    Examples
+    --------
+    >>> settings = HostSettings(port=8080, workers=2)
+    >>> (settings.host, settings.port, settings.workers)
+    ('localhost', 8080, 2)
+    """
     host: str = SField(
         short='H',
         default="localhost",
@@ -223,11 +235,34 @@ class CacheSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix = f"{package.name}_",
         extra = 'ignore',
+        arbitrary_types_allowed = True
     )
 
 
 
 class AppSettings(BaseSettings):
+    """
+    Grouped application settings.
+
+    Attributes
+    ----------
+    host: HostSettings
+        Host and process settings.
+    image: ImageSettings
+        Image-related settings.
+    server: ServerSettings
+        Web service and data-path settings.
+    engine: EngineSettings
+        Computation-engine settings.
+    cache: CacheSettings
+        Image cache settings.
+
+    Examples
+    --------
+    >>> settings = AppSettings()
+    >>> settings.host.port
+    8010
+    """
     host: BaseSettings = HostSettings()
     image: BaseSettings = ImageSettings()
     server: BaseSettings = ServerSettings()
