@@ -67,7 +67,6 @@
   <ul class="wy-breadcrumbs">
       <li><a href="../../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../../../index.html">Module code</a></li>
-          <li class="breadcrumb-item"><a href="../config.html">visiomatic.server.config</a></li>
       <li class="breadcrumb-item active">visiomatic.server.config.fields</li>
       <li class="wy-breadcrumbs-aside">
       </li>
@@ -78,9 +77,9 @@
            <div itemprop="articleBody">
              
   <h1>Source code for visiomatic.server.config.fields</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">Group and define Pydantic-compatible fields.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 <span class="c1"># Copyright UParisSaclay/CEA/CFHT/CNRS</span>
 <span class="c1"># Licensed under the MIT licence</span>
 
@@ -95,9 +94,9 @@
 <div class="viewcode-block" id="SField">
 <a class="viewcode-back" href="../../../../api/server/config.html#visiomatic.server.config.fields.SField">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">SField</span><span class="p">(</span><span class="n">short</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Return Pydantic field with augmented JSON schema including a command-line</span>
-<span class="sd">    &quot;shortcut&quot; keyword.</span>
+<span class="sd">    "shortcut" keyword.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -105,17 +104,17 @@
 
 <span class="sd">    &gt;&gt;&gt; class Settings(BaseSettings):</span>
 <span class="sd">    ...     parameter: float = SField(</span>
-<span class="sd">    ...         short=&#39;p&#39;,</span>
-<span class="sd">    ...         description=&quot;an arbitrary parameter&quot;,</span>
+<span class="sd">    ...         short='p',</span>
+<span class="sd">    ...         description="an arbitrary parameter",</span>
 <span class="sd">    ...         default=10.,</span>
 <span class="sd">    ...     )</span>
 <span class="sd">    </span>
 <span class="sd">    &gt;&gt;&gt; s = Settings(parameter=3.)</span>
 <span class="sd">    </span>
 <span class="sd">    &gt;&gt;&gt; s.model_json_schema()</span>
-<span class="sd">    {&#39;additionalProperties&#39;: False, &#39;properties&#39;: {&#39;parameter&#39;: {&#39;default&#39;: 10.0,</span>
-<span class="sd">    &#39;description&#39;: &#39;an arbitrary parameter&#39;, &#39;short&#39;: &#39;p&#39;, &#39;title&#39;: &#39;Parameter&#39;,</span>
-<span class="sd">    &#39;type&#39;: &#39;number&#39;}}, &#39;title&#39;: &#39;Settings&#39;, &#39;type&#39;: &#39;object&#39;}</span>
+<span class="sd">    {'additionalProperties': False, 'properties': {'parameter': {'default': 10.0,</span>
+<span class="sd">    'description': 'an arbitrary parameter', 'short': 'p', 'title': 'Parameter',</span>
+<span class="sd">    'type': 'number'}}, 'title': 'Settings', 'type': 'object'}</span>
 <span class="sd">    </span>
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -126,8 +125,8 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">        Pydantic Field with augmented JSON schema.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="n">Field</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">json_schema_extra</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;short&#39;</span><span class="p">:</span> <span class="n">short</span><span class="p">})</span></div>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">Field</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">json_schema_extra</span><span class="o">=</span><span class="p">{</span><span class="s1">'short'</span><span class="p">:</span> <span class="n">short</span><span class="p">})</span></div>
 
 
 </pre></div>

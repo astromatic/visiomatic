@@ -77,10 +77,10 @@
            <div itemprop="articleBody">
              
   <h1>Source code for visiomatic.server.types.quantity</h1><div class="highlight"><pre>
-<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span></span><span class="sd">"""</span>
 <span class="sd">Provide Pydantic-compatible annotations and fields for validating and</span>
-<span class="sd">serializing AstroPy unit-aware &quot;quantities&quot;</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">serializing AstroPy unit-aware "quantities"</span>
+<span class="sd">"""</span>
 <span class="c1"># Copyright UParisSaclay/CEA/CFHT/CNRS</span>
 <span class="c1"># Licensed under the MIT licence</span>
 
@@ -95,7 +95,7 @@
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetCoreSchemaHandler</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_core</span><span class="w"> </span><span class="kn">import</span> <span class="n">core_schema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_core</span><span class="w"> </span><span class="kn">import</span> <span class="n">PydanticUndefined</span><span class="p">,</span> <span class="n">core_schema</span>
 
 <span class="c1"># Enable imperial units such as inches</span>
 <span class="n">u</span><span class="o">.</span><span class="n">imperial</span><span class="o">.</span><span class="n">enable</span><span class="p">()</span>
@@ -105,7 +105,7 @@
 <div class="viewcode-block" id="QuantityAnnotation">
 <a class="viewcode-back" href="../../../../api/server/types.html#visiomatic.server.types.quantity.QuantityAnnotation">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QuantityAnnotation</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Pydantic compatible annotation for validating and serializing AstroPy</span>
 <span class="sd">    Quantity fields.</span>
 <span class="sd">    Loosely adapted from pint-quantity by Tyler Hughes &lt;tylerxh111+git@proton.me&gt;</span>
@@ -119,55 +119,55 @@
 
 <span class="sd">    &gt;&gt;&gt; class Coordinates(BaseModel):</span>
 <span class="sd">    ...     latitude: Annotated[</span>
-<span class="sd">    ...         u.Quantity, QuantityAnnotation(&quot;deg&quot;, ge=-90.*u.deg, le=90.*u.deg)</span>
+<span class="sd">    ...         u.Quantity, QuantityAnnotation("deg", ge=-90.*u.deg, le=90.*u.deg)</span>
 <span class="sd">    ...     ]</span>
-<span class="sd">    ...     longitude: Annotated[u.Quantity, QuantityAnnotation(&quot;deg&quot;)]</span>
-<span class="sd">    ...     altitude: Annotated[u.Quantity, QuantityAnnotation(&quot;km&quot;)]</span>
+<span class="sd">    ...     longitude: Annotated[u.Quantity, QuantityAnnotation("deg")]</span>
+<span class="sd">    ...     altitude: Annotated[u.Quantity, QuantityAnnotation("km")]</span>
 
 <span class="sd">    &gt;&gt;&gt; # The following instantiation validates</span>
 <span class="sd">    &gt;&gt;&gt; coord = Coordinates(</span>
-<span class="sd">    ...     latitude=&quot;39.905705 deg&quot;,</span>
-<span class="sd">    ...     longitude=&quot;-75.166519 deg&quot;,</span>
-<span class="sd">    ...     altitude=&quot;12 m&quot;</span>
+<span class="sd">    ...     latitude="39.905705 deg",</span>
+<span class="sd">    ...     longitude="-75.166519 deg",</span>
+<span class="sd">    ...     altitude="12 m"</span>
 <span class="sd">    ... )</span>
 
 <span class="sd">    &gt;&gt;&gt; coord</span>
 <span class="sd">    Coordinates(latitude=&lt;Quantity 39.905705 deg&gt;,</span>
 <span class="sd">    longitude=&lt;Quantity -75.166519 deg&gt;, altitude=&lt;Quantity 0.012 km&gt;)</span>
 
-<span class="sd">    &gt;&gt;&gt; f&quot;{coord!r}&quot;</span>
-<span class="sd">    &#39;Coordinates(latitude=&lt;Quantity 39.905705 deg&gt;,</span>
-<span class="sd">    longitude=&lt;Quantity -75.166519 deg&gt;, altitude=&lt;Quantity 0.012 km&gt;)&#39;</span>
+<span class="sd">    &gt;&gt;&gt; f"{coord!r}"</span>
+<span class="sd">    'Coordinates(latitude=&lt;Quantity 39.905705 deg&gt;,</span>
+<span class="sd">    longitude=&lt;Quantity -75.166519 deg&gt;, altitude=&lt;Quantity 0.012 km&gt;)'</span>
 
 <span class="sd">    &gt;&gt;&gt; coord.model_dump()</span>
-<span class="sd">    {&#39;latitude&#39;: &lt;Quantity 39.905705 deg&gt;, &#39;longitude&#39;: &lt;Quantity -75.166519 deg&gt;,</span>
-<span class="sd">    &#39;altitude&#39;: &lt;Quantity 0.012 km&gt;}</span>
+<span class="sd">    {'latitude': &lt;Quantity 39.905705 deg&gt;, 'longitude': &lt;Quantity -75.166519 deg&gt;,</span>
+<span class="sd">    'altitude': &lt;Quantity 0.012 km&gt;}</span>
 
-<span class="sd">    &gt;&gt;&gt; coord.model_dump(mode=&quot;json&quot;)</span>
-<span class="sd">    {&#39;latitude&#39;: &#39;39.905705 deg&#39;, &#39;longitude&#39;: &#39;-75.166519 deg&#39;,</span>
-<span class="sd">    &#39;altitude&#39;: &#39;0.012 km&#39;}</span>
+<span class="sd">    &gt;&gt;&gt; coord.model_dump(mode="json")</span>
+<span class="sd">    {'latitude': {'value': 39.905705, 'unit': 'deg'}, 'longitude': {'value':</span>
+<span class="sd">    -75.166519, 'unit': 'deg'}, 'altitude': {'value': 0.012, 'unit': 'km'}}</span>
 
 <span class="sd">    &gt;&gt;&gt; coord.model_dump_json()</span>
-<span class="sd">    &#39;{&quot;latitude&quot;:&quot;39.905705 deg&quot;,&quot;longitude&quot;:&quot;-75.166519 deg&quot;,&quot;altitude&quot;:&quot;0.012 km&quot;}&#39;</span>
+<span class="sd">    '{"latitude":{"value":39.905705,"unit":"deg"},"longitude":{"value":-75.166519,"unit":"deg"},"altitude":{"value":0.012,"unit":"km"}}'</span>
 
 <span class="sd">    &gt;&gt;&gt; # The following instantiation does not validate</span>
 <span class="sd">    &gt;&gt;&gt; coord = Coordinates(</span>
-<span class="sd">    ...     latitude=&quot;99.905705 deg&quot;,</span>
-<span class="sd">    ...     longitude=&quot;-75.166519 deg&quot;,</span>
-<span class="sd">    ...     altitude=&quot;12 m&quot;</span>
+<span class="sd">    ...     latitude="99.905705 deg",</span>
+<span class="sd">    ...     longitude="-75.166519 deg",</span>
+<span class="sd">    ...     altitude="12 m"</span>
 <span class="sd">    ... )</span>
 <span class="sd">    Traceback (most recent call last):</span>
 <span class="sd">    ...</span>
 <span class="sd">    pydantic_core._pydantic_core.ValidationError: 1 validation error for Coordinates</span>
 <span class="sd">    latitude</span>
 <span class="sd">    Value error, greater than 90.0 deg</span>
-<span class="sd">    [type=value_error, input_value=&#39;99.905705 deg&#39;, input_type=str]</span>
+<span class="sd">    [type=value_error, input_value='99.905705 deg', input_type=str]</span>
 <span class="sd">    For further information visit https://errors.pydantic.dev/2.7/v/value_error</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    unit: str</span>
-<span class="sd">        The unit type of the Pydantic field (e.g., `&quot;m&quot;`, or `&quot;deg&quot;`).</span>
+<span class="sd">        The unit type of the Pydantic field (e.g., `"m"`, or `"deg"`).</span>
 <span class="sd">        All input units must be convertible to this unit.</span>
 <span class="sd">    description: str, optional</span>
 <span class="sd">        Description string.</span>
@@ -182,20 +182,21 @@
 <span class="sd">    gt: ~astropy.units.Quantity or str, optional</span>
 <span class="sd">        Lower limit (strict).</span>
 <span class="sd">    le: ~astropy.units.Quantity or str, optional</span>
-<span class="sd">        Lower limit (inclusive).</span>
+<span class="sd">        Upper limit (inclusive).</span>
 <span class="sd">    lt: ~astropy.units.Quantity or str, optional</span>
-<span class="sd">        Lower limit (strict).</span>
-<span class="sd">    ser_mode: Literal[&quot;str&quot;, &quot;dict&quot;], optional</span>
-<span class="sd">        The mode for serializing the field; either `&quot;str&quot;` or `&quot;dict&quot;`.</span>
-<span class="sd">        By default, in Pydantic&#39;s `&quot;python&quot;` serialization mode, fields are</span>
+<span class="sd">        Upper limit (strict).</span>
+<span class="sd">    ser_mode: Literal["str", "dict"], optional</span>
+<span class="sd">        The mode for serializing the field; either `"str"` or `"dict"`.</span>
+<span class="sd">        By default, in Pydantic's `"python"` serialization mode, fields are</span>
 <span class="sd">        serialized to a `Quantity`;</span>
-<span class="sd">        in Pydantic&#39;s `&quot;json&quot;` serialization mode, fields are serialized to a `str`.</span>
+<span class="sd">        in Pydantic's `"json"` serialization mode, fields are serialized to a</span>
+<span class="sd">        dictionary containing `"value"` and `"unit"`.</span>
 <span class="sd">    strict: bool, optional</span>
 <span class="sd">        Forces users to specify units; on by default.</span>
 <span class="sd">        If disabled, a value without units - provided by the user - will be</span>
 <span class="sd">        treated as the base units of the `QuantityUnit`.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+<span class="sd">    """</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="n">decimals</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">min_shape</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">max_shape</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -207,7 +208,7 @@
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
             <span class="o">*</span><span class="p">,</span>
-            <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+            <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
             <span class="n">decimals</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">min_shape</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">max_shape</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -215,11 +216,13 @@
             <span class="n">gt</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">le</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">lt</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-            <span class="n">ser_mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;str&quot;</span><span class="p">,</span> <span class="s2">&quot;dict&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-            <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+            <span class="n">ser_mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"str"</span><span class="p">,</span> <span class="s2">"dict"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="n">_default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">PydanticUndefined</span><span class="p">):</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">ser_mode</span> <span class="o">=</span> <span class="n">ser_mode</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">if</span> <span class="n">ser_mode</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">strict</span> <span class="o">=</span> <span class="n">strict</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_default</span> <span class="o">=</span> <span class="n">_default</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="o">=</span> <span class="n">unit</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">description</span> <span class="o">=</span> <span class="n">description</span>
@@ -242,7 +245,7 @@
             <span class="n">v</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Number</span> <span class="o">|</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">,</span>
             <span class="n">info</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">ValidationInfo</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">:</span>
 
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Validate `Quantity`.</span>
 
 <span class="sd">        Parameters</span>
@@ -262,7 +265,7 @@
 <span class="sd">        ValueError: exception</span>
 <span class="sd">            An error occurred validating the specified value.</span>
 <span class="sd">            It is raised if any of the following occur:</span>
-<span class="sd">            - A `dict` is received and the keys `&quot;value&quot;` and `&quot;units&quot;` do not exist.</span>
+<span class="sd">            - A `dict` is received without a `"value"` key.</span>
 <span class="sd">            - There are no units provided.</span>
 <span class="sd">            - Provided units cannot be converted to base units.</span>
 <span class="sd">            - An unknown unit was provided.</span>
@@ -271,12 +274,12 @@
 <span class="sd">              An error occurred from unit registry or unit registry context.</span>
 <span class="sd">              It is not propagated as a `pydantic.ValidationError` because</span>
 <span class="sd">              it does not stem from a user error.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-                <span class="n">v</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="p">[</span><span class="s1">&#39;value&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;unit&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+                <span class="n">v</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="p">[</span><span class="s1">'value'</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'unit'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;no `value` or `unit` keys found&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no `value` or `unit` keys found"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -300,32 +303,32 @@
                 <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_shape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> \
                     <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_shape</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">shape</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_shape</span><span class="p">):</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">&quot;missing components (found </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">, &quot;</span>
-                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">min_shape</span><span class="si">}</span><span class="s2"> expected)&quot;</span><span class="p">)</span>
+                        <span class="sa">f</span><span class="s2">"missing components (found </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">, "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">min_shape</span><span class="si">}</span><span class="s2"> expected)"</span><span class="p">)</span>
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">shape</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_shape</span><span class="p">):</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">&quot;too many components (found </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">, &quot;</span>
-                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_shape</span><span class="si">}</span><span class="s2"> expected)&quot;</span><span class="p">)</span>                    
+                        <span class="sa">f</span><span class="s2">"too many components (found </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">, "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_shape</span><span class="si">}</span><span class="s2"> expected)"</span><span class="p">)</span>                    
 
                 <span class="c1"># Check limits if any </span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ge</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">ge</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;less than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ge</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"less than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">ge</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gt</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;equal to or less than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gt</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"equal to or less than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gt</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">le</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">v</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">le</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;greater than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">le</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"greater than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">le</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">v</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">lt</span><span class="p">):</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;equal to or greater than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">lt</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"equal to or greater than </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">lt</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="k">return</span> <span class="n">v</span>
  
         <span class="k">except</span> <span class="ne">AttributeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="c1"># raises attribute error if value is a number</span>
             <span class="c1"># this case only happen when parsing from a string, the units are not present, and not in strict mode</span>
             <span class="c1"># see comments above related to ureg returning a number</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;no units found&quot;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no units found"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
         <span class="k">except</span> <span class="n">u</span><span class="o">.</span><span class="n">UnitConversionError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unknown type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
 
 
@@ -337,7 +340,7 @@
             <span class="n">info</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">SerializationInfo</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="o">*</span><span class="p">,</span>
             <span class="n">to_json</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Serialize `Quantity`.</span>
 
 <span class="sd">        Parameters</span>
@@ -354,27 +357,21 @@
 <span class="sd">        -------</span>
 <span class="sd">        quantity: str</span>
 <span class="sd">            The serialized `Quantity`.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">to_json</span> <span class="o">=</span> <span class="n">to_json</span> <span class="ow">or</span> <span class="p">(</span><span class="n">info</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">info</span><span class="o">.</span><span class="n">mode_is_json</span><span class="p">())</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ser_mode</span> <span class="o">==</span> <span class="s2">&quot;dict&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ser_mode</span> <span class="o">==</span> <span class="s2">"dict"</span> <span class="ow">or</span> <span class="n">to_json</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">)</span> \
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span>
+            <span class="k">if</span> <span class="n">to_json</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">generic</span><span class="p">)):</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
             <span class="k">return</span> <span class="p">{</span>
-                <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> \
-                    <span class="k">else</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-                <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">unit</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">to_json</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">"value"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span>
+                <span class="s2">"unit"</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">unit</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">to_json</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="p">}</span>
-
-        <span class="k">if</span> <span class="n">to_json</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">{</span>
-                <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> \
-                    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> \
-                    <span class="k">else</span> <span class="n">v</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
-                <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">unit</span><span class="si">}</span><span class="s2">&quot;</span>
-            <span class="p">}</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">ser_mode</span> <span class="o">==</span> <span class="s2">&quot;str&quot;</span><span class="p">:</span>
-            <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> \
-                <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">ser_mode</span> <span class="o">==</span> <span class="s2">"str"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">decimals</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">decimals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> \
+                <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span>
 
         <span class="k">return</span> <span class="n">v</span></div>
 
@@ -383,7 +380,7 @@
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">source_type</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
             <span class="n">handler</span><span class="p">:</span> <span class="n">GetCoreSchemaHandler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">CoreSchema</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Get the Pydantic core schema.</span>
 
 <span class="sd">        Parameters</span>
@@ -397,12 +394,12 @@
 <span class="sd">        -------</span>
 <span class="sd">        core_schema: ~pydantic.core_schema.CoreSchema</span>
 <span class="sd">            The Pydantic core schema.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">_from_typedict_schema</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">typed_dict_field</span><span class="p">(</span>
+            <span class="s2">"value"</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">typed_dict_field</span><span class="p">(</span>
                 <span class="n">core_schema</span><span class="o">.</span><span class="n">str_schema</span><span class="p">(</span><span class="n">coerce_numbers_to_str</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="p">),</span>
-            <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">typed_dict_field</span><span class="p">(</span><span class="n">core_schema</span><span class="o">.</span><span class="n">str_schema</span><span class="p">()),</span>
+            <span class="s2">"unit"</span><span class="p">:</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">typed_dict_field</span><span class="p">(</span><span class="n">core_schema</span><span class="o">.</span><span class="n">str_schema</span><span class="p">()),</span>
         <span class="p">}</span>
 
         <span class="n">validate_schema</span> <span class="o">=</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">chain_schema</span><span class="p">([</span>
@@ -414,7 +411,7 @@
             <span class="n">core_schema</span><span class="o">.</span><span class="n">with_info_plain_validator_function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">validate</span><span class="p">)</span>
         <span class="p">])</span>
 
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        validate_json_schema = core_schema.chain_schema([</span>
 <span class="sd">            core_schema.union_schema([</span>
 <span class="sd">                core_schema.str_schema(coerce_numbers_to_str=True),</span>
@@ -422,7 +419,7 @@
 <span class="sd">            ]),</span>
 <span class="sd">            core_schema.no_info_plain_validator_function(self.validate)</span>
 <span class="sd">        ])</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">validate_json_schema</span> <span class="o">=</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">chain_schema</span><span class="p">([</span>
             <span class="n">core_schema</span><span class="o">.</span><span class="n">str_schema</span><span class="p">(</span><span class="n">coerce_numbers_to_str</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
             <span class="n">core_schema</span><span class="o">.</span><span class="n">no_info_plain_validator_function</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">validate</span><span class="p">)</span>
@@ -433,11 +430,15 @@
             <span class="n">info_arg</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="p">)</span>
 
-        <span class="k">return</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">json_or_python_schema</span><span class="p">(</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">json_or_python_schema</span><span class="p">(</span>
             <span class="n">json_schema</span><span class="o">=</span><span class="n">validate_json_schema</span><span class="p">,</span>
             <span class="n">python_schema</span><span class="o">=</span><span class="n">validate_schema</span><span class="p">,</span>
             <span class="n">serialization</span><span class="o">=</span><span class="n">serialize_schema</span><span class="p">,</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">core_schema</span><span class="o">.</span><span class="n">with_default_schema</span><span class="p">(</span>
+            <span class="n">schema</span><span class="p">,</span>
+            <span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default</span><span class="p">,</span>
+        <span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">PydanticUndefined</span> <span class="k">else</span> <span class="n">schema</span></div>
 
 
 
@@ -448,15 +449,16 @@
         <span class="n">default</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">short</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">decimals</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">min_shape</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">max_shape</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">ge</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">gt</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">le</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">lt</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+        <span class="n">lt</span><span class="p">:</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">ser_mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"str"</span><span class="p">,</span> <span class="s2">"dict"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Pydantic pseudo-field for validating and serializing AstroPy Quantities.</span>
 
 <span class="sd">    Examples</span>
@@ -466,43 +468,43 @@
 
 <span class="sd">    &gt;&gt;&gt; class Settings(BaseSettings):</span>
 <span class="sd">    ...     size: AnnotatedQuantity(</span>
-<span class="sd">    ...         short=&#39;S&#39;,</span>
-<span class="sd">    ...         description=&quot;an arbitrary length&quot;,</span>
+<span class="sd">    ...         short='S',</span>
+<span class="sd">    ...         description="an arbitrary length",</span>
 <span class="sd">    ...         default=10. * u.m,</span>
 <span class="sd">    ...         ge=1. * u.micron,</span>
 <span class="sd">    ...         lt=1. * u.km</span>
 <span class="sd">    ...     )</span>
 <span class="sd">        </span>
 <span class="sd">    &gt;&gt;&gt; # The following instantiation validates</span>
-<span class="sd">    &gt;&gt;&gt; s = Settings(size=&quot;3. cm&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; s = Settings(size="3. cm")</span>
 
 <span class="sd">    &gt;&gt;&gt; s</span>
 <span class="sd">    Settings(size=&lt;Quantity 0.03 m&gt;)</span>
 
-<span class="sd">    &gt;&gt;&gt; f&quot;{s!r}&quot;</span>
-<span class="sd">    &#39;Settings(size=&lt;Quantity 0.03 m&gt;)&#39;</span>
+<span class="sd">    &gt;&gt;&gt; f"{s!r}"</span>
+<span class="sd">    'Settings(size=&lt;Quantity 0.03 m&gt;)'</span>
 
 <span class="sd">    &gt;&gt;&gt; s.model_dump()</span>
-<span class="sd">    {&#39;size&#39;: &lt;Quantity 0.03 m&gt;}</span>
+<span class="sd">    {'size': &lt;Quantity 0.03 m&gt;}</span>
 
-<span class="sd">    &gt;&gt;&gt; s.model_dump(mode=&quot;json&quot;)</span>
-<span class="sd">    {&#39;size&#39;: &#39;0.03 m&#39;}</span>
+<span class="sd">    &gt;&gt;&gt; s.model_dump(mode="json")</span>
+<span class="sd">    {'size': {'value': 0.03, 'unit': 'm'}}</span>
 
 <span class="sd">    &gt;&gt;&gt; s.model_json_schema()</span>
-<span class="sd">    {&#39;additionalProperties&#39;: False, &#39;properties&#39;: {&#39;size&#39;: {&#39;default&#39;:</span>
-<span class="sd">    &#39;10.0 m&#39;, &#39;description&#39;: &#39;an arbitrary length&#39;, &#39;exclusiveMaximum&#39;:</span>
-<span class="sd">    &#39;1.0 km&#39;, &#39;minimum&#39;: &#39;1.0 micron&#39;, &#39;physType&#39;: &#39;length&#39;, &#39;short&#39;: &#39;S&#39;,</span>
-<span class="sd">    &#39;title&#39;: &#39;Size&#39;, &#39;type&#39;: &#39;string&#39;}}, &#39;title&#39;: &#39;Settings&#39;, &#39;type&#39;:</span>
-<span class="sd">    &#39;object&#39;}</span>
+<span class="sd">    {'additionalProperties': False, 'properties': {'size': {'default':</span>
+<span class="sd">    '10.0 m', 'description': 'an arbitrary length', 'exclusiveMaximum':</span>
+<span class="sd">    '1.0 km', 'minimum': '1.0 micron', 'physType': 'length', 'short': 'S',</span>
+<span class="sd">    'title': 'Size', 'type': 'string'}}, 'title': 'Settings', 'type':</span>
+<span class="sd">    'object'}</span>
 
 <span class="sd">    &gt;&gt;&gt; # The following instantiation does not validate</span>
-<span class="sd">    &gt;&gt;&gt; s = Settings(size=&quot;4 deg&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; s = Settings(size="4 deg")</span>
 <span class="sd">    Traceback (most recent call last):</span>
 <span class="sd">    ...</span>
 <span class="sd">    pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings</span>
 <span class="sd">    size</span>
-<span class="sd">    Value error, &#39;deg&#39; (angle) and &#39;m&#39; (length) are not convertible</span>
-<span class="sd">    [type=value_error, input_value=&#39;4 deg&#39;, input_type=str]</span>
+<span class="sd">    Value error, 'deg' (angle) and 'm' (length) are not convertible</span>
+<span class="sd">    [type=value_error, input_value='4 deg', input_type=str]</span>
 <span class="sd">    For further information visit https://errors.pydantic.dev/2.8/v/value_error</span>
 
 <span class="sd">    Parameters</span>
@@ -526,52 +528,62 @@
 <span class="sd">    gt: ~astropy.units.Quantity or str, optional</span>
 <span class="sd">        Lower limit (strict).</span>
 <span class="sd">    le: ~astropy.units.Quantity or str, optional</span>
-<span class="sd">        Lower limit (inclusive).</span>
+<span class="sd">        Upper limit (inclusive).</span>
 <span class="sd">    lt: ~astropy.units.Quantity or str, optional</span>
-<span class="sd">        Lower limit (strict).</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">        Upper limit (strict).</span>
+<span class="sd">    ser_mode: Literal["str", "dict"], optional</span>
+<span class="sd">        The mode for serializing the field; either `"str"` or `"dict"`.</span>
+<span class="sd">        By default, in Pydantic's `"python"` serialization mode, fields are</span>
+<span class="sd">        serialized to a `Quantity`;</span>
+<span class="sd">        in Pydantic's `"json"` serialization mode, fields are serialized to a</span>
+<span class="sd">        dictionary containing `"value"` and `"unit"`.</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">default</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="n">default</span><span class="p">)</span>
         <span class="n">unit</span> <span class="o">=</span> <span class="n">default</span><span class="o">.</span><span class="n">unit</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">elif</span> <span class="n">unit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span>
-    <span class="n">physType</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">get_physical_type</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="s2">&quot;1 &quot;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">unit</span><span class="p">)))</span>
+    <span class="n">physType</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">get_physical_type</span><span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="s2">"1 "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">unit</span><span class="p">)))</span>
     <span class="n">json_extra</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;default&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">default</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'default'</span><span class="p">]</span> <span class="o">=</span> <span class="n">default</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">if</span> <span class="n">min_shape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;minShape&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">min_shape</span><span class="p">)</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'minShape'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">min_shape</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">max_shape</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;maxShape&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">max_shape</span><span class="p">)</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'maxShape'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">max_shape</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">lt</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="n">lt</span><span class="p">)</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;exclusiveMaximum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lt</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'exclusiveMaximum'</span><span class="p">]</span> <span class="o">=</span> <span class="n">lt</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">if</span> <span class="n">gt</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">gt</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="n">gt</span><span class="p">)</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;exclusiveMinimum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">gt</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'exclusiveMinimum'</span><span class="p">]</span> <span class="o">=</span> <span class="n">gt</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">if</span> <span class="n">le</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">le</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="n">le</span><span class="p">)</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;maximum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">le</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'maximum'</span><span class="p">]</span> <span class="o">=</span> <span class="n">le</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">if</span> <span class="n">ge</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">ge</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="n">ge</span><span class="p">)</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;minimum&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ge</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'minimum'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ge</span><span class="o">.</span><span class="n">to_string</span><span class="p">()</span> <span class="c1">#type: ignore[union-attr]</span>
     <span class="k">if</span> <span class="n">physType</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;physType&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">physType</span><span class="p">)</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'physType'</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">physType</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">short</span><span class="p">:</span>
-        <span class="n">json_extra</span><span class="p">[</span><span class="s1">&#39;short&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">short</span>
+        <span class="n">json_extra</span><span class="p">[</span><span class="s1">'short'</span><span class="p">]</span> <span class="o">=</span> <span class="n">short</span>
     <span class="k">return</span> <span class="n">Annotated</span><span class="p">[</span>
         <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">,</span>
         <span class="n">QuantityAnnotation</span><span class="p">(</span>
             <span class="n">unit</span><span class="o">=</span><span class="n">unit</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
             <span class="n">decimals</span><span class="o">=</span><span class="n">decimals</span><span class="p">,</span>
             <span class="n">min_shape</span><span class="o">=</span><span class="n">min_shape</span><span class="p">,</span>
             <span class="n">max_shape</span><span class="o">=</span><span class="n">max_shape</span><span class="p">,</span>
             <span class="n">ge</span><span class="o">=</span><span class="n">ge</span><span class="p">,</span>
             <span class="n">gt</span><span class="o">=</span><span class="n">gt</span><span class="p">,</span>
             <span class="n">le</span><span class="o">=</span><span class="n">le</span><span class="p">,</span>
-            <span class="n">lt</span><span class="o">=</span><span class="n">lt</span>
+            <span class="n">lt</span><span class="o">=</span><span class="n">lt</span><span class="p">,</span>
+            <span class="n">ser_mode</span><span class="o">=</span><span class="n">ser_mode</span><span class="p">,</span>
+            <span class="n">_default</span><span class="o">=</span><span class="n">default</span><span class="p">,</span>
         <span class="p">),</span>
         <span class="n">Field</span><span class="p">(</span>
+            <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
             <span class="n">json_schema_extra</span><span class="o">=</span><span class="n">json_extra</span>
         <span class="p">)</span>  
     <span class="p">]</span></div>
@@ -580,8 +592,8 @@
 
 <span class="c1"># Setup parsing of Quantities</span>
 
-<span class="n">_NUM</span> <span class="o">=</span> <span class="nb">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;[+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?&#39;</span><span class="p">)</span>
-<span class="n">_PAIRS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;[&#39;</span><span class="p">:</span> <span class="s1">&#39;]&#39;</span><span class="p">,</span> <span class="s1">&#39;(&#39;</span><span class="p">:</span> <span class="s1">&#39;)&#39;</span><span class="p">,</span> <span class="s1">&#39;{&#39;</span><span class="p">:</span> <span class="s1">&#39;}&#39;</span><span class="p">}</span>
+<span class="n">_NUM</span> <span class="o">=</span> <span class="nb">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'[+-]?(?:(?:\d+\.\d*)|(?:\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?'</span><span class="p">)</span>
+<span class="n">_PAIRS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'['</span><span class="p">:</span> <span class="s1">']'</span><span class="p">,</span> <span class="s1">'('</span><span class="p">:</span> <span class="s1">')'</span><span class="p">,</span> <span class="s1">'{'</span><span class="p">:</span> <span class="s1">'}'</span><span class="p">}</span>
 <span class="n">_CLOSERS</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">_PAIRS</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
 
 
@@ -597,7 +609,7 @@
         <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="p">:</span> <span class="k">break</span>
         <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span><span class="p">;</span> <span class="n">i</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">end</span><span class="p">()</span>
         <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">isspace</span><span class="p">():</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">in</span> <span class="s1">&#39;,;&#39;</span><span class="p">:</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n</span> <span class="ow">and</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">in</span> <span class="s1">',;'</span><span class="p">:</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">s</span><span class="p">[:</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
 
@@ -619,11 +631,11 @@
             <span class="k">if</span> <span class="ow">not</span> <span class="n">st</span> <span class="ow">or</span> <span class="n">c</span> <span class="o">!=</span> <span class="n">st</span><span class="o">.</span><span class="n">pop</span><span class="p">():</span> <span class="k">raise</span> <span class="ne">ValueError</span>
             <span class="n">buf</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
         <span class="k">elif</span> <span class="ow">not</span> <span class="n">st</span> <span class="ow">and</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">delims</span><span class="p">:</span>
-            <span class="n">x</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">x</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
             <span class="n">buf</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">else</span><span class="p">:</span> <span class="n">buf</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
-    <span class="n">x</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">x</span><span class="p">:</span> <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">out</span>
 
@@ -636,13 +648,13 @@
         <span class="k">if</span> <span class="n">j</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">ValueError</span>
         <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">s</span><span class="p">:</span> <span class="k">raise</span> <span class="ne">ValueError</span>
-    <span class="n">rows</span> <span class="o">=</span> <span class="n">_split</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s1">&#39;;&#39;</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="n">_split</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s1">';'</span><span class="p">)</span>
     <span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="n">_items</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">x</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_items</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-    <span class="n">x</span> <span class="o">=</span> <span class="p">[(</span><span class="n">_parse</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_PAIRS</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_split</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s1">&#39;, </span><span class="se">\t\r\n</span><span class="s1">&#39;</span><span class="p">)]</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="p">[(</span><span class="n">_parse</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="n">_PAIRS</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">t</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_split</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="s1">', </span><span class="se">\t\r\n</span><span class="s1">'</span><span class="p">)]</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">x</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">x</span><span class="p">):</span> <span class="k">raise</span> <span class="ne">ValueError</span>
     <span class="k">return</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">x</span>
 
@@ -650,19 +662,17 @@
 <div class="viewcode-block" id="str_to_quantity_array">
 <a class="viewcode-back" href="../../../../api/server/types.html#visiomatic.server.types.quantity.str_to_quantity_array">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">str_to_quantity_array</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Convert string to Astropy &quot;units&quot; Quantity array</span>
-
-<span class="sd">    Notes</span>
-<span class="sd">    -----</span>
-<span class="sd">        Currently limited to &quot;well-formed&quot;, 1D arrays.</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert a string to an AstroPy quantity scalar or array.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; from .quantity import str_to_quantity_array</span>
 
-<span class="sd">    &gt;&gt;&gt; str_to_quantity_array(&quot;[3.14, 1e+06] m&quot;)</span>
+<span class="sd">    &gt;&gt;&gt; str_to_quantity_array("[3.14, 1e+06] m")</span>
 <span class="sd">    &lt;Quantity [3.14e+00, 1.00e+06] m&gt;</span>
+<span class="sd">    &gt;&gt;&gt; str_to_quantity_array("not a quantity") is None</span>
+<span class="sd">    True</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -671,15 +681,17 @@
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    v: ~astropy.units.Quantity</span>
-<span class="sd">        Astropy units Quantity object.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    v: ~astropy.units.Quantity or None</span>
+<span class="sd">        Parsed quantity, or ``None`` if the input is not a string or cannot be</span>
+<span class="sd">        parsed. Nested rectangular arrays and semicolon-separated rows are</span>
+<span class="sd">        supported.</span>
+<span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span> <span class="k">return</span> <span class="kc">None</span>
         <span class="n">vtxt</span><span class="p">,</span> <span class="n">utxt</span> <span class="o">=</span> <span class="n">_splitvu</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">vtxt</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">utxt</span><span class="p">:</span> <span class="k">return</span> <span class="kc">None</span>
         <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">_parse</span><span class="p">(</span><span class="n">vtxt</span><span class="p">),</span> <span class="nb">float</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="o">.</span><span class="n">Unit</span><span class="p">(</span><span class="n">utxt</span><span class="p">,</span> <span class="n">parse_strict</span><span class="o">=</span><span class="s1">&#39;raise&#39;</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">a</span><span class="p">,</span> <span class="n">u</span><span class="o">.</span><span class="n">Unit</span><span class="p">(</span><span class="n">utxt</span><span class="p">,</span> <span class="n">parse_strict</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">))</span>
 
     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span></div>
