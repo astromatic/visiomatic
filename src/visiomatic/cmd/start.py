@@ -4,10 +4,13 @@ Start script (renamed as :program:`visiomatic`).
 """
 # Copyright CFHT/CNRS/SorbonneU
 # Licensed under the MIT licence
-from glob import glob
-from os import makedirs, path, remove
-from sys import exit
-from threading import Thread
+from contextlib import ExitStack, closing
+from os import environ, makedirs
+from pathlib import Path
+from signal import SIGTERM, raise_signal
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from time import sleep
 from urllib.request import urlopen
 from urllib.error import URLError
@@ -15,11 +18,10 @@ import webbrowser
 
 from uvicorn import run
 
-from visiomatic import package
 from visiomatic.server import config
 
-if package.isonlinux:
-    from resource import getrlimit, setrlimit, RLIMIT_NOFILE
+if sys.platform == "linux":
+    from resource import setrlimit, RLIMIT_NOFILE
 
 def start_server(
         app: str="visiomatic.server.app:create_app",
@@ -105,7 +107,7 @@ def main() -> int:
     Set up configuration and start the VisiOmatic server.
     """
     # Set maximum number of descriptors (only possible on Linux and BSD)
-    if package.isonlinux:
+    if sys.platform == "linux":
         max_open_files = config.settings["max_open_files"]
         setrlimit(RLIMIT_NOFILE, (max_open_files, max_open_files))
 
@@ -115,41 +117,52 @@ def main() -> int:
     makedirs(cache_dir, exist_ok=True)
     # Clear cache if requested
     if config.settings["clear_cache"]:
-        files = glob(path.join(cache_dir, '*.pkl')) \
-            + glob(path.join(cache_dir, '*.np'))
-        for file in files:
-            remove(file)
+        from visiomatic.server.cache import ImageCache
 
-    # Local browsing use case
-    if config.image_filename and not config.settings["no_browser"]:
-        # Start watcher thread to open browser when server is ready
-        Thread(
-            target=open_browser_when_ready,
-            args=(
-                config.settings["host"],
-                config.settings["port"],
-                config.settings["root_path"],
-                config.settings["api_path"]
-            ),
-            daemon=True,
-        ).start()
-   
-    # Force number of workers to be 1 if not on Linux (because of missing libs)
-    if not package.isonlinux \
-        and config.settings["workers"] > 1 and not config.settings["reload"]:
-        config.settings["workers"] = 1
+        with closing(ImageCache(cache_dir, config.settings["max_cache_image_count"])) as cache:
+            cache.prune(clear=True)
 
-    # Start the server itself
-    start_server(
-        host=config.settings["host"],
-        port=config.settings["port"],
-        root_path=config.settings["root_path"],
-        access_log=config.settings["access_log"],
-        reload=config.settings["reload"],
-        workers=config.settings["workers"]
-    )
+    with ExitStack() as resources:
+        if config.image_filename and not config.settings["no_browser"]:
+            # Tell a worker how to ask the CLI process to shut down Uvicorn.
+            # On Windows, sending SIGTERM to another process kills it outright.
+            directory = resources.enter_context(TemporaryDirectory(prefix="visiomatic-"))
+            shutdown_file = Path(directory) / "shutdown"
+            environ["_VISIOMATIC_SHUTDOWN_FILE"] = str(shutdown_file)
+            resources.callback(environ.pop, "_VISIOMATIC_SHUTDOWN_FILE", None)
+            stop = Event()
+
+            def watch_for_shutdown() -> None:
+                while not stop.wait(0.25):
+                    if shutdown_file.exists():
+                        raise_signal(SIGTERM)
+                        return
+
+            watcher = Thread(target=watch_for_shutdown, daemon=True)
+            watcher.start()
+            resources.callback(watcher.join)
+            resources.callback(stop.set)
+            Thread(
+                target=open_browser_when_ready,
+                args=(
+                    config.settings["host"],
+                    config.settings["port"],
+                    config.settings["root_path"],
+                    config.settings["api_path"],
+                ),
+                daemon=True,
+            ).start()
+
+        start_server(
+            host=config.settings["host"],
+            port=config.settings["port"],
+            root_path=config.settings["root_path"],
+            access_log=config.settings["access_log"],
+            reload=config.settings["reload"],
+            workers=config.settings["workers"],
+        )
     return 0
 
 if __name__ == "__main__":
-    exit(main())
+    sys.exit(main())
 

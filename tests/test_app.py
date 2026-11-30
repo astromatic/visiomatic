@@ -15,17 +15,22 @@ def test_create_app():
     """
     Test creation of the app.
     """
-    assert app.create_app()
+    with TestClient(app.create_app()) as client:
+        assert client.get("/api/health").status_code == 200
 
 
-def test_api(tmp_cachedir, tmp_image):
+@pytest.fixture
+def client(tmp_cachedir, tmp_image, monkeypatch):
+    monkeypatch.setitem(config.settings, "cache_dir", tmp_cachedir)
+    monkeypatch.setattr(config, "image_filename", tmp_image)
+    with TestClient(app.create_app()) as active_client:
+        yield active_client
+
+
+def test_api(client):
     """
     Test web API endpoints.
     """
-    config.settings["cache_dir"] = tmp_cachedir
-    config.image_filename = tmp_image
-    appli = app.create_app()
-    client = TestClient(appli)
 
     # Banner
     response = client.get("/api")
@@ -58,6 +63,8 @@ def test_api(tmp_cachedir, tmp_image):
     # Image tile with default settings
     response = client.get("/api?FIF=test.fits&CHAN=1&JTL=1,0")
     assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpg"
+    assert response.content.startswith(b"\xff\xd8")
 
     # Image tile in color mode
     response = client.get("/api?FIF=test.fits&MIX=1:0.5,0.5,0.5&JTL=1,0")
@@ -70,14 +77,10 @@ def test_api(tmp_cachedir, tmp_image):
     assert response.status_code == 200
 
 
-def test_web_client(tmp_cachedir, tmp_image):
+def test_web_client(client):
     """
     Test web client endpoint.
     """
-    config.settings["cache_dir"] = tmp_cachedir
-    config.image_filename = tmp_image
-    appli = app.create_app()
-    client = TestClient(appli)
     response = client.get("/")
     assert response.status_code == 200 and "VisiOmatic" in response.text
 

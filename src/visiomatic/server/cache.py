@@ -1,442 +1,343 @@
 """
-Custom caches and utilities
+Shared disk image cache and per-worker image metadata cache.
 """
 # Copyright CFHT/CNRS/SorbonneU
 # Licensed under the MIT licence
 
-import atexit
+from __future__ import annotations
+
 from collections import OrderedDict
-from hashlib import md5
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, field
+from hashlib import blake2b
 import logging
-from multiprocessing.shared_memory import SharedMemory
-from os import getpid, getppid
-from sys import exit, platform
-from time import time_ns
-from typing import Any, Callable, OrderedDict, Union
+from mmap import ACCESS_WRITE, mmap
+import os
+from pathlib import Path
+import sys
+from threading import Event, Lock, Thread
+from time import monotonic, time_ns
+from typing import Any, Iterator
+from weakref import ReferenceType, ref
 
 import numpy as np
 
-from .. import package
+from .tiled import Tiled, delTiled, get_image_filename, get_object_filename, pickledTiled
 
-# Shared version of cache only available on Linux
-if package.isonlinux:
-    from posix_ipc import Semaphore, O_CREAT #type: ignore
-    from UltraDict import UltraDict #type: ignore
+if sys.platform == "win32":
+    from ctypes import POINTER, Structure, WinDLL, WinError, byref, c_size_t, get_last_error
+    from ctypes.wintypes import BOOL, DWORD, HANDLE
+    from msvcrt import get_osfhandle
+
+    class Overlapped(Structure):
+        _fields_ = [
+            ("Internal", c_size_t),
+            ("InternalHigh", c_size_t),
+            ("Offset", DWORD),
+            ("OffsetHigh", DWORD),
+            ("hEvent", HANDLE),
+        ]
+
+    LOCKFILE_EXCLUSIVE_LOCK = 2
+    kernel32 = WinDLL("kernel32", use_last_error=True)
+    lock_file_ex = kernel32.LockFileEx
+    lock_file_ex.argtypes = [HANDLE, DWORD, DWORD, DWORD, DWORD, POINTER(Overlapped)]
+    lock_file_ex.restype = BOOL
+    unlock_file_ex = kernel32.UnlockFileEx
+    unlock_file_ex.argtypes = [HANDLE, DWORD, DWORD, DWORD, POINTER(Overlapped)]
+    unlock_file_ex.restype = BOOL
+
+    @contextmanager
+    def file_lock(filename: Path, exclusive: bool) -> Iterator[None]:
+        fd = os.open(filename, os.O_CREAT | os.O_RDWR | os.O_BINARY)
+        try:
+            handle = get_osfhandle(fd)
+            offset = Overlapped()
+            # LockFileEx on this synchronous handle waits for the lock.
+            flags = LOCKFILE_EXCLUSIVE_LOCK if exclusive else 0
+            if not lock_file_ex(handle, flags, 0, 1, 0, byref(offset)):
+                raise WinError(get_last_error())
+            try:
+                yield
+            finally:
+                if not unlock_file_ex(handle, 0, 1, 0, byref(offset)):
+                    raise WinError(get_last_error())
+        finally:
+            os.close(fd)
+
+else:
+    from fcntl import flock, LOCK_EX, LOCK_SH
+
+    @contextmanager
+    def file_lock(filename: Path, exclusive: bool) -> Iterator[None]:
+        fd = os.open(filename, os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            flock(fd, LOCK_EX if exclusive else LOCK_SH)
+            yield
+        finally:
+            os.close(fd)
 
 
-class LRUCache:
+class ImageCacheError(Exception):
+    """An image could not be opened or cached."""
+
+
+# One slot per image-lock stripe. Writers update their slot while holding the
+# exclusive stripe lock. A collision invalidates both images' local mappings.
+_STRIPE_COUNT = 4096
+_VALIDATE_INTERVAL = 1.0
+_SWEEP_INTERVAL = 0.05
+_PIN_MAPPINGS = sys.platform == "win32"
+
+
+@dataclass
+class _MappedImage:
+    tiled: Tiled
+    signature: tuple[int, ...]
+    stripe: int
+    revision: int
+    expires: float
+    pin: ExitStack
+    guard: Lock = field(default_factory=Lock)
+
+    def unmap(self) -> None:
+        self.tiled.__dict__.pop("data", None)
+        self.tiled.__dict__.pop("tiles", None)
+        self.pin.close()
+
+
+def _sweep(cache_ref: ReferenceType[ImageCache], stop: Event) -> None:
+    while not stop.wait(_SWEEP_INTERVAL):
+        cache = cache_ref()
+        if cache is None:
+            return
+        cache._unmap_invalidated()
+        del cache
+
+
+class ImageCache:
+    """Share disk entries across workers and keep their hot arrays mapped.
+
+    Warm reads consult a shared revision counter and use the existing maps.
+    The file locks protect disk changes and creation of new mappings.
+    Each server worker uses one cache from its event loop. The yielded arrays
+    are valid for the lifetime of the open context.
     """
-    Custom Least Recently Used (LRU) memory cache.
 
-    Parameters
-    ----------
-    func: class or func
-        Function result or class instantiation to be cached.
-    maxsize: int, optional
-        Maximum size of the cache.
-    """
-    def __init__(self, func: Callable, maxsize: int=8):
-        self.cache: OrderedDict = OrderedDict()
-        self.func = func
+    def __init__(self, directory: str, maxsize: int, **image_options: Any):
+        self.directory = Path(directory)
+        self.directory.mkdir(parents=True, exist_ok=True)
         self.maxsize = maxsize
+        self.image_options = image_options
+        self.images: OrderedDict[str, _MappedImage] = OrderedDict()
+        self._images_lock = Lock()
+        with file_lock(self.directory / ".prune.lock", exclusive=True):
+            with open(self.directory / ".revisions", "a+b") as index:
+                size = _STRIPE_COUNT * 8
+                if os.fstat(index.fileno()).st_size == 0:
+                    index.truncate(size)
+                    index.flush()
+                self._index = mmap(index.fileno(), size, access=ACCESS_WRITE)
+        self._revisions = memoryview(self._index).cast("Q")
+        self._stop = Event()
+        self._sweeper = Thread(target=_sweep, args=(ref(self), self._stop), daemon=True)
+        self._sweeper.start()
 
-    def __call__(self, *args, **kwargs) -> Any:
-        """
-        Cache or recover earlier cached result/object.
-        If the number of cached items exceeds maxsize then the least recently
-        used item is dropped from the cache.
+    def close(self) -> None:
+        if self._stop.is_set():
+            return
+        self._stop.set()
+        self._sweeper.join()
+        for entry in self.images.values():
+            entry.unmap()
+        self.images.clear()
+        self._revisions.release()
+        self._index.close()
 
-        Parameters
-        ----------
-        args: any
-            Hashable arguments to the function/constructor.
+    @staticmethod
+    def _stripe(marker: str | Path) -> int:
+        name = os.path.basename(marker).casefold().encode()
+        return int.from_bytes(blake2b(name, digest_size=2).digest(), "big") % _STRIPE_COUNT
 
-        Returns
-        -------
-        result: any
-            Cached item.
+    def _writer_pin(self, stripe: int, locks: ExitStack) -> None:
+        # The revision changes before a writer touches disk. On Windows the
+        # exclusive pin also waits for other workers to unmap the old files.
+        self._revisions[stripe] = (self._revisions[stripe] + 1) % (1 << 64)
+        self._unmap_invalidated()
+        if _PIN_MAPPINGS:
+            locks.enter_context(file_lock(self.directory / f".pin-{stripe:03x}.lock", exclusive=True))
 
-        :meta public:
-        """
-        if args in self.cache:
-            self.cache.move_to_end(args)
-            return self.cache[args]
-        if len(self.cache) > self.maxsize:
-            self.cache.popitem(last=False)
-        result = self.func(*args, **kwargs)
-        self.cache[args] = result
-        return result
+    def _unmap_invalidated(self) -> None:
+        with self._images_lock:
+            entries = tuple(self.images.items())
+        for filename, entry in entries:
+            if entry.revision != self._revisions[entry.stripe] and entry.guard.acquire(False):
+                try:
+                    with self._images_lock:
+                        if self.images.get(filename) is entry:
+                            del self.images[filename]
+                    entry.unmap()
+                finally:
+                    entry.guard.release()
 
-    def __delitem__(self, key) -> None:
-        """
-        Delete a specific cache entry.
+    @contextmanager
+    def open(self, filename: str) -> Iterator[Tiled]:
+        entry = self.images.get(filename)
+        if entry is not None:
+            with entry.guard:
+                if (entry.revision == self._revisions[entry.stripe]
+                        and monotonic() < entry.expires):
+                    yield entry.tiled
+                    return
+        with self._open_disk(filename) as tiled:
+            yield tiled
 
-        :meta public:
-        """
-        if key in self.cache:
-            del self.cache[key]
-
-
-
-class LRUSharedRWCache:
-    """
-    Custom, dictionary-based, Least Recently Used (LRU) reader-writer lockable
-    cache, shareable across processes.
-
-    Parameters
-    ----------
-    func: Callable
-        Function to be cached.
-    name: str, optional
-        Name of the lock cache.
-    maxsize: int, optional
-        Maximum size of the cache.
-    shared: bool, optional
-        Share dictionary across processes (requires POSIX IPC support)
-    removecall: func, optional
-        Callback function for removing cached data.
-    logger: logging.Logger, optional
-        Logger object to display cache handling information.
-    """
-    def __init__(
-            self,
-            func: Callable,
-            name: Union[str, None] = None,
-            maxsize: int = 8,
-            shared: bool = True,
-            removecall: Union[Callable, None] = None,
-            logger: Union[logging.Logger, None] = None):
-        self.func = func
-        # Shared cache option only available on Linux
-        self.shared = shared and package.isonlinux
-        self.name = name if name else f"rwlockcache_{getppid()}"
-        self._lock_name = self.name + ".lock"
-        self.logger = logger
-        if self.shared:
-            with Semaphore(self._lock_name, O_CREAT, initial_value=1) as lock:
-                self.cache = UltraDict(name=self.name, create=None, shared_lock=True)
-            self.locks = LRUCache(func=SharedRWLock, maxsize=maxsize)
-        else:
-            self.cache = {}
-        self.results = LRUCache(func=func, maxsize=maxsize)
-        # Delete semaphores when process is aborted.
-        if self.shared:
-            atexit.register(self.remove)
-        self.removecall = removecall
-        self.maxsize = maxsize
-
-
-    def __call__(self, *args, **kwargs):
-        """
-        Get or recover a cached entry.
-
-        Parameters
-        ----------
-        args: any
-            Hashable arguments to the cache dictionary.
-        kwargs: any
-            Hashable keyworded arguments to the cache dictionary.
-
-        Returns
-        -------
-        result: 
-            Cached output.
-        lock: :class:`SharedRWLock` or None
-            Reader-Writer lock associated with args, or None if cache is
-            unshared.
-        msg:
-            "OK" or error string in case of an exception.
-
-        :meta public:
-        """
-        return self.call_shared(*args, **kwargs) if self.shared \
-            else self.call_unshared(*args, **kwargs)
-
-
-    def call_unshared(self, *args, **kwargs):
-        """
-        Get or recover a cached entry, not shared with other processes.
-
-        Parameters
-        ----------
-        args: any
-            Hashable arguments to the cache dictionary.
-        kwargs: any
-            Hashable keyworded arguments to the cache dictionary.
-
-        Returns
-        -------
-        result:
-            Cached output.
-        lock:
-            Reader-Writer lock associated with args, set to None.
-        msg:
-            "OK" or error string in case of an exception.
-
-        :meta public:
-        """
-        # We use MD5 instead of hash() as output is consistent across processes
-        m = md5()
-        for s in args:
-            m.update(s.encode())
-        hargs = m.hexdigest()
-        write = False
-        remove = False
-        if hargs in self.cache:
-            # Reference already in cache: get time
-            self.cache[hargs] = [None, time_ns()]
-        else:
-            # Reference not in cache: test if we're reaching the cache limit
-            if len(self.cache) >= self.maxsize:
-                # Find LRU cache entry
-                oldest = min(self.cache, key=lambda k: self.cache[k][1])
-                ofirstarg = self.cache[oldest][0]
-                # Delete cache entry
-                del self.cache[oldest]
-                # Will have to do remove call if callback function available
-                remove = self.removecall
-                # Cache an empty content just to mark territory
-                write = True
-                firstarg = args[0]
-                self.cache[hargs] = [firstarg, time_ns()]
-                # Prepare write operation on new data
-        if remove:
-            # Apply remove callback to first argument stored in cache (filename)
-            self.removecall(ofirstarg)
-        # Finally try to update the shared version
-        if write:
-            try:
-                result = self.func(*args, **kwargs)
-            except Exception as e:
-                # Uh-oh! things went wrong: remove cache entry and lock
-                # and return None
-                del self.cache[hargs]
-                result = None
-                msg = e.args[0]
-            else:
-                self.cache[hargs] = [firstarg, time_ns()]
-                msg = "OK"
-        else:
-            try:
-                result = self.results(*args, **kwargs)
-            except Exception as e:
-                result = None
-                msg = e.args[0]
-            else:
-                self.cache[hargs] = [None, time_ns()]              
-                msg = "OK"
-
-        return result, msg, None
-
-
-    def call_shared(self, *args, **kwargs):
-        """
-        Get or recover a cached entry, not shared with other processes.
-
-        Parameters
-        ----------
-        args: any
-            Hashable arguments to the cache dictionary.
-        kwargs: any
-            Hashable keyworded arguments to the cache dictionary.
-
-        Returns
-        -------
-        result:
-            Cached output.
-        lock:
-            Reader-Writer lock associated with args.
-        msg:
-            "OK" or error string in case of an exception.
-
-        :meta public:
-        """
-        # We use MD5 instead of hash() as output is consistent across processes
-        m = md5()
-        for s in args:
-            m.update(s.encode())
-        hargs = m.hexdigest()
-        write = False
-        remove = False
-        lock = self.locks(hargs)
-        with self.cache.lock:
-            if hargs in self.cache:
-                # Reference already in cache: lock in read mode
-                self.cache[hargs][1] = time_ns()
-            else:
-                # Reference not in cache: lock in write mode
-                # after testing if we're reaching the cache limit
-                if len(self.cache) >= self.maxsize:
-                    # Find LRU cache entry
-                    oldest = min(self.cache, key=lambda k: self.cache[k][1])
-                    olock = self.locks(oldest[1])
-                    ofirstarg = self.cache[oldest][0]
-                    # Acquire write lock on (now defunct) LRU cache entry
-                    olock.acquire_write()
-                    # Delete cache entry
-                    del self.cache[oldest]
-                    # Will have to do remove call if callback function available
-                    remove = self.removecall
-                lock.acquire_write()
-                write = True
-                # Cache an empty content just to mark territory
-                firstarg = args[0]
-                self.cache[hargs] = [firstarg, time_ns()]
-                # Prepare write operation on new data
-        if remove:
-            # Apply remove callback to first argument stored in cache (filename)
-            self.removecall(ofirstarg)
-            olock.release_write()
-            del self.locks[oldest]
-            del olock
-        # Finally try to update the shared version
-        if write:
-            try:
-                result = self.func(*args, **kwargs)
-            except Exception as e:
-                # Uh-oh! things went wrong: remove cache entry and lock
-                # and return None
-                with self.cache.lock:
-                    del self.cache[hargs]
-                del self.locks[hargs]
-                result = None
-                msg = str(e)
-            else:
-                with self.cache.lock:
-                    self.cache[hargs] = [firstarg, time_ns()]
-                msg = "OK"
-            lock.release_write()
-            lock.acquire_read()
-        else:
-            lock.acquire_read()
-            try:
-                result = self.results(*args, **kwargs)
-            except Exception as e:
-                result = None
-                msg = str(e)
-            else:
-                with self.cache.lock:
-                    self.cache[hargs][1] = time_ns()                
-                msg = "OK"
-
-        return result, msg, lock
-
-
-    def remove(self, *args) -> None:
-        """
-        Remove semaphores.
-        """
-        if self.logger:
-            self.logger.info(f"Cleaning up semaphores")
+    @contextmanager
+    def _open_disk(self, filename: str) -> Iterator[Tiled]:
+        marker = get_object_filename(filename, self.directory)
+        stripe = self._stripe(marker)
+        lock = self.directory / f".image-{stripe:03x}.lock"
+        built = False
         try:
-            Semaphore(self._lock_name).close()
-        except:
-            pass
-        try:
-            Semaphore(self._lock_name).unlink()
-        except:
-            pass
+            with ExitStack() as locks:
+                locks.enter_context(file_lock(lock, exclusive=False))
+                try:
+                    entry = self._read(filename, marker, stripe)
+                    if entry is None:
+                        locks.close()
+                        locks.enter_context(file_lock(lock, exclusive=True))
+                        # Another worker may have built the image while we waited.
+                        entry = self._read(filename, marker, stripe)
+                        if entry is None:
+                            source = os.stat(filename)
+                            with ExitStack() as pin:
+                                self._writer_pin(stripe, pin)
+                                tiled = pickledTiled(
+                                    filename, cache_dir=self.directory, **self.image_options
+                                )
+                            entry = self._remember(filename, stripe, tiled, os.stat(marker), source)
+                            built = True
+                except Exception as error:
+                    raise ImageCacheError(str(error)) from error
+                with entry.guard:
+                    yield entry.tiled
+        finally:
+            if built:
+                try:
+                    self.prune()
+                except OSError:
+                    logging.getLogger("uvicorn.error").warning(
+                        "Could not trim the image cache", exc_info=True
+                    )
 
-
-class SharedRWLock:
-    """
-    Custom reader-writer lock shareable across processes
-
-    See Raynal, Michel (2012), Concurrent Programming: Algorithms, Principles,
-    and Foundations, Springer.    
-    
-    Parameters
-    ----------
-    name: str, optional
-        Name of the lock.
-    """
-    def __init__(self, name: str = "RWLock"):
-        self.name = name
-        self._rlock_name = f"{package.name}_{name}.r.lock"
-        self._glock_name = f"{package.name}_{name}.g.lock"
-        rlock = Semaphore(self._rlock_name, O_CREAT, initial_value=1)
-        glock = Semaphore(self._glock_name, O_CREAT, initial_value=1)
-        with Semaphore(self._rlock_name) as rlock:
-            # We use a try block and SharedMemory flags O_CREX
-            # to initialize the shared variable only once
+    def _remember(self, filename: str, stripe: int, tiled: Tiled,
+                  state: os.stat_result, source: os.stat_result) -> _MappedImage:
+        self._forget(filename)
+        with ExitStack() as pin:
+            if _PIN_MAPPINGS:
+                pin.enter_context(file_lock(self.directory / f".pin-{stripe:03x}.lock", exclusive=False))
+            # Open both files under the disk lock. Keep their mapped storage
+            # and use normal ndarray slices without the memmap subclass hooks.
             try:
-                self.shared_mem = SharedMemory(
-                    name=f"{package.name}_{name}.b.shm",
-                    create=True,
-                    size=np.array([0], dtype=np.int32).nbytes
-                )
-                self.b : np.ndarray = np.ndarray(
-                    [1],
-                    dtype=np.int32,
-                    buffer=self.shared_mem.buf
-                )
-            except:
-                self.shared_mem = SharedMemory(
-                    name=f"{package.name}_{name}.b.shm",
-                    create=False,
-                    size=np.array([0], dtype=np.int32).nbytes
-                )
-                self.b = np.ndarray(
-                    [1],
-                    dtype=np.int32,
-                    buffer=self.shared_mem.buf
-                )
+                tiled.data = tiled.get_data().view(np.ndarray)
+                tiled.tiles = tiled.get_tiles().view(np.ndarray)
+            except Exception:
+                tiled.__dict__.pop("data", None)
+                tiled.__dict__.pop("tiles", None)
+                raise
+            entry = _MappedImage(tiled, self._signature(state, source), stripe,
+                                 self._revisions[stripe], monotonic() + _VALIDATE_INTERVAL,
+                                 pin.pop_all())
+        with self._images_lock:
+            self.images[filename] = entry
+            oldest = self.images.popitem(last=False)[1] if len(self.images) > self.maxsize else None
+        if oldest is not None:
+            with oldest.guard:
+                oldest.unmap()
+        return entry
 
-        atexit.register(self.remove)
+    def _forget(self, filename: str) -> None:
+        with self._images_lock:
+            entry = self.images.pop(filename, None)
+        if entry is not None:
+            with entry.guard:
+                entry.unmap()
 
+    @staticmethod
+    def _signature(state: os.stat_result, source: os.stat_result) -> tuple[int, ...]:
+        return (state.st_ino, state.st_mtime_ns, *Tiled.source_signature(source))
 
-    def acquire_read(self) -> None:
-        """
-        Acquire lock in read mode.
-        """
-        with Semaphore(self._rlock_name) as rlock:
-            self.b[0] += 1
-            if self.b[0] == 1:
-                Semaphore(self._glock_name).acquire()
-
-
-    def acquire_write(self) -> None:
-        """
-        Acquire lock in write mode.
-        """
-        Semaphore(self._glock_name).acquire()
-
-
-    def release_read(self) -> None:
-        """
-        Release acquired read lock.
-        """
-        with Semaphore(self._rlock_name) as rlock:
-            self.b[0] -= 1
-            if self.b[0] == 0:
-                Semaphore(self._glock_name).release()
-
-
-    def release_write(self) -> None:
-        """
-        Release acquired write lock.
-        """
-        Semaphore(self._glock_name).release()
-
-
-    def __delete__(self, instance) -> None:
-        """
-        Clean up leftovers from the RW lock.
-
-        :meta public:
-        """
-        self.remove()
-
-
-    def remove(self, *args) -> None:
-        """
-        Remove files used by the RW lock semaphores and shared memory.
-        """
+    def _read(self, filename: str, marker: str, stripe: int) -> _MappedImage | None:
+        source = os.stat(filename)
         try:
-            Semaphore(self._glock_name).unlink()
-            Semaphore(self._rlock_name).unlink()
-            self.shared_mem.close()
-            self.shared_mem.unlink()
-        except:
-            pass
+            state = os.stat(marker)
+        except FileNotFoundError:
+            self._forget(filename)
+            return None
+        entry = self.images.get(filename)
+        if (entry is None or entry.revision != self._revisions[stripe]
+                or entry.signature != self._signature(state, source)):
+            self._forget(filename)
+            tiled = Tiled.load_cache(filename, marker, source, state, **self.image_options)
+            if tiled is None:
+                return None
+            entry = self._remember(filename, stripe, tiled, state, source)
+        entry.expires = monotonic() + _VALIDATE_INTERVAL
+        with self._images_lock:
+            self.images.move_to_end(filename)
+        now = time_ns()
+        if now - state.st_atime_ns >= 1_000_000_000:
+            os.utime(marker, ns=(now, state.st_mtime_ns))
+        return entry
 
+    def prune(self, *, recover: bool = False, clear: bool = False) -> None:
+        """Trim least-recently-used disk entries, including those from earlier runs."""
+        with file_lock(self.directory / ".prune.lock", exclusive=True):
+            if recover or clear:
+                prefixes = {
+                    candidate.name.removesuffix(suffix)
+                    for candidate in self.directory.iterdir()
+                    for suffix in (".pkl", ".pkl.tmp", ".data.np", ".tiles.np")
+                    if candidate.name.endswith(suffix)
+                }
+                for prefix in prefixes:
+                    marker = self.directory / (prefix + ".pkl")
+                    if clear or not marker.exists():
+                        self._remove(marker, missing_only=not clear)
+            if clear:
+                return
+            while True:
+                entries = []
+                for candidate in self.directory.glob("*.pkl"):
+                    try:
+                        state = candidate.stat()
+                    except FileNotFoundError:
+                        continue
+                    entries.append((state.st_atime_ns, candidate))
+                excess = len(entries) - self.maxsize
+                if excess <= 0:
+                    return
+                for atime, marker in sorted(entries)[:excess]:
+                    if not self._remove(marker, atime=atime):
+                        break
+                else:
+                    return
+
+    def _remove(self, marker: Path, *, atime: int | None = None,
+                missing_only: bool = False) -> bool:
+        stripe = self._stripe(marker)
+        with ExitStack() as locks:
+            locks.enter_context(file_lock(
+                self.directory / f".image-{stripe:03x}.lock", exclusive=True
+            ))
+            if missing_only and marker.exists():
+                return False
+            if atime is not None:
+                try:
+                    if marker.stat().st_atime_ns != atime:
+                        return False
+                except FileNotFoundError:
+                    return False
+            self._writer_pin(stripe, locks)
+            delTiled(get_image_filename(marker.stem), self.directory)
+            return True

@@ -7,6 +7,7 @@ Image tiling module tests
 from os.path import join
 
 from astropy.io import fits
+import cv2
 import numpy as np
 import pytest
 
@@ -67,7 +68,7 @@ def test_get_object_filename():
     filename = "/tmp/test.fits"
     result = tiled.get_object_filename(filename)
     config.settings["cache_dir"] = cache_dir
-    assert result == "/cache/%2Ftmp%2Ftest.fits.pkl"
+    assert result == join("/cache", "%2Ftmp%2Ftest.fits.pkl")
     
 
 def test_get_data_filename():
@@ -79,7 +80,7 @@ def test_get_data_filename():
     filename = "/tmp/test.fits"
     result = tiled.get_data_filename(filename)
     config.settings["cache_dir"] = cache_dir
-    assert result == "/cache/%2Ftmp%2Ftest.fits.data.np"
+    assert result == join("/cache", "%2Ftmp%2Ftest.fits.data.np")
 
 
 def test_get_tiles_filename():
@@ -92,7 +93,7 @@ def test_get_tiles_filename():
     filename = "/tmp/test.fits"
     result = tiled.get_tiles_filename(filename)
     config.settings["cache_dir"] = cache_dir
-    assert result == "/cache/%2Ftmp%2Ftest.fits.tiles.np"
+    assert result == join("/cache", "%2Ftmp%2Ftest.fits.tiles.np")
 
 
 def test_get_image_filename():
@@ -208,3 +209,21 @@ def test_get_profiles(tmp_image, tmp_cachedir):
     tiled_image = tiled.pickledTiled(tmp_image)
     assert tiled_image.get_profiles((1,), (1,4), (101,420))
 
+
+
+def test_pyramid_for_odd_tile_sizes(tmp_path):
+    data = np.arange(2 * 49 * 71, dtype=np.float32).reshape(2, 49, 71)
+    filename = str(tmp_path / "cube.fits")
+    fits.writeto(filename, data)
+    image = tiled.Tiled(filename, tilesize=(15, 17), cache_dir=tmp_path)
+    tiles = image.get_tiles()
+    flipped = data[:, ::-1, :]
+    np.testing.assert_array_equal(tiles[0], flipped[:, :15, :17])
+    padded_border = np.zeros((2, 15, 17), dtype=np.float32)
+    padded_border[:, :4, :3] = flipped[:, 45:, 68:]
+    np.testing.assert_array_equal(tiles[image.tiles_end[0] - 1], padded_border)
+    for channel in range(2):
+        expected = cv2.resize(flipped[channel, :30, :34].astype(np.float64),
+                              (17, 15), interpolation=cv2.INTER_AREA)
+        np.testing.assert_array_equal(tiles[image.tiles_start[1], channel],
+                                      expected.astype(np.float32))

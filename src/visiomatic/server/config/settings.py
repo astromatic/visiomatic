@@ -63,7 +63,7 @@ class HostSettings(BaseSettings):
         )
     workers: int = SField(
         short='w',
-        default=4 if package.isonlinux else 1,
+        default=4,
         ge=1,
         description="Number of workers"
         )
@@ -188,7 +188,7 @@ ncpu = cpu_count()
 class EngineSettings(BaseSettings):
     thread_count: int = SField(
         short='t',
-        default = ncpu // 2 if ncpu is not None else 4,
+        default = max(1, ncpu // 2) if ncpu is not None else 4,
         ge=1,
         le=1024,
         description="Number of engine threads"
@@ -226,10 +226,6 @@ class CacheSettings(BaseSettings):
         ge=100,
         le=1000000,
         description="Maximum number of open files"
-        )
-    ultradict_cache_file : str = SField(
-        default="/dev/shm/visiomatic_cache_dict.pkl",
-        description="Name of the pickled cache dictionary shared across processes"
         )
 
     model_config = SettingsConfigDict(

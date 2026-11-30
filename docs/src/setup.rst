@@ -287,11 +287,6 @@ Cache options manage how image data is cached for improved performance.
   Specify the maximum number of files that can be opened simultaneously (between 100 and 1,000,000).
   The default is :param:`10000`.
 
-:param:`ultradict_cache_file` `filename`
-  Define the file name for the pickled cache dictionary shared across processes.
-  The default depends on the platform; on Linux it is :param:`/dev/shm/visiomatic_cache_dict.pkl`.
-
-
 .. _Section_SetupGuide:
 
 Setup guide
@@ -360,13 +355,10 @@ Parallel processing
 `Parallel computing <https://en.wikipedia.org/wiki/Parallel_computing>`_ is one way to improve the tile-serving performance of the server.
 |VisiOmatic| uses both `multiprocessing <https://docs.python.org/3/library/multiprocessing.html>`_ and `multithreading <https://en.wikipedia.org/wiki/Thread_(computing)>`_ to parallelize the processing of images.
 
-.. attention::
-   Multiprocessing and multiple workers are currently available only on Linux, because of compatibility issues with some low-level libraries on macOS and Windows.
-
 .. _Section_Workers:
 
-The `multiprocessing` aspect involves several `worker` processes which are handled the task of processing the requests and serving the images.
-The number of `workers` can be set with the :param:`workers` option (4 per default on Linux).
+On Linux, macOS, and Windows, worker processes handle requests in parallel.
+The :param:`workers` option sets the number of processes and defaults to 4.
 The higher the number, the more processes are available to process requests in parallel, but the higher the memory usage.
 In the most extreme situation (as many images being cached as workers at a given time), the total memory usage in bytes may temporarily grow as high as :math:`4 \times \sum_{i=1}^{i \le n_W} n_{\rm pix}^{(i)}`, where
 :math:`n_W` is the number of `workers` and :math:`n_{\rm pix}^{(i)}` is the number of pixels in all channels in the :math:`i^{\rm th}` largest image to be served.
@@ -376,8 +368,8 @@ Finally, it is worth stressing that all systems but those equipped with the fast
 Limited I/O performance may somewhat be mitigated by the `page cache <https://en.wikipedia.org/wiki/Page_cache>`_ that comes with the OS, although this depends on the number of different images being served at a given time.
 Hence it is recommended to act with caution when increasing the number of `workers` to large values.
 
-`Multithreading` is used more sporadically at lower levels, for instance when generating cache data from |MEF|_ files.
-It is set by default to half the number of "CPUs" reported by the operating system (which is often the number of physical CPUs).
+`Multithreading` is used when processing |MEF|_ extensions and building large levels of the tile pyramid.
+The :param:`thread_count` option defaults to half the number of logical CPUs reported by the operating system.
 It is recommended to leave it unchanged, unless one intends to run several instances of |VisiOmatic| on the same machine.
 
 Image caches
@@ -410,7 +402,10 @@ Disk image cache
 """"""""""""""""
 The client requests managed by the server component do not deal directly with |FITS| image arrays.
 Instead, they get their data from tiled, multi-resolution image files stored in the |VisiOmatic| LRU disk cache.
-The cache data are generated on-the-fly and `memory-mapped <https://en.wikipedia.org/wiki/Memory-mapped_file>`_ by the server component.
+The server generates cache data on demand and reads it through `memory-mapped files <https://en.wikipedia.org/wiki/Memory-mapped_file>`_.
+Workers share the disk cache and can build different images concurrently. If several workers request the same uncached image, one worker builds it and the others reuse the result.
+Workers keep recently accessed arrays mapped in memory. When a cache entry is evicted or rebuilt, workers release the old mappings after their current reads finish.
+Workers check for changes to a source FITS file and update the disk cache's last-access timestamp at most about once per second per image.
 By default, up to 100 image files can be cached on disk.
 This limit may be increased or decreased using the :param:`max_cache_image_count` option.
 

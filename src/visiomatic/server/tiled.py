@@ -7,10 +7,11 @@ Image tiling module
 from __future__ import annotations
 
 import glob, math, pickle
+from concurrent.futures import ThreadPoolExecutor
 
 from methodtools import lru_cache #type: ignore
 from math import isnan
-from os import path, unlink
+from os import PathLike, path, replace, stat, stat_result, unlink
 from sys import modules
 from typing import Any, List, NamedTuple, Tuple
 from urllib.parse import quote, unquote
@@ -19,7 +20,7 @@ import numpy as np
 import cv2
 
 from astropy.io import fits #type: ignore
-from joblib import Parallel, delayed  #type: ignore
+from joblib import Parallel, delayed, effective_n_jobs  #type: ignore
 from pydantic import BaseModel
 from simplejpeg import encode_jpeg  #type: ignore
 from skimage.draw import line
@@ -176,10 +177,14 @@ class Tiled(object):
             gamma : float | None = None,
             quality: int | None = None,
             max_region_tile_count: int | None = None,
-            nthreads : int | None = None):
+            nthreads : int | None = None,
+            cache_dir: str | PathLike | None = None):
 
         self.filename = path.abspath(filename)
         self.image_name = path.basename(filename)
+        self._source_signature = self.source_signature(stat(self.filename))
+        self.data_filename = get_data_filename(self.filename, cache_dir)
+        self.tiles_filename = get_tiles_filename(self.filename, cache_dir)
         self.max_region_tile_count = override(
             "max_region_tile_count",
             max_region_tile_count
@@ -189,63 +194,96 @@ class Tiled(object):
         )
         try:
             hdus = fits.open(self.filename, mode='denywrite')
-        except:
-            raise(FileNotFoundError(f"Cannot open {filename}")) from None
-            return
-        # Collect Header Data Units that contain 2D+ image data ("HDIs")
-        if extnum is not None:
-            hdus = [hdus[extnum]]
-        hdis = []
-        for hdu in hdus:
-            if isinstance(hdu.data, np.ndarray) and len(hdu.data.shape) >= 2:
-                hdis.append(hdu)
-        self.images = Parallel(n_jobs=self.nthreads, prefer="threads")(
-            delayed(Image)(hdi) for hdi in hdis
-        )
-        self.nimages = len(self.images)
-        if self.nimages == 0:
-            raise(LookupError(f"No 2D+ data found in {filename}")) from None
-            return
-        # Number of image dimensions
-        self.nchannels = self.images[0].data.shape[0]
-        self.cmix= np.ones((3, self.nchannels), dtype=np.float32)
-        self.tile_shape = (self.nchannels, tilesize[0], tilesize[1]);
-        self.make_mosaic(self.images)
-        hdus.close()
-        self.object_name = self.header.get("OBJECT", "")
-        self.brightness = override("brightness", brightness)
-        self.contrast = override("contrast", contrast)
-        self.color_saturation = override("color_saturation", color_saturation)
-        self.gamma = override("gamma", gamma)
-        self.quality = override("quality", quality)
-        self.maxfac = 1.0e30
-        self.nlevels = self.compute_nlevels()
-        self.shapes = np.array(
-            [self.compute_grid_shape(l) for l in range(self.nlevels)],
-            dtype=np.int32
-        )
-        self.counts = np.prod(self.shapes, axis=1) // self.nchannels
-        self.ntiles = np.sum(self.counts)
-        self.border_shapes = np.array(
-            [self.compute_tile_bordershape(l) for l in range(self.nlevels)],
-            dtype=np.int32
-        )
-        self.make_tiles()
-        # Delete tiles reference (tiles buffer has been memory mapped)
-        # after measuring size
-        self.nbytes = self.tiles.nbytes
-        del self.tiles
-        # Delete mosaic reference (mosaic data have been memory mapped)
-        # after measuring size
-        self.nbytes += self.data.nbytes
-        del self.data
-        # Delete individual image data (no longer needed)
-        for image in self.images:
-            del image.data
-        # Pickle-save current object
-        with open(get_object_filename(self.filename), "wb") as f:
-            pickle.dump(self, f, protocol=5)
-            self.nbytes += f.tell()
+        except Exception:
+            raise FileNotFoundError(f"Cannot open {filename}") from None
+        try:
+            with hdus:
+                # Collect Header Data Units containing 2D+ image data.
+                selected = hdus if extnum is None else [hdus[extnum]]
+                hdis = [
+                    hdu for hdu in selected
+                    if isinstance(hdu.data, np.ndarray) and hdu.data.ndim >= 2
+                ]
+                self.images = Parallel(n_jobs=self.nthreads, prefer="threads")(
+                    delayed(Image)(hdi) for hdi in hdis
+                )
+                self.nimages = len(self.images)
+                if self.nimages == 0:
+                    raise LookupError(f"No 2D+ data found in {filename}")
+                self.nchannels = self.images[0].data.shape[0]
+                self.cmix = np.ones((3, self.nchannels), dtype=np.float32)
+                self.tile_shape = (self.nchannels, tilesize[0], tilesize[1])
+                self.make_mosaic(self.images)
+            for image in self.images:
+                del image.data
+            del selected, hdis, hdus
+            self.object_name = self.header.get("OBJECT", "")
+            self.brightness = override("brightness", brightness)
+            self.contrast = override("contrast", contrast)
+            self.color_saturation = override("color_saturation", color_saturation)
+            self.gamma = override("gamma", gamma)
+            self.quality = override("quality", quality)
+            self.maxfac = 1.0e30
+            self.nlevels = self.compute_nlevels()
+            self.shapes = np.array(
+                [self.compute_grid_shape(l) for l in range(self.nlevels)],
+                dtype=np.int32
+            )
+            self.counts = np.prod(self.shapes, axis=1) // self.nchannels
+            self.ntiles = np.sum(self.counts)
+            self.border_shapes = np.array(
+                [self.compute_tile_bordershape(l) for l in range(self.nlevels)],
+                dtype=np.int32
+            )
+            self.make_tiles()
+            self.nbytes = self.tiles.nbytes + self.data.nbytes
+        finally:
+            self.__dict__.pop("tiles", None)
+            self.__dict__.pop("data", None)
+        # Publish the metadata only once both mapped arrays are complete.
+        marker = get_object_filename(self.filename, cache_dir)
+        temporary_marker = marker + ".tmp"
+        try:
+            with open(temporary_marker, "wb") as f:
+                pickle.dump(self, f, protocol=5)
+                self.nbytes += f.tell()
+            replace(temporary_marker, marker)
+        finally:
+            try:
+                unlink(temporary_marker)
+            except FileNotFoundError:
+                pass
+
+
+    @staticmethod
+    def source_signature(source: stat_result) -> tuple[int, int, int, int]:
+        return (source.st_dev, source.st_ino, source.st_size, source.st_mtime_ns)
+
+
+    @classmethod
+    def load_cache(cls, filename: str, marker: str, source: stat_result,
+                   state: stat_result, **kwargs) -> Tiled | None:
+        """Open a complete cache entry, including entries from earlier versions."""
+        try:
+            with open(marker, "rb") as f:
+                tiled = pickle.load(f)
+            if getattr(tiled, "_source_signature", None) is None:
+                if state.st_mtime_ns <= source.st_mtime_ns:
+                    return None
+            elif tiled._source_signature != cls.source_signature(source):
+                return None
+            tiled.filename = filename
+            tiled.data_filename = marker[:-4] + ".data.np"
+            tiled.tiles_filename = marker[:-4] + ".tiles.np"
+            if (path.getsize(tiled.data_filename) != math.prod(tiled.shape) * 4
+                    or path.getsize(tiled.tiles_filename) != tiled.ntiles * math.prod(tiled.tile_shape) * 4):
+                return None
+        except (FileNotFoundError, EOFError, pickle.UnpicklingError, AttributeError):
+            return None
+        tiled.nbytes += state.st_size
+        for key in ("brightness", "contrast", "color_saturation", "gamma", "quality"):
+            setattr(tiled, key, override(key, kwargs.get(key)))
+        return tiled
 
 
     def compute_nlevels(self) -> int:
@@ -344,7 +382,6 @@ class Tiled(object):
             start = (min(y) - 1, min(x) -1)
             # Compute the mosaic shape
             shape = (self.nchannels, max(y) - start[0],  max(x) - start[1])
-            self.data_filename = get_data_filename(self.filename)
             self.data = np.memmap(
                 self.data_filename,
                 dtype=np.float32,
@@ -570,71 +607,67 @@ class Tiled(object):
         self.tiles_start = np.zeros(self.nlevels, dtype=np.int32)
         self.tiles_end = np.cumsum(self.counts, dtype=np.int32)
         self.tiles_start[1:] = self.tiles_end[:-1]
-        self.tiles_filename = get_tiles_filename(self.filename)
-        tshape = self.tile_shape
-        self.tiles: np.ndarray = np.memmap(
-            self.tiles_filename,
-            dtype=np.float32,
-            mode='w+',
-            shape=(self.ntiles, *tshape)
+        channels, height, width = self.tile_shape
+        self.tiles = np.memmap(
+            self.tiles_filename, dtype=np.float32, mode="w+",
+            shape=(self.ntiles, *self.tile_shape),
         )
-        ima = np.flip(self.data, axis=1)
-        tiler = Tiler(
-            data_shape = ima.shape,
-            tile_shape = tshape,
-            mode='constant',
-            channel_dimension=0
+        image = np.flip(self.data, axis=1)
+        full_cols, border = divmod(image.shape[2], width)
+        full_width = full_cols * width
+        base = self.tiles[:self.tiles_end[0]].reshape(
+            self.shapes[0, 1], self.shapes[0, 2], channels, height, width
         )
-        # We don't use get_all_tiles() as it does not work inplace
-        np.stack(
-            [
-                tiler.get_tile(ima, x, copy_data=False) \
-                    for x in range(tiler.n_tiles)
-            ],
-            axis=0,
-            out=self.tiles[self.tiles_start[0]:self.tiles_end[0]]
-        )
-        # Prepare array of 4 multidimensional numpy slices
-        slices = [
-            np.s_[:, :tshape[1], :tshape[2]],
-            np.s_[:, :tshape[1], tshape[2]:],
-            np.s_[:, tshape[1]:, :tshape[2]],
-            np.s_[:, tshape[1]:, tshape[2]:]
-        ]
-        # Initialize empty tile twice the size of a regular one, for rebinning
-        tile = np.zeros((tshape[0], tshape[1] * 2, tshape[2] * 2))
-        xdither = np.array((0, 1, 0, 1), dtype=np.int32)
-        ydither = np.array((0, 0, 1, 1), dtype=np.int32)
-        # Bin tiles down on subsequent levels
-        for r in range(1, self.nlevels):
-            # Previous resolution level
-            rp = r - 1
-            nt = self.counts[r]
-            ntp = self.counts[rp]
-            w = self.shapes[r, 2]
-            wp = self.shapes[rp, 2]
-            hp = self.shapes[rp, 1]
-            for n in range(nt):
-                xp = (n % w) * 2
-                yp = (n // w) * 2
-                xps = xp + xdither
-                yps = yp + ydither
-                nps = yps * wp + xps
-                nps[np.logical_or(xps >= wp, yps >= hp)] = -1
-                for i in range(4):
-                    tile[slices[i]] = self.tiles[self.tiles_start[rp] + nps[i]] \
-                        if nps[i] >= 0 else 0.
-                tile_out = self.tiles[self.tiles_start[r] + n]
-                for c in range(tshape[0]):
-                    tile_out[c] = cv2.resize(
-                    tile[c],
-                    fx=0.5,
-                    fy=0.5,
-                    dsize=(tshape[2], tshape[1]),
-                    interpolation=cv2.INTER_AREA
+
+        def copy_row(row: int) -> None:
+            stripe = image[:, row * height:(row + 1) * height]
+            rows = stripe.shape[1]
+            base[row, :full_cols, :, :rows] = stripe[:, :, :full_width].reshape(
+                channels, rows, full_cols, width
+            ).transpose(2, 0, 1, 3)
+            if border:
+                base[row, full_cols, :, :rows, :border] = stripe[:, :, full_width:]
+                base[row, full_cols, :, :rows, border:] = 0
+            base[row, :, :, rows:] = 0
+
+        def reduce_row(row: int) -> None:
+            # Retain the float64 work buffer used by INTER_AREA to preserve
+            # the original results, including rounding at lower resolutions.
+            scratch = np.empty((2 * height, 2 * width), dtype=np.float64)
+            reduced = np.empty((height, width), dtype=np.float64)
+            for col, output in enumerate(current[row]):
+                for channel in range(channels):
+                    for dy in range(2):
+                        for dx in range(2):
+                            y, x = 2 * row + dy, 2 * col + dx
+                            scratch[dy * height:(dy + 1) * height,
+                                    dx * width:(dx + 1) * width] = (
+                                previous[y, x, channel]
+                                if y < previous.shape[0] and x < previous.shape[1]
+                                else 0
+                            )
+                    cv2.resize(scratch, (width, height), dst=reduced,
+                               interpolation=cv2.INTER_AREA)
+                    output[channel] = reduced
+
+        # Large rows are independent, and NumPy and OpenCV release the GIL.
+        # Small levels cost less to process inline than to dispatch.
+        workers = min(effective_n_jobs(self.nthreads), base.shape[0])
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for level in range(self.nlevels):
+                rows, cols = self.shapes[level, 1:]
+                current = self.tiles[self.tiles_start[level]:self.tiles_end[level]].reshape(
+                    rows, cols, channels, height, width
                 )
-        del ima, tiler
-        # Make sure that memory has been completely mapped before exiting
+                process_row = copy_row if level == 0 else reduce_row
+                if workers > 1 and rows > 1 and current.nbytes >= 16 * 1024**2:
+                    # Drain every submitted task before advancing to the next level.
+                    for _ in pool.map(process_row, range(rows)):
+                        pass
+                else:
+                    for row in range(rows):
+                        process_row(row)
+                previous = current
         self.tiles.flush()
 
 
@@ -1037,53 +1070,52 @@ class Tiled(object):
 
 
 
-def pickledTiled(filename: str, **kwargs) -> Tiled:
-    """
-    Return pickled Tiled object if available, or initialized otherwise.
-    
-    Parameters
-    ----------
-    filename: str | ~pathlib.Path
-        Path to the image.
-    **kwargs: dict
-        Additional keyword arguments.
+def pickledTiled(filename: str, *, cache_dir: str | PathLike | None = None,
+                 **kwargs) -> Tiled:
+    """Use the on-disk image cache or build it if needed.
 
-    Returns
-    -------
-    tiled: object
-        Tiled object pickled from file if available, or initialized otherwise.
+    Callers sharing a cache directory across processes must hold an exclusive
+    image lock when this function can build an entry.
     """
-    afilename = path.abspath(filename)
-    prefix = quote(afilename)
-    # Check if a recent cached object is available
-    if path.isfile(oname:=get_object_filename(prefix)) and \
-            path.getmtime(oname) > path.getmtime(afilename):
-        with open(oname, "rb") as f:
-            tiled = pickle.load(f)
-            tiled.brightness = kwargs.get('brightness', settings['brightness'])
-            tiled.contrast = kwargs.get('contrast', settings['contrast'])
-            tiled.color_saturation = kwargs.get(
-                'color_saturation',
-                settings['color_saturation']
-            )
-            tiled.gamma = kwargs.get('gamma', settings['gamma'])
-            tiled.quality = kwargs.get('quality', settings['quality'])
-            return tiled
+    filename = path.abspath(filename)
+    try:
+        source = stat(filename)
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Cannot open {filename}") from None
+    marker = get_object_filename(filename, cache_dir)
+    try:
+        state = stat(marker)
+    except FileNotFoundError:
+        pass
     else:
-        return Tiled(filename, **kwargs)
+        tiled = Tiled.load_cache(filename, marker, source, state, **kwargs)
+        if tiled is not None:
+            return tiled
+    # Remove the marker before touching the arrays. Unlinking keeps any old
+    # POSIX mappings attached to their original inode during a rebuild.
+    delTiled(filename, cache_dir)
+    try:
+        return Tiled(filename, cache_dir=cache_dir, **kwargs)
+    except Exception:
+        try:
+            delTiled(filename, cache_dir)
+        except OSError:
+            # A traceback can still hold a mapped view on Windows.
+            # With no metadata marker, the next attempt will clean up the arrays.
+            pass
+        raise
 
 
+def delTiled(filename: str, cache_dir: str | PathLike | None = None) -> None:
+    marker = get_object_filename(filename, cache_dir)
+    for name in (marker, marker[:-4] + ".data.np", marker[:-4] + ".tiles.np", marker + ".tmp"):
+        try:
+            unlink(name)
+        except FileNotFoundError:
+            pass
 
-def delTiled(filename: str) -> None:
-    tiled = pickledTiled(filename)
-    unlink(get_object_filename(tiled.filename))
-    unlink(get_data_filename(tiled.filename))
-    unlink(get_tiles_filename(tiled.filename))
-    del tiled
 
-
-
-def get_object_filename(image_filename: str) -> str:
+def get_object_filename(image_filename: str, cache_dir: str | PathLike | None = None) -> str:
     """
     Return the name of the file containing the pickled Tiled object.
     
@@ -1098,13 +1130,13 @@ def get_object_filename(image_filename: str) -> str:
         Pickled object filename.
     """
     return path.join(
-        settings["cache_dir"],
+        settings["cache_dir"] if cache_dir is None else cache_dir,
         quote(image_filename, safe='') + ".pkl"
     )
 
 
 
-def get_data_filename(image_filename: str) -> str:
+def get_data_filename(image_filename: str, cache_dir: str | PathLike | None = None) -> str:
     """
     Return the name of the file containing the memory-mapped image data.
     
@@ -1119,13 +1151,13 @@ def get_data_filename(image_filename: str) -> str:
         Filename of the memory-mapped image data.
     """
     return path.join(
-        settings["cache_dir"],
+        settings["cache_dir"] if cache_dir is None else cache_dir,
         quote(image_filename, safe='') + ".data.np"
     )
 
 
 
-def get_tiles_filename(image_filename: str) -> str:
+def get_tiles_filename(image_filename: str, cache_dir: str | PathLike | None = None) -> str:
     """
     Return the name of the file containing the memory-mapped tile datacube.
     
@@ -1140,7 +1172,7 @@ def get_tiles_filename(image_filename: str) -> str:
         Filename of the memory mapped tile datacube.
     """
     return path.join(
-        settings["cache_dir"],
+        settings["cache_dir"] if cache_dir is None else cache_dir,
         quote(image_filename, safe='') + ".tiles.np"
     )
 

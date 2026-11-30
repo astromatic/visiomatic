@@ -4,10 +4,16 @@ on:
   push:
     paths:
       - 'src/visiomatic/server/**'
+      - 'src/visiomatic/cmd/**'
+      - 'pyproject.toml'
+      - '.github/workflows/tests.yml'
       - 'tests/**'
   pull_request:
     paths:
       - 'src/visiomatic/server/**'
+      - 'src/visiomatic/cmd/**'
+      - 'pyproject.toml'
+      - '.github/workflows/tests.yml'
       - 'tests/**'
   workflow_dispatch:
 
@@ -21,6 +27,11 @@ jobs:
       matrix:
         os: [ ubuntu-latest ]
         python-version: [ '3.10', '3.11', '3.12', '3.13', '3.14']
+        include:
+          - os: macos-latest
+            python-version: '3.12'
+          - os: windows-latest
+            python-version: '3.12'
     name: Test Python ${{ matrix.python-version }} API
     runs-on: ${{ matrix.os }}
 
