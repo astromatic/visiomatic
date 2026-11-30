@@ -18,7 +18,8 @@
     <div id='map' style='background:black'></div>
 	<script>
 		var args = V.util.VUtil.parseURL(window.location.search.substring(1)),
-				url = '{{root_path}}' + '{{ api_path }}?FIF=' + (args['image'] ? args['image'] : '{{ image }}'),
+				api = {{ (root_path + api_path)|tojson }},
+				url = api + '?FIF=' + (args['image'] || encodeURIComponent({{ image|tojson }})),
 				map = L.map('map', {fullscreenControl: true, zoom: 1, preferCanvas: false}),
 				vlayer = V.layer.vTileLayer(url, {
 					setTitleBar: true,
@@ -31,6 +32,7 @@
 
         // V.control.installExit('{{root_path}}');
 		V.control.fullScreen().addTo(map);
+		V.control.healthMonitor(api, {position: 'topleft'}).addTo(map);
 		V.control.scale({pixels: false}).addTo(map);
 		V.control.reticle().addTo(map);
 		V.control.coords({position: 'topright'}).addTo(map);

@@ -36,16 +36,18 @@
 	"devDependencies": {
 		"esbuild": ">=0.25.0",
 		"eslint": "^8.23.1",
-		"jsdoc": "^4.0.4"
+		"jsdoc": "^4.0.4",
+		"playwright": "1.58.2"
 	},
 	"main": "dist/visiomatic.js",
 	"scripts": {
 		"prebuild": "npm version --allow-same-version `grep 'version\\s*=' ../../../pyproject.toml| sed -E 's/version\\s*=\\s*\"(\\S*)\"/\\1/'`",
 		"build": "esbuild js/VisiomaticGlobal.js --bundle --minify --outfile=dist/visiomatic.js --watch",
+		"build-bundle": "esbuild js/VisiomaticGlobal.js --bundle --minify --outfile=dist/visiomatic.js",
 		"build-pretty": "esbuild js/VisiomaticGlobal.js --bundle --outfile=dist/visiomatic.js --watch",
 		"docs": "jsdoc -c jsdoc.json js",
 		"lint": "eslint js",
-		"test": "npm run unit"
+		"test": "node --test ../../../tests/client/*.test.cjs"
 	},
 	"eslintConfig": {
 		"ignorePatterns": [

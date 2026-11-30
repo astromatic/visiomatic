@@ -13,6 +13,7 @@ export * from './Coords';
 export * from './DocUI';
 export * from './ExtraMap';
 export * from './FullScreen';
+export * from './HealthMonitor';
 export * from './ImageUI';
 export * from './PixelValues';
 export * from './PreferencesUI';

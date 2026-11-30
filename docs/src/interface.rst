@@ -90,6 +90,12 @@ The Navigation Pane can be minimized by clicking on the pair of arrows that appe
 
    Snapshot of the Navigation Pane.
 
+Server status
+=============
+
+The small disk below the zoom controls turns green when the server responds to a health check and red when it fails.
+The viewer checks the server when it opens and every ten seconds after that.
+
 .. _chap_advanced:
 
 Advanced Settings

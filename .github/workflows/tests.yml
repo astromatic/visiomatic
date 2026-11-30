@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/visiomatic/server/**'
       - 'src/visiomatic/cmd/**'
+      - 'src/visiomatic/client/**'
+      - 'src/visiomatic/templates/**'
       - 'pyproject.toml'
       - '.github/workflows/tests.yml'
       - 'tests/**'
@@ -12,6 +14,8 @@ on:
     paths:
       - 'src/visiomatic/server/**'
       - 'src/visiomatic/cmd/**'
+      - 'src/visiomatic/client/**'
+      - 'src/visiomatic/templates/**'
       - 'pyproject.toml'
       - '.github/workflows/tests.yml'
       - 'tests/**'
@@ -59,3 +63,30 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  web-client:
+    name: Test web client in Chromium
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/visiomatic/client
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/visiomatic/client/package-lock.json
+      - name: Install the server
+        run: pip install ../../..
+      - name: Install the client and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build and test the shipped client
+        run: |
+          npm run build-bundle
+          git diff --exit-code -- dist/visiomatic.js
+          npm test

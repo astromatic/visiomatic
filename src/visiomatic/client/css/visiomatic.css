@@ -1783,3 +1783,27 @@ cursor: default;
 	left: 0px;
 }
 
+/* Server health, matching the PyDIET disk */
+
+.visiomatic-health {
+	display: inline-block;
+	margin-left: 1em;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: gray;
+	box-shadow: 1px 1px 2px inset rgba(0, 0, 0, 0.2);
+}
+
+.leaflet-top.leaflet-left .visiomatic-health {
+	margin-top: 12px;
+	margin-left: 17px;
+}
+
+.visiomatic-health.ok {
+	background: #00c000;
+}
+
+.visiomatic-health.fail {
+	background: #c00000;
+}
