@@ -155,26 +155,47 @@ class Image(object):
             Shape of the mosaic (Python style).
         """
         
-        # Compute signs of the pixel steps in x and 1
-        xsign = 1 if self.detsec[0] < self.detsec[1] else -1
-        ysign = 1 if self.detsec[2] < self.detsec[3] else -1
+        data_x1, data_x2, data_y1, data_y2 = self.datasec
+        det_x1, det_x2, det_y1, det_y2 = self.detsec
+        xsign = 1 if det_x1 <= det_x2 else -1
+        ysign = 1 if det_y1 <= det_y2 else -1
+        width, height = self.shape[2], self.shape[1]
+        data_size = (data_x2 - data_x1 + 1, data_y2 - data_y1 + 1)
+        det_size = (abs(det_x2 - det_x1) + 1, abs(det_y2 - det_y1) + 1)
+        if not (1 <= data_x1 <= data_x2 <= width
+                and 1 <= data_y1 <= data_y2 <= height
+                and (det_size == data_size or det_size == (width, height))):
+            raise IndexError(
+                f"Inconsistent DETSEC and/or DATASEC values in "
+                f"{self.header.get('EXTNAME', 'unnamed HDU')}: "
+                f"DETSEC={self.detsec}, DATASEC={self.datasec}, "
+                f"image size={width}x{height}"
+            )
+
+        # A full-raster DETSEC includes reference pixels or overscan. Map
+        # DATASEC into that footprint, keeping the original mosaic bounds.
+        if det_size == (width, height):
+            det_x1 += xsign * (data_x1 - 1)
+            det_x2 -= xsign * (width - data_x2)
+            det_y1 += ysign * (data_y1 - 1)
+            det_y2 -= ysign * (height - data_y2)
 
         # Compute data and mosaic slices in Python format (y first, starts at 0)
         self.dataslice = \
             slice(0, self.data.shape[0]), \
-            slice(self.datasec[2] - 1, self.datasec[3]), \
-            slice(self.datasec[0] - 1, self.datasec[1])
+            slice(data_y1 - 1, data_y2), \
+            slice(data_x1 - 1, data_x2)
         self.detslice = \
             slice(0, self.data.shape[0]), \
             slice(
-                self.detsec[2] - start[0] - 1,
-                None if (endy := self.detsec[3] - start[0] - 1 + ysign) < 0 \
+                det_y1 - start[0] - 1,
+                None if (endy := det_y2 - start[0] - 1 + ysign) < 0 \
                     else endy,
                 ysign
             ), \
             slice(
-                self.detsec[0] - start[1] - 1,
-                None if (endx := self.detsec[1] - start[1] - 1 + xsign) < 0 \
+                det_x1 - start[1] - 1,
+                None if (endx := det_x2 - start[1] - 1 + xsign) < 0 \
                     else endx,
                 xsign
             )

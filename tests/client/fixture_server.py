@@ -1,4 +1,4 @@
-"""Serve two small FITS images and the production client for browser tests."""
+"""Serve FITS fixtures and the production client for browser tests."""
 
 from pathlib import Path
 import socket
@@ -20,6 +20,19 @@ def main():
             (root / field).mkdir()
             data = np.random.default_rng(seed).normal(size=(2, 768, 1024)).astype(np.float32)
             fits.writeto(root / field / "sky.fits", data)
+        detectors = [fits.PrimaryHDU()]
+        for index, detsec in enumerate(("[1:512,1:512]", "[1072:561,1062:551]"), 1):
+            data = np.random.default_rng(index).normal(size=(512, 512)).astype(np.float32)
+            header = fits.Header({
+                "CTYPE1": "Y_MOSA",
+                "CTYPE2": "Z_MOSA",
+                "CUNIT1": "mm",
+                "CUNIT2": "mm",
+                "DATASEC": "[5:508,5:508]",
+                "DETSEC": detsec,
+            })
+            detectors.append(fits.ImageHDU(data, header, name=f"DET{index}.SCI"))
+        fits.HDUList(detectors).writeto(root / "focal-plane.fits")
         package_dir = Path(__file__).resolve().parents[2] / "src" / "visiomatic"
         config.image_filename = None
         config.settings.update({

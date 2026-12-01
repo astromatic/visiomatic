@@ -12,6 +12,7 @@ import {
 	DomEvent,
 	DomUtil,
 	Map,
+	point,
 	Util
 } from 'leaflet';
 
@@ -339,6 +340,10 @@ export const Coords = Control.extend( /** @lends Coords */ {
 		if (latlng) {
 			if (coordinate.celsys) {
 				latlng = coordinate.celsys.toEq(latlng);
+			}
+			if (wcs.pixelFlag && wcs.projections) {
+				const detector = wcs.projections[this._wcsext.value];
+				latlng = wcs.unproject(detector._pixToMulti(point(latlng.lng, latlng.lat)));
 			}
 			this._map.panTo(latlng);
 		} else {

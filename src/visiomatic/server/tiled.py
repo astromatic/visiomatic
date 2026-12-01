@@ -404,6 +404,8 @@ class Tiled(object):
             start = (min(y) - 1, min(x) -1)
             # Compute the mosaic shape
             shape = (self.nchannels, max(y) - start[0],  max(x) - start[1])
+            for image in images:
+                image.compute_geometry(start, shape)
             self.data = np.memmap(
                 self.data_filename,
                 dtype=np.float32,
@@ -411,7 +413,6 @@ class Tiled(object):
                 shape=shape
             )
             for image in images:
-                image.compute_geometry(start, shape)
                 try:
                     self.data[image.detslice] = image.data[image.dataslice]
                 except:

@@ -122,6 +122,54 @@ def test_tiled(tmp_image, tmp_cachedir):
         assert tiled.pickledTiled("do_not_exist")
 
 
+@pytest.mark.parametrize(
+    "detsec, mosaic_shape, x_pixels, y_pixels",
+    [
+        ("[11:18,21:26]", (6, 8), [2, 3, 4, 5], [3, 4, 5]),
+        ("[18:11,26:21]", (6, 8), [7, 6, 5, 4], [4, 3, 2]),
+        ("[11:14,21:23]", (3, 4), [1, 2, 3, 4], [1, 2, 3]),
+        ("[14:11,23:21]", (3, 4), [4, 3, 2, 1], [3, 2, 1]),
+    ],
+)
+def test_tiled_detector_sections(tmp_path, detsec, mosaic_shape, x_pixels, y_pixels):
+    pixels = np.arange(48, dtype=np.float32).reshape(6, 8) + 1
+    header = fits.Header({
+        "DETSEC": detsec, "DATASEC": "[2:5,3:5]", "CRPIX1": 3, "CRPIX2": 4,
+    })
+    filename = tmp_path / "detector.fits"
+    fits.HDUList([fits.PrimaryHDU(), fits.ImageHDU(pixels, header)]).writeto(filename)
+
+    mosaic = tiled.Tiled(str(filename), tilesize=(4, 4), cache_dir=tmp_path, nthreads=1)
+    expected = np.zeros(mosaic_shape, dtype=np.float32)
+    expected[np.ix_(np.array(y_pixels) - 1, np.array(x_pixels) - 1)] = pixels[2:5, 1:5]
+    np.testing.assert_array_equal(mosaic.get_data()[0], expected)
+
+    model = mosaic.get_model()
+    assert model.images[0].header["DETSEC"] == detsec
+    assert model.images[0].dataslice == [[2, 5, 1], [3, 5, 1]]
+    for axis, coords in enumerate((x_pixels, y_pixels), 1):
+        step = coords[1] - coords[0]
+        assert model.images[0].detslice[axis - 1] == [coords[0], coords[-1], step]
+        assert model.header[f"CRPIX{axis}"] == coords[1]
+        assert model.header[f"CD{axis}_{axis}"] == step
+
+
+@pytest.mark.parametrize(
+    "detsec, datasec",
+    [("[11:18,21:23]", "[2:5,3:5]"), ("[11:18,21:26]", "[2:5,3:7]")],
+)
+def test_tiled_rejects_incompatible_detector_sections(tmp_path, detsec, datasec):
+    header = fits.Header({"DETSEC": detsec, "DATASEC": datasec})
+    filename = tmp_path / "invalid.fits"
+    primary = fits.PrimaryHDU()
+    detector = fits.ImageHDU(np.arange(48).reshape(6, 8), header, name="DET11.SCI")
+    fits.HDUList([primary, detector]).writeto(filename)
+
+    with pytest.raises(IndexError, match=r"Inconsistent DETSEC and/or DATASEC values in DET11\.SCI"):
+        tiled.Tiled(str(filename), cache_dir=tmp_path, nthreads=1)
+    assert not list(tmp_path.glob("*.data.np"))
+
+
 def test_delTiled(tmp_image, tmp_cachedir):
     """
     Test tiling of tiled object and data.

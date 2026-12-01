@@ -311,6 +311,51 @@ test('health disk matches PyDIET colors and recovers after failure and timeout',
 	await page.getByRole('img', {name: 'Server OK'}).waitFor();
 });
 
+test('pixel-only mosaics keep the zoom anchor and accept detector-local coordinates', async t => {
+	const page = await newPage(t);
+	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());
+	await page.goto(viewerUrl + '/?image=focal-plane.fits');
+	await tiles;
+
+	const result = await page.evaluate(() => {
+		const crs = map.options.crs;
+		const nativeZoom = crs.nzoom - 1;
+		const cursor = L.point(610, 375);
+		const center = map.getSize().divideBy(2);
+		const rasterPixel = offset => crs.untransform(
+			map.getPixelOrigin().add(map.containerPointToLayerPoint(offset)), map.getZoom()
+		);
+		const errors = [];
+		// In the first detector, the gap, and the detector with reversed axes.
+		for (const target of [L.point(245.5, 245.5), L.point(540.5, 530.5), L.point(830.5, 815.5)]) {
+			map.setView(crs.projection.unproject(target), nativeZoom, {animate: false});
+			errors.push(rasterPixel(center).distanceTo(target));
+			for (const zoom of [nativeZoom + 1, nativeZoom, nativeZoom - 1, nativeZoom]) {
+				const before = rasterPixel(cursor);
+				map.setZoomAround(cursor, zoom, {animate: false});
+				errors.push(rasterPixel(cursor).distanceTo(before) * crs.scale(zoom));
+			}
+		}
+		return {pixelFlag: crs.pixelFlag, errors};
+	});
+	assert.equal(result.pixelFlag, true);
+	assert.ok(result.errors.every(error => error <= 1.5), JSON.stringify(result.errors));
+
+	await page.locator('#leaflet-ext-select').selectOption('1');
+	await page.waitForFunction(() => {
+		const {lat, lng} = map.getCenter();
+		return Math.hypot(lng - 816.5, lat - 806.5) <= 1;
+	});
+	const input = page.locator('.leaflet-control-coords-input');
+	await input.fill('250, 300');
+	await input.press('Tab');
+	await page.waitForFunction(() => {
+		const {lat, lng} = map.getCenter();
+		// In the flipped detector, local (250, 300) maps to mosaic (823, 763).
+		return Math.hypot(lng - 823, lat - 763) <= 1;
+	});
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());
