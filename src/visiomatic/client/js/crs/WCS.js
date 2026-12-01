@@ -132,6 +132,9 @@ export const WCS = CRSclass.extend( /** @lends WCS */ {
 		this.infinite = merged_proj.projparam._infinite;
 		this.jd = merged_proj.projparam.jd;
 		this.obslatlng = merged_proj.projparam.obslatlng;
+		this.observatory = header.OBSERVAT;
+		this.telescope = header.TELESCOP;
+		this.observatoryCode = header['MPC-CODE'] ?? header.MPCCODE;
 	},
 
 	/**

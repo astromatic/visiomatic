@@ -845,6 +845,28 @@ a#visiomatic-catalog-toggle {
 	content: 'GO';
 }
 
+#visiomatic-catalog.sidebar-pane .visiomatic-control-dialog {
+	position: static;
+}
+
+.visiomatic-skybot-observer:not([hidden]) {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 4px 0;
+}
+
+.visiomatic-skybot-observer input {
+	flex: 1;
+	min-width: 0;
+	height: 28px;
+	color: var(--input-color);
+	background: var(--input-background-color);
+	border: 0;
+	border-radius: 4px;
+	padding: 0 6px;
+}
+
 .logo-catalog-cds {
 	background-image: url(../images/cds.png);
 	background-repeat: no-repeat;

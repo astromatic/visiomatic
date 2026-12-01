@@ -413,6 +413,159 @@ test('one CDS mirror preference routes VizieR and Sesame and persists across rel
 	assert.deepEqual(errors, []);
 });
 
+test('SkyBoT draws motion and reports empty fields and service errors', async t => {
+	const page = await newPage(t);
+	const errors = [];
+	page.on('pageerror', error => errors.push(error.message));
+	const requests = [];
+	const results = [
+		{json: [{
+			Name: '2001 QL125', 'RA (hms)': '09 54 26.3778', 'DEC (dms)': '+16 22 9.498',
+			Class: 'MB>Middle', 'VMag (mag)': 21.2, 'Err (arcsec)': 0.069,
+			'dRA (arcsec/h)': -7.3645, 'dDEC (arcsec/h)': 2.4027,
+			'dg (ua)': 2.28524, 'dh (ua)': 2.99886
+		}]},
+		{json: {flag: -1, status: 200, message: 'Test SkyBoT service error'}},
+		{status: 400, json: {flag: -1, message: 'unknown code for the observer location'}},
+		{status: 204}
+	];
+	await page.route(url => url.origin === 'https://ssp.imcce.fr' &&
+		url.pathname === '/webservices/skybot/api/conesearch.php', route => {
+		requests.push(new URL(route.request().url()).searchParams);
+		return route.fulfill({headers: {'access-control-allow-origin': '*'}, ...results.shift()});
+	});
+	await page.route(url => url.pathname.endsWith('/tiles') && url.searchParams.has('INFO'), async route => {
+		const response = await route.fetch();
+		const meta = await response.json();
+		Object.assign(meta.header, {
+			CRVAL1: 148.666, CRVAL2: 16.3833,
+			CD1_1: -0.001, CD2_2: 0.001,
+			TELESCOP: 'CFHT 3.6m', LATITUDE: 19.825252, LONGITUD: -155.468876,
+			'MJD-OBS': 60407.5 - 60 / 86400, EXPTIME: 120
+		});
+		return route.fulfill({response, json: meta});
+	});
+
+	await page.goto(viewerUrl + '/?image=m42.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	const catalog = page.locator('#visiomatic-catalog');
+	async function querySkybot() {
+		await catalog.locator('select').selectOption({label: 'SkyBot'});
+		await catalog.locator('[title="Query catalog"]').click();
+	}
+
+	await querySkybot();
+	await catalog.getByText('SkyBot (1 entries)').waitFor();
+	assert.ok(Math.abs(Number(requests[0].get('-ep')) - 2460408) < 1e-8);
+	assert.equal(requests[0].get('-observer'), '568');
+	assert.deepEqual(await page.evaluate(() => {
+		const skybot = V.catalog.catalogs.skybot;
+		return [
+			skybot.getObserver({observatoryCode: 7, telescope: 'CFHT'}),
+			skybot.getObserver({telescope: 'Euclid'}),
+			skybot.getObserver({})
+		];
+	}), ['007', '@euclid', '500']);
+	assert.equal(requests[0].get('-mime'), 'json');
+	assert.match(requests[0].get('-bd'), /^\d+\.\d+x\d+\.\d+$/);
+	assert.ok(Math.abs(Number(requests[0].get('-ra')) - 148.666) < 1e-6);
+	const trail = await page.evaluate(() => {
+		let points;
+		map.eachLayer(layer => {
+			if (layer instanceof L.Polyline && layer.feature?.id === '2001 QL125') {
+				points = layer.getLatLngs().map(({lat, lng}) => [lat, lng]);
+			}
+		});
+		return points;
+	});
+	assert.ok(trail[1][0] > trail[0][0]);
+	assert.ok(trail[1][1] < trail[0][1]);
+	assert.ok(Math.abs((trail[0][1] + trail[1][1]) / 2 - 148.6099075) < 1e-8);
+	assert.ok(Math.abs((trail[0][0] + trail[1][0]) / 2 - 16.369305) < 1e-8);
+
+	for (const expected of [/Test SkyBoT service error/, /HTTP 400.*unknown code for the observer location/]) {
+		const error = page.waitForEvent('dialog').then(async dialog => {
+			const message = dialog.message();
+			await dialog.dismiss();
+			return message;
+		});
+		await querySkybot();
+		assert.match(await error, expected);
+		await catalog.locator('.visiomatic-control-activity').waitFor({state: 'detached'});
+	}
+
+	await querySkybot();
+	await catalog.getByText('SkyBot (0 entries)').waitFor();
+	assert.deepEqual(errors, []);
+});
+
+test('SkyBoT observatory search is optional and saves overrides per image', async t => {
+	const page = await newPage(t);
+	let directoryRequests = 0;
+	await page.route('https://minorplanetcenter.net/iau/lists/ObsCodes.html', route => {
+		directoryRequests++;
+		return route.fulfill({
+			contentType: 'text/html',
+			headers: {'access-control-allow-origin': '*'},
+			body: '<pre>Code  Long.   cos      sin    Name\n007   2.336750.659470+0.749223Paris\n</pre>'
+		});
+	});
+	await page.route(url => url.pathname.endsWith('/tiles') && url.searchParams.has('INFO'), async route => {
+		const response = await route.fetch();
+		const meta = await response.json();
+		if (new URL(route.request().url()).searchParams.get('FIF') === 'm42.fits') {
+			Object.assign(meta.header, {'MPC-CODE': '568', 'MJD-OBS': 60407.5});
+		}
+		return route.fulfill({response, json: meta});
+	});
+	const skybotQuery = /^https:\/\/ssp\.imcce\.fr\/webservices\/skybot\/api\/conesearch\.php\?/;
+	await page.route(skybotQuery, route =>
+		route.fulfill({status: 204, headers: {'access-control-allow-origin': '*'}}));
+	const catalog = page.locator('#visiomatic-catalog');
+	const observer = catalog.getByLabel('Observer', {exact: true});
+
+	async function openCatalog(image) {
+		await page.goto(viewerUrl + '/?image=' + image);
+		await page.locator('.leaflet-control-zoom-sidebar').click();
+		await page.locator('#visiomatic-catalog-toggle').click();
+		await catalog.locator('select').waitFor();
+	}
+
+	await openCatalog('m42.fits');
+	assert.equal(await observer.isVisible(), false);
+	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	assert.equal(await observer.getAttribute('placeholder'), 'Auto (568)');
+	assert.equal(directoryRequests, 0);
+	await observer.focus();
+	await catalog.locator('datalist option[value="Paris (007)"]').waitFor({state: 'attached'});
+	const field = await observer.boundingBox();
+	const panel = await catalog.boundingBox();
+	assert.ok(field.x >= panel.x && field.x + field.width <= panel.x + panel.width);
+	await observer.fill('Paris (007)');
+	await observer.press('Tab');
+	const match = page.waitForRequest(skybotQuery);
+	await catalog.locator('[title="Query catalog"]').click();
+	assert.equal(new URL((await match).url()).searchParams.get('-observer'), '007');
+	await catalog.getByText('SkyBot (0 entries)').waitFor();
+	assert.equal(await observer.isVisible(), false);
+
+	await openCatalog('field-a/sky.fits');
+	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	assert.equal(await observer.getAttribute('placeholder'), 'Auto (500)');
+	assert.equal(await observer.inputValue(), '');
+
+	await openCatalog('m42.fits');
+	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	assert.equal(await observer.inputValue(), '007');
+	await observer.fill('Auto');
+	await observer.press('Tab');
+	const automatic = page.waitForRequest(skybotQuery);
+	await catalog.locator('[title="Query catalog"]').click();
+	assert.equal(new URL((await automatic).url()).searchParams.get('-observer'), '568');
+	await catalog.getByText('SkyBot (0 entries)').waitFor();
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());

@@ -20,6 +20,7 @@ import {
 
 import {VUtil} from '../util';
 import {getServiceMirror, useVizierMirror} from '../util/ServiceMirrors';
+import {commonObservers, loadObserverDirectory, normalizeObserverCode} from '../catalog/ObserverDirectory';
 import {UI} from './UI';
 import {
 	gaiaDR3,
@@ -89,6 +90,14 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 		this._handlingClick = false;
 		this._sideClass = 'catalog';
 		this._catalogs = catalogs ? catalogs : this.defaultCatalogs;
+		this._observerOverrides = new Map();
+	},
+
+	_checkVisiomatic: function (event) {
+		UI.prototype._checkVisiomatic.call(this, event);
+		if (event.layer === this._layer) {
+			this._updateObserver();
+		}
 	},
 
 	/**
@@ -123,25 +132,23 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			'Select Catalog',
 			function () {
 				const catalog = catalogs[catselect.selectedIndex - 1];
-				let	className = catalog.className;
-				if (className === undefined) {
-					className = '';
+				if (!catalog) {
+					return;
 				}
-				console.log(colpick);
 				colpick.style.backgroundColor = colpick.value = catalog.color;
 				DomUtil.setClass(
 					catselect,
-					this._className + '-select ' + className
+					this._className + '-select ' + (catalog.className || '')
 				);
-				return;
+				catselect.title = catalog.attribution + ' from ' + catalog.service;
+				this._updateObserver();
 			}
 		);
 
-		DomEvent.on(catselect, 'change keyup', function () {
-			const	catalog = catalogs[catselect.selectedIndex - 1];
-
-			catselect.title = catalog.attribution + ' from ' + catalog.service;
-		}, this);
+		this._catalogSelect = catselect;
+		if (catalogs.includes(skybot)) {
+			this._initObserver(box);
+		}
 
 		const	elem2 = this._addDialogElement(line);
 
@@ -155,14 +162,136 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 				const	index = catselect.selectedIndex - 1;
 				if (index >= 0) {
 					const	catalog = catalogs[index];
+					if (catalog === skybot && !this._saveObserver()) {
+						this._observerInput.reportValidity();
+						return;
+					}
 					catalog.color = colpick.value;
 					catselect.selectedIndex = 0;
 					catselect.title = 'Select Catalog';
 					DomUtil.setClass(catselect, this._className + '-select ');
+					this._updateObserver();
 					this._getCatalog(catalog, this.options.timeOut);
 				}
 			}
 		);
+	},
+
+	_initObserver: function (box) {
+		const row = this._observerRow = DomUtil.create('div', 'visiomatic-skybot-observer', box);
+		row.hidden = true;
+		const label = DomUtil.create('label', '', row);
+		label.textContent = 'Observer';
+		const input = this._observerInput = DomUtil.create('input', '', row);
+		label.htmlFor = input.id = this._id + '-observer-' + Util.stamp(this);
+		input.type = 'search';
+		input.autocomplete = 'off';
+		input.spellcheck = false;
+		input.title = 'Search by observatory name or enter a code. Clear for Auto.';
+		const list = this._observerList = DomUtil.create('datalist', '', row);
+		list.id = input.id + '-choices';
+		input.setAttribute('list', list.id);
+		this._setObserverChoices(new Map());
+		input.addEventListener('focus', async () => {
+			if (this._observerDirectoryLoaded) {
+				return;
+			}
+			try {
+				this._setObserverChoices(await loadObserverDirectory());
+				this._observerDirectoryLoaded = true;
+				input.title = 'Search by observatory name or enter a code. Clear for Auto.';
+			} catch {
+				input.title = 'MPC directory unavailable. Enter a code or clear for Auto.';
+			}
+		});
+		input.addEventListener('input', () => input.setCustomValidity(''));
+		input.addEventListener('change', () => this._saveObserver());
+	},
+
+	_setObserverChoices: function (directory) {
+		this._observerLabels = new Map();
+		this._observerCodes = new Map();
+		const choices = [new Option('Auto', 'Auto')];
+		for (const [code, name] of new Map([...commonObservers, ...directory])) {
+			const label = (commonObservers.get(code) ?? name) + ' (' + code + ')';
+			this._observerLabels.set(code, label);
+			this._observerCodes.set(label, code);
+			choices.push(new Option(label, label));
+		}
+		this._observerList.replaceChildren(...choices);
+	},
+
+	_observerKey: function () {
+		const layer = this._layer;
+		if (!layer || layer.wcs !== this._map.options.crs) {
+			return undefined;
+		}
+		const url = new URL(layer._url, document.baseURI);
+		const identity = layer.visio.imageId || [url.searchParams.get('FIF'), layer.visio.imageName];
+		return 'visiomatic:skybot-observer:' + JSON.stringify([url.origin + url.pathname, identity]);
+	},
+
+	_observerOverride: function (key) {
+		if (!key) {
+			return '';
+		}
+		if (!this._observerOverrides.has(key)) {
+			let code = '';
+			try {
+				code = normalizeObserverCode(localStorage.getItem(key));
+			} catch {
+				// The override can still be set for this session.
+			}
+			this._observerOverrides.set(key, code);
+		}
+		return this._observerOverrides.get(key);
+	},
+
+	_updateObserver: function () {
+		if (!this._observerRow) {
+			return;
+		}
+		const selected = this._catalogs[this._catalogSelect.selectedIndex - 1];
+		this._observerRow.hidden = selected !== skybot;
+		if (this._observerRow.hidden) {
+			return;
+		}
+		const key = this._observerKey();
+		const code = this._observerOverride(key);
+		this._observerInput.disabled = !key;
+		this._observerInput.value = this._observerLabels.get(code) ?? code;
+		this._observerInput.placeholder = 'Auto (' + skybot.getObserver(this._map.options.crs) + ')';
+		this._observerInput.setCustomValidity('');
+	},
+
+	_saveObserver: function () {
+		const key = this._observerKey();
+		if (!key || this._observerRow.hidden) {
+			return true;
+		}
+		const input = this._observerInput;
+		const text = input.value.trim();
+		const automatic = !text || text.toLowerCase() === 'auto';
+		const code = automatic ? '' : this._observerCodes.get(text) ?? normalizeObserverCode(text);
+		if (!automatic && !code) {
+			input.setCustomValidity('Choose an observatory from the list, or enter its code.');
+			return false;
+		}
+		input.setCustomValidity('');
+		input.value = this._observerLabels.get(code) ?? code;
+		if (this._observerOverride(key) !== code) {
+			this._observerOverrides.set(key, code);
+			try {
+				if (code) {
+					localStorage.setItem(key, code);
+				} else {
+					localStorage.removeItem(key);
+				}
+			} catch {
+				// Keep the override in memory while this viewer is open.
+			}
+		}
+		return true;
 	},
 
 	/**
@@ -184,14 +313,22 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 	_getCatalog: async function (catalog, timeout) {
 		const	map = this._map,
 			wcs = map.options.crs,
+		    jd = wcs.jd,
+		    jdmean = (jd[0] + jd[1]) / 2,
 		    center = map.getCenter(),
 		    b = map.getPixelBounds(),
 		    z = map.getZoom(),
-		    templayer = new LayerGroup(null),
-		    mirror = getServiceMirror(),
-		    url = useVizierMirror(catalog.url, mirror);
+		    mirror = getServiceMirror();
+
+		if (catalog.requiresObservation && (wcs.pixelFlag || !(jd[0] > 0) || !Number.isFinite(jdmean))) {
+			alert(catalog.name + ' requires celestial WCS coordinates and an observation date.');
+			return;
+		}
+
+		const url = useVizierMirror(catalog.url, mirror);
 
 		// Add a temporary "dummy" layer to activate a spinner sign
+		const templayer = new LayerGroup(null);
 		templayer.notReady = true;
 		this.addLayer(templayer, catalog.name);
 
@@ -211,12 +348,9 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			];
 		let region;
 
-		// Mean Julian date during the exposure
-		const	jdmean = 0.5 * (wcs.jd[0] + wcs.jd[1]),
-			observer = (wcs.obslatlng[0]==0. && wcs.obslatlng[1]==0.) ?
-				'500' :
-				wcs.obslatlng[0].toFixed(4) + ',' +
-				wcs.obslatlng[1].toFixed(4) + ',0';
+		const override = catalog === skybot ? this._observerOverride(this._observerKey()) : '';
+		const observer = override || catalog.getObserver?.(wcs) || '500';
+		const longitudeDeg = catalog.requiresObservation ? (center.lng % 360 + 360) % 360 : center.lng;
 
 		if (catalog.regionType === 'box') {
 			// CDS box search
@@ -252,8 +386,8 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			response = await fetch(Util.template(url, {
 				sys: 'J2000.0',
 				jd: jdmean,
-				observer: 568,
-				lng: center.lng.toFixed(6),
+				observer: encodeURIComponent(observer),
+				lng: longitudeDeg.toFixed(6),
 				lat: center.lat.toFixed(6),
 				nmax: catalog.nmax + 1,
 				...region
@@ -263,11 +397,16 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			alert('Could not reach the service for ' + catalog.name + '.');
 			return;
 		}
-		if (response.status == 200) {
-			this._loadCatalog(catalog, templayer, response, mirror);
-		} else {
+		try {
+			if (!response.ok) {
+				const payload = catalog.format === 'json' ? await response.json().catch(() => null) : null;
+				const message = typeof payload?.message === 'string' ? payload.message.split('\n', 1)[0].trim() : '';
+				throw new Error('HTTP ' + response.status + (message ? ' — ' + message : ''));
+			}
+			await this._loadCatalog(catalog, templayer, response, mirror, jd);
+		} catch (error) {
 			this.removeLayer(templayer);
-			alert('Error ' + response.status + ' while querying ' + catalog.name + '.');
+			alert('Could not load ' + catalog.name + ': ' + error.message);
 		}
 	},
 
@@ -282,16 +421,16 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 	   Response object from the fetch() request.
 	 * @param {string} mirror
 	   VizieR mirror selected when the query was made.
+	 * @param {number[]} jd
+	   Julian date interval for the image used in the query.
 	 */
-	_loadCatalog: async function (catalog, templayer, response, mirror) {
-		const	wcs = this._map.options.crs;
-		// Propagate Julian date interval
-		catalog.jd = wcs.jd;
+	_loadCatalog: async function (catalog, templayer, response, mirror, jd) {
+		const data = catalog.format === 'json' ?
+			(response.status === 204 ? [] : await response.json()) : await response.text();
+		// Motion trails use the exposure interval of the image that made the query.
+		catalog.jd = jd;
 
-		const	geo = catalog.toGeoJSON(
-				catalog.format == 'json' ?
-					await response.json() : await response.text()
-			),
+		const	geo = catalog.toGeoJSON(data),
 			geocatalog = geoJson(geo, {
 				onEachFeature: function (feature, layer) {
 					if (feature.properties && feature.properties.items) {

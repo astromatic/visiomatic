@@ -29,6 +29,7 @@ export const Catalog = Class.extend( /** @lends Catalog */ {
 		magIndex: 0,
 		magScaleType: 'mag',
 		regionType: 'box',
+		requiresObservation: false,
 		service: 'Vizier@CDS',
 		className: 'logo-catalog-vizier',
 		serviceURL: 'https://vizier.unistra.fr/viz-bin',
@@ -77,6 +78,12 @@ export const Catalog = Class.extend( /** @lends Catalog */ {
 
 	 * @param {'box'|'cone'} [options.regionType='box']
 	   Geometry of the query region.
+
+	 * @param {boolean} [options.requiresObservation=false]
+	   Whether the service requires celestial WCS coordinates and an observation epoch.
+
+	 * @param {Function} [options.getObserver]
+	   Return the service's observer code for the image WCS metadata.
 
 	 * @param {string} [options.service='Vizier@CDS']
 	   Name of the catalog web service.
