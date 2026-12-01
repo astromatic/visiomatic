@@ -281,12 +281,13 @@ test('health disk matches PyDIET colors and recovers after failure and timeout',
 	const indicator = page.locator('.visiomatic-health');
 	await indicator.and(page.getByRole('img', {name: 'Server OK'})).waitFor();
 	assert.ok(await indicator.evaluate(disk => {
-		const bar = disk.previousElementSibling;
-		const zoomBox = bar.getBoundingClientRect();
+		const logo = disk.nextElementSibling.querySelector('#logo-visiomatic');
+		const logoBox = logo.getBoundingClientRect();
 		const diskBox = disk.getBoundingClientRect();
-		return bar.classList.contains('leaflet-control-zoom') &&
-			diskBox.top + diskBox.height / 2 - zoomBox.bottom === 16 &&
-			Math.abs(diskBox.left + diskBox.width / 2 - zoomBox.left - zoomBox.width / 2) < 1;
+		const gap = logoBox.left - diskBox.right;
+		return disk.parentElement.matches('.leaflet-bottom.leaflet-right') &&
+			gap > 0 && gap < 16 &&
+			Math.abs(diskBox.top + diskBox.height / 2 - logoBox.top - logoBox.height / 2) < 1;
 	}));
 	assert.deepEqual(await indicator.evaluate(element => {
 		const style = getComputedStyle(element);

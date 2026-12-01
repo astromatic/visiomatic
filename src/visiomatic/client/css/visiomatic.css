@@ -2053,6 +2053,22 @@ a#visiomatic-bookmarks-toggle {
 	margin-left: 17px;
 }
 
+.leaflet-bottom.leaflet-right:has(> .visiomatic-health + .leaflet-control-attribution) {
+	display: grid;
+	grid-template-columns: auto auto;
+	align-items: center;
+}
+
+.leaflet-bottom.leaflet-right:has(> .visiomatic-health + .leaflet-control-attribution)
+> :not(.visiomatic-health, .leaflet-control-attribution) {
+	grid-column: 1 / -1;
+	justify-self: end;
+}
+
+.leaflet-bottom.leaflet-right > .visiomatic-health:has(+ .leaflet-control-attribution) {
+	margin: 0 0 5px;
+}
+
 .visiomatic-health.ok {
 	background: #00c000;
 }
