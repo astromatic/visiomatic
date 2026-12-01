@@ -11,6 +11,7 @@
 import {DomUtil, TileLayer, Util} from 'leaflet';
 
 import {VUtil} from '../util';
+import {getServiceMirror, mirrorPreference, serviceMirrors} from '../util/ServiceMirrors';
 import {UI} from './UI';
 import {FlipSwitch} from './widget';
 
@@ -140,6 +141,20 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 					TileLayer.prototype.redraw.call(layer);
 				}
 			});
+		});
+
+		const mirrorLine = this._addDialogLine('CDS mirror:', this._dialog);
+		const mirrorElement = this._addDialogElement(mirrorLine);
+		const mirrorWrapper = DomUtil.create('div', className + '-select', mirrorElement);
+		const mirrorSelect = DomUtil.create('select', className + '-select', mirrorWrapper);
+		mirrorSelect.setAttribute('aria-label', 'CDS mirror');
+		mirrorSelect.title = 'Mirror for VizieR and Sesame';
+		for (const [id, mirror] of Object.entries(serviceMirrors)) {
+			mirrorSelect.add(new Option(mirror.label, id));
+		}
+		mirrorSelect.value = getServiceMirror();
+		mirrorSelect.addEventListener('change', () => {
+			localStorage.setItem(mirrorPreference, mirrorSelect.value);
 		});
 	}
 

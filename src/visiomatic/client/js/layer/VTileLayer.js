@@ -18,6 +18,7 @@ import {
 
 import {VUtil} from '../util';
 import {rgb as rgbin} from '../util';
+import {cdsSesameURL, sesameRequestURL} from '../util/ServiceMirrors';
 import {WCS} from '../crs';
 
 export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
@@ -46,7 +47,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		minMaxValues: [],
 		defaultChannel: 0,
 		framerate: null,
-		sesameURL: 'https://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame',
+		sesameURL: cdsSesameURL,
 		credentials: null
 
 		/*
@@ -787,7 +788,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			curcrs = map.options.crs,
 			prevcrs = map._prevcrs,
 			maploadedflag = map._loaded;
-		var	zoom,
+		var	zoom = map.getZoom() ?? this.options.minZoom,
 			center;
 
 		if (maploadedflag) {
@@ -815,19 +816,18 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			zoom = newcrs._prevZoom;
 		} else if (this.options.center) {
 			// Default center coordinates and zoom
-			const	latlng = (typeof this.options.center === 'string') ?
-				newcrs.parseCoords(decodeURI(this.options.center)) :
-				this.options.center;
+			const	target = typeof this.options.center === 'string' ?
+				decodeURIComponent(this.options.center) : this.options.center,
+				latlng = typeof target === 'string' ? newcrs.parseCoords(target) : target;
 			if (latlng) {
 				if (this.options.fov) {
 					zoom = newcrs.fovToZoom(map, this.options.fov, latlng);
 				}
 				map.setView(latlng, zoom, {reset: true, animate: false});
 			} else {
-				// If not, ask Sesame@CDS!
 				VUtil.requestURL(
-					this.options.sesameURL + '/-oI/A?' + this.options.center,
-					'getting coordinates for ' + this.options.center,
+					sesameRequestURL(this.options.sesameURL, target),
+					'getting coordinates for ' + target,
 					function (_this, httpRequest) {
 						if (httpRequest.readyState === 4) {
 							if (httpRequest.status === 200) {
@@ -848,7 +848,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 									);
 								} else {
 									map.setView(
-										newcrs.crval,
+										newcrs.centerLatLng,
 										zoom,
 										{reset: true, animate: false}
 									);
@@ -856,11 +856,11 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 								}
 							} else {
 								map.setView(
-									newcrs.crval,
+									newcrs.centerLatLng,
 									zoom,
 									{reset: true, animate: false}
 								);
-								alert('Error with Sesame query at CDS');
+								alert('Error querying the selected Sesame service');
 							}
 						}
 					}, this, 10

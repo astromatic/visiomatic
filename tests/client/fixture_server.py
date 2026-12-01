@@ -33,6 +33,13 @@ def main():
             })
             detectors.append(fits.ImageHDU(data, header, name=f"DET{index}.SCI"))
         fits.HDUList(detectors).writeto(root / "focal-plane.fits")
+        sky = fits.Header({
+            "CTYPE1": "RA---TAN", "CTYPE2": "DEC--TAN",
+            "CRVAL1": 83.82208, "CRVAL2": -5.39111,
+            "CRPIX1": 512.5, "CRPIX2": 384.5,
+            "CD1_1": -0.00005, "CD2_2": 0.00005,
+        })
+        fits.writeto(root / "m42.fits", data=np.ones((768, 1024), np.float32), header=sky)
         package_dir = Path(__file__).resolve().parents[2] / "src" / "visiomatic"
         config.image_filename = None
         config.settings.update({

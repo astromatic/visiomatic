@@ -19,6 +19,7 @@ import {
 } from 'leaflet';
 
 import {VUtil} from '../util';
+import {getServiceMirror, useVizierMirror} from '../util/ServiceMirrors';
 import {UI} from './UI';
 import {
 	gaiaDR3,
@@ -181,13 +182,14 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 	   Query time out delay, in seconds. Defaults to no time out.
 	 */
 	_getCatalog: async function (catalog, timeout) {
-		const	_this = this,
-		    map = this._map,
+		const	map = this._map,
 			wcs = map.options.crs,
 		    center = map.getCenter(),
 		    b = map.getPixelBounds(),
 		    z = map.getZoom(),
-		    templayer = new LayerGroup(null);
+		    templayer = new LayerGroup(null),
+		    mirror = getServiceMirror(),
+		    url = useVizierMirror(catalog.url, mirror);
 
 		// Add a temporary "dummy" layer to activate a spinner sign
 		templayer.notReady = true;
@@ -207,7 +209,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 				map.unproject(b.max, z),
 				map.unproject(point(b.max.x, b.min.y), z)
 			];
-		var	  response;
+		let region;
 
 		// Mean Julian date during the exposure
 		const	jdmean = 0.5 * (wcs.jd[0] + wcs.jd[1]),
@@ -235,44 +237,37 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 				dlng = 0.0001;
 			}
 
-			response = await fetch(
-				Util.template(catalog.url, Util.extend({
-					sys: 'J2000.0',
-					jd: jdmean,
-					observer: 568,
-					lng: center.lng.toFixed(6),
-					lat: center.lat.toFixed(6),
-					dlng: dlng.toFixed(4),
-					dlat: dlat.toFixed(4),
-					nmax: catalog.nmax + 1,
-					maglim: catalog.maglim
-				}))
-			);
+			region = {dlng: dlng.toFixed(4), dlat: dlat.toFixed(4), maglim: catalog.maglim};
 		} else {
 			// Regular cone search
 			const	dr = Math.max(wcs.distance(c[0], center),
 				                wcs.distance(c[0], center),
 				                wcs.distance(c[0], center),
 				                wcs.distance(c[0], center));
-			response = await fetch(
-				Util.template(catalog.url, Util.extend({
-					sys: 'J2000.0',
-					jd: jdmean,
-					observer: 568,
-					lng: center.lng.toFixed(6),
-					lat: center.lat.toFixed(6),
-					dr: dr.toFixed(4),
-					drm: (dr * 60.0).toFixed(4),
-					nmax: catalog.nmax + 1
-				})),
-			);
+			region = {dr: dr.toFixed(4), drm: (dr * 60.0).toFixed(4)};
+		}
+
+		let response;
+		try {
+			response = await fetch(Util.template(url, {
+				sys: 'J2000.0',
+				jd: jdmean,
+				observer: 568,
+				lng: center.lng.toFixed(6),
+				lat: center.lat.toFixed(6),
+				nmax: catalog.nmax + 1,
+				...region
+			}));
+		} catch {
+			this.removeLayer(templayer);
+			alert('Could not reach the service for ' + catalog.name + '.');
+			return;
 		}
 		if (response.status == 200) {
-			this._loadCatalog(catalog, templayer, await response);
+			this._loadCatalog(catalog, templayer, response, mirror);
 		} else {
 			this.removeLayer(templayer);
-			alert('Error ' + response.status + ' while querying ' +
-						catalog.service + '.');
+			alert('Error ' + response.status + ' while querying ' + catalog.name + '.');
 		}
 	},
 
@@ -285,8 +280,10 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 	   "Dummy" layer to activate a spinner sign.
 	 * @param {object} response
 	   Response object from the fetch() request.
+	 * @param {string} mirror
+	   VizieR mirror selected when the query was made.
 	 */
-	_loadCatalog: async function (catalog, templayer, response) {
+	_loadCatalog: async function (catalog, templayer, response, mirror) {
 		const	wcs = this._map.options.crs;
 		// Propagate Julian date interval
 		catalog.jd = wcs.jd;
@@ -298,7 +295,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			geocatalog = geoJson(geo, {
 				onEachFeature: function (feature, layer) {
 					if (feature.properties && feature.properties.items) {
-						layer.bindPopup(catalog.popup(feature));
+						layer.bindPopup(catalog.popup(feature, mirror));
 					}
 				},
 				coordsToLatLng: function (coords) {

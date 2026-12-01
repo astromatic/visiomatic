@@ -356,6 +356,63 @@ test('pixel-only mosaics keep the zoom anchor and accept detector-local coordina
 	});
 });
 
+test('one CDS mirror preference routes VizieR and Sesame and persists across reloads', async t => {
+	const page = await newPage(t);
+	const errors = [];
+	page.on('pageerror', error => errors.push(error.message));
+	const harvard = 'https://vizier.cfa.harvard.edu/viz-bin';
+	const vizierQuery = /^https:\/\/vizier\.cfa\.harvard\.edu\/viz-bin\/asu-tsv\?/;
+	const cors = {'access-control-allow-origin': '*'};
+	await page.route(harvard + '/nph-sesame/**', route => route.fulfill({
+		headers: cors, contentType: 'text/plain',
+		body: '# M42\n%J 83.820100 -5.387600\n'
+	}));
+	await page.route(vizierQuery, route => route.fulfill({
+		headers: cors, contentType: 'text/tab-separated-values',
+		body: '# 2MASS\n05351682-0523153;83.8201;-5.3876;14;13;12\n'
+	}));
+
+	async function openPreferences() {
+		await page.locator('.leaflet-control-zoom-sidebar').click();
+		await page.locator('#visiomatic-preferences-toggle').click();
+	}
+
+	await page.goto(viewerUrl + '/?image=m42.fits');
+	await openPreferences();
+	const mirror = page.getByRole('combobox', {name: 'CDS mirror'});
+	assert.equal(await mirror.inputValue(), 'cds');
+	await mirror.selectOption('harvard');
+
+	const startLookup = page.waitForRequest(harvard + '/nph-sesame/**');
+	await page.goto(viewerUrl + '/?image=m42.fits&center=M%2042');
+	assert.equal(new URL((await startLookup).url()).search, '?M%2042');
+	await page.waitForFunction(() => map.getCenter().distanceTo([ -5.3876, 83.8201 ]) < 10);
+	await openPreferences();
+	assert.equal(await mirror.inputValue(), 'harvard');
+
+	const manualLookup = page.waitForRequest(harvard + '/nph-sesame/**');
+	const input = page.locator('.leaflet-control-coords-input');
+	await input.fill('M42');
+	await input.press('Tab');
+	assert.equal(new URL((await manualLookup).url()).search, '?M42');
+
+	await page.locator('#visiomatic-catalog-toggle').click();
+	const catalog = page.locator('#visiomatic-catalog');
+	await catalog.locator('select').selectOption({label: '2MASS'});
+	const query = page.waitForRequest(vizierQuery);
+	await catalog.locator('[title="Query catalog"]').click();
+	assert.equal(new URL((await query).url()).searchParams.get('-source'), 'II/246');
+	await catalog.getByText('2MASS (1 entries)').waitFor();
+	await page.evaluate(() => map.eachLayer(layer => {
+		if (layer instanceof L.CircleMarker && layer.getPopup()) {
+			layer.openPopup();
+		}
+	}));
+	const href = await page.getByRole('link', {name: '05351682-0523153'}).getAttribute('href');
+	assert.ok(href.startsWith(harvard + '/VizieR-5?'));
+	assert.deepEqual(errors, []);
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());

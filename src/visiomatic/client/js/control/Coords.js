@@ -18,6 +18,7 @@ import {
 
 import {CelSys} from '../crs';
 import {VUtil} from '../util'
+import {cdsSesameURL, sesameRequestURL} from '../util/ServiceMirrors';
 
 
 export const Coords = Control.extend( /** @lends Coords */ {
@@ -64,7 +65,7 @@ export const Coords = Control.extend( /** @lends Coords */ {
 		],
 		centerQueryKey: 'center',
 		fovQueryKey: 'fov',
-		sesameURL: 'https://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame'
+		sesameURL: cdsSesameURL
 	},
 
 	/**
@@ -347,8 +348,7 @@ export const Coords = Control.extend( /** @lends Coords */ {
 			}
 			this._map.panTo(latlng);
 		} else {
-			// If not, ask Sesame@CDS!
-			VUtil.requestURL(this.options.sesameURL + '/-oI/A?' + str,
+			VUtil.requestURL(sesameRequestURL(this.options.sesameURL, str),
 			 'getting coordinates for ' + str, this._getCoordinates, this, 10);
 		}
 	},
@@ -374,7 +374,7 @@ export const Coords = Control.extend( /** @lends Coords */ {
 					alert(str + ': Unknown location');
 				}
 			} else {
-				alert('There was a problem with the request to the Sesame service at CDS');
+				alert('There was a problem with the request to the selected Sesame service');
 			}
 		}
 	}

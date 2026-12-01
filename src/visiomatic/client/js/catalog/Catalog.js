@@ -6,6 +6,7 @@
  * @author Emmanuel Bertin <bertin@cfht.hawaii.edu>
 */
 import {Class, Util, circleMarker, extend} from 'leaflet';
+import {useVizierMirror} from '../util/ServiceMirrors';
 
 // Callback definitions
 /**
@@ -190,9 +191,10 @@ export const Catalog = Class.extend( /** @lends Catalog */ {
 	 * Generate HTML content for popups.
 	 * @override
 	 * @param {object} feature - Feature property of the source.
+	 * @param {string} [mirror] - VizieR mirror used for this query.
 	 * @return {string} HTML content.
 	 */
-	popup: function (feature) {
+	popup: function (feature, mirror) {
 		var str = '<div>';
 		if (this.objURL) {
 			str += 'ID: <a href=\"' + Util.template(this.objURL, extend({
@@ -219,7 +221,7 @@ export const Catalog = Class.extend( /** @lends Catalog */ {
 			}
 		}
 		str += '</TBODY></TABLE>';
-		return str;
+		return useVizierMirror(str, mirror);
 	},
 
 	/**
