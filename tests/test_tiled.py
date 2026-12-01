@@ -217,6 +217,43 @@ def test_hdr_raster_preserves_highlights(tmp_image, tmp_cachedir):
     assert sdr[0, -1, 0] == sdr[0, -2, 0]
     np.testing.assert_array_equal(hdr[0, :, 0], pixels[0, 0])
 
+
+def test_grayscale_display_curves_and_relative_gamma(tmp_image, tmp_cachedir):
+    config.settings["cache_dir"] = tmp_cachedir
+    image = tiled.pickledTiled(tmp_image)
+    linear = np.linspace(0, 1, 4096, dtype=np.float32)
+    pixels = linear[None, None, :]
+    settings = dict(channel=1, minmax=((1, 0., 1.),), brightness=0, contrast=1)
+    bt709 = image.convert_tile(pixels, gamma=2.2, gray_transfer="bt709", **settings)[0, :, 0]
+    reference = np.where(linear < 0.018, 4.5 * linear, 1.099 * linear ** 0.45 - 0.099)
+    np.testing.assert_allclose(bt709, np.rint(255 * reference), atol=1)
+
+    bt2020 = image.convert_tile(pixels, gamma=2.2, gray_transfer="bt2020", **settings)[0, :, 0]
+    reference = np.where(linear < 0.0181, 4.5 * linear, 1.0993 * linear ** 0.45 - 0.0993)
+    np.testing.assert_allclose(bt2020, np.rint(255 * reference), atol=1)
+    assert np.any(bt709 != bt2020)
+
+    lighter = image.convert_tile(pixels, gamma=4.4, gray_transfer="bt709", **settings)[0, :, 0]
+    assert lighter[1024] > bt709[1024]
+    np.testing.assert_array_equal(
+        image.convert_tile(pixels, gamma=2.2, gray_transfer="bt709", invert=True, **settings)[0, :, 0],
+        255 - bt709,
+    )
+    np.testing.assert_array_equal(
+        image.convert_tile(pixels, gamma=2.2, colormap="jet", gray_transfer="bt709", **settings),
+        image.convert_tile(pixels, gamma=2.2, colormap="jet", **settings),
+    )
+    mix_settings = dict(minmax=settings["minmax"], gamma=2.2, brightness=0, contrast=1)
+    neutral = ((1, 1/3, 1/3, 1/3),)
+    color = ((1, 1/3, 1/6, 1/12),)
+    mixed = image.convert_tile(pixels, mix=neutral, gray_transfer="bt709", **mix_settings)
+    np.testing.assert_array_equal(mixed, np.repeat(bt709[None, :, None], 3, axis=2))
+    np.testing.assert_array_equal(
+        image.convert_tile(pixels, mix=color, gray_transfer="bt709", **mix_settings),
+        image.convert_tile(pixels, mix=color, **mix_settings),
+    )
+
+
 def test_get_encoded_tile(tmp_image, tmp_cachedir):
     """
     Test encoded tile (e.g., JPEG) retrieval and encoding.

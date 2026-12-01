@@ -16,6 +16,8 @@ import {UI} from './UI';
 import {FlipSwitch} from './widget';
 
 const hdrPreference = 'visiomaticHDR';
+const grayTransferPreference = 'visiomaticGrayTransfer';
+const grayTransfers = {'': 'Default', srgb: 'sRGB', bt709: 'BT.709', bt2020: 'BT.2020'};
 
 
 export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
@@ -51,6 +53,9 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 	addTo: function (dest) {
 		const map = dest._sidebar ? dest._map : dest;
 		map.options.hdr = localStorage.getItem(hdrPreference) === 'true';
+		const transfer = localStorage.getItem(grayTransferPreference);
+		map.options.grayTransfer = Object.hasOwn(grayTransfers, transfer) ? transfer : '';
+		map.fire('graytransferchange');
 		return UI.prototype.addTo.call(this, dest);
 	},
 
@@ -141,6 +146,34 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 					TileLayer.prototype.redraw.call(layer);
 				}
 			});
+		});
+
+		const grayLine = this._addDialogLine('Grayscale:', this._dialog);
+		const grayElement = this._addDialogElement(grayLine);
+		const grayWrapper = DomUtil.create('div', className + '-select', grayElement);
+		const graySelect = DomUtil.create('select', className + '-select', grayWrapper);
+		graySelect.setAttribute('aria-label', 'Grayscale curve');
+		const grayTransferAvailable = this._layer.visio.grayTransferAvailable;
+		graySelect.disabled = !grayTransferAvailable;
+		grayWrapper.title = grayTransferAvailable ? 'Display curve for grayscale images' :
+			'Grayscale curves require an updated VisiOmatic server. Restart it after updating.';
+		if (grayTransferAvailable) {
+			for (const [curve, label] of Object.entries(grayTransfers)) {
+				graySelect.add(new Option(label, curve));
+			}
+			graySelect.value = map.options.grayTransfer;
+		} else {
+			graySelect.add(new Option('Unavailable', ''));
+		}
+		graySelect.addEventListener('change', () => {
+			map.options.grayTransfer = graySelect.value;
+			localStorage.setItem(grayTransferPreference, graySelect.value);
+			map.eachLayer(layer => {
+				if (layer.visio?.grayTransferAvailable && layer.isGrayscale()) {
+					TileLayer.prototype.redraw.call(layer);
+				}
+			});
+			map.fire('graytransferchange');
 		});
 
 		const mirrorLine = this._addDialogLine('CDS mirror:', this._dialog);

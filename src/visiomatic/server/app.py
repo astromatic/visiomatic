@@ -28,6 +28,7 @@ from . import config
 
 from .tiled import colordict, ProfileModel
 from .hdr import HDR_ENCODER_REQUIRED, hdr_available
+from .transfer import GrayTransfer
 from .cache import ImageCache, ImageCacheError
 
 settings = config.settings
@@ -267,6 +268,10 @@ def create_app() -> FastAPI:
                 False,
                 title="Encode display tiles as Ultra HDR JPEG"
                 ),
+            TRANSFER: GrayTransfer | None = Query(
+                None,
+                title="Grayscale contrast curve"
+                ),
             JTL: str = Query(
                 None,
                 title="Tile coordinates",
@@ -412,7 +417,8 @@ def create_app() -> FastAPI:
                         colormap=CMP,
                         invert=(INV is not None),
                         quality=QLT,
-                        hdr=HDR
+                        hdr=HDR,
+                        gray_transfer=TRANSFER
                     )
                 else:
                     # has to be an image region
@@ -429,7 +435,8 @@ def create_app() -> FastAPI:
                             gamma=GAM,
                             colormap=CMP,
                             invert=(INV is not None),
-                            quality=QLT
+                            quality=QLT,
+                            gray_transfer=TRANSFER
                         )
                     except Exception as err:
                         raise HTTPException(

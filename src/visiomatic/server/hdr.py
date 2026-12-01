@@ -13,6 +13,8 @@ from sys import platform
 import numpy as np
 from simplejpeg import encode_jpeg  # type: ignore
 
+from .transfer import GrayTransfer, grayscale_lut
+
 
 # Tile intensities use units of SDR reference white.
 HDR_HEADROOM = 1000.0 / 203.0
@@ -21,11 +23,7 @@ _MAX_GAIN = 1.0 + HDR_HEADROOM
 _GAIN_SCALE = 255.0 / log2(_MAX_GAIN)
 _GAIN_QUALITY = 90
 
-# Use a 16-bit lookup table for the sRGB transfer to avoid a power per sample.
-_linear = np.arange(65536, dtype=np.float32) / 65535
-_SRGB = np.rint(255 * np.where(
-    _linear <= 0.0031308, 12.92 * _linear, 1.055 * _linear ** (1 / 2.4) - 0.055
-)).astype(np.uint8)
+_SRGB = grayscale_lut("srgb")
 
 
 class _Status(ct.Structure):
@@ -148,8 +146,10 @@ def hdr_available() -> bool:
     return _load_encoder() is not None
 
 
-def encode_hdr_jpeg(raster: np.ndarray, quality: int) -> bytes:
-    """Encode display-linear sRGB and its scalar gain map as two JPEGs."""
+def encode_hdr_jpeg(
+        raster: np.ndarray, quality: int, gray_transfer: GrayTransfer | None = None
+    ) -> bytes:
+    """Encode the display raster and its scalar gain map as two JPEGs."""
     package = _load_encoder()
     if package is None:
         raise RuntimeError(HDR_ENCODER_REQUIRED)
@@ -160,7 +160,10 @@ def encode_hdr_jpeg(raster: np.ndarray, quality: int) -> bytes:
         np.maximum(raster[:, :, :1], raster[:, :, 1:2]), raster[:, :, 2:3]
     )
     gain = maximum + 1.0
-    sdr = _SRGB[np.rint((raster / gain) * 65535).astype(np.uint16)]
+    # Alternate grayscale curves are a contrast adjustment to the base
+    # image. Its sRGB color interpretation and gain-map encoding still apply.
+    table = grayscale_lut(gray_transfer) if gray and gray_transfer is not None else _SRGB
+    sdr = table[np.rint((raster / gain) * 65535).astype(np.uint16)]
     gain_map = np.rint(np.log2(gain) * _GAIN_SCALE).astype(np.uint8)
     if gray:
         # HDR decoders expect a color JPEG base even for a monochrome tile.

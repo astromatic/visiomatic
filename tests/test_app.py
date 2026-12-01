@@ -79,6 +79,24 @@ def test_api(client):
 
 
 
+def test_grayscale_transfer(client):
+    image = "/api?FIF=test.fits"
+    assert client.get(image + "&INFO").json()["gray_transfer_available"] is True
+    url = image + "&CHAN=1&MINMAX=1:-2.0,2.0"
+    for request in ("&JTL=1,0", "&RGN=10,20:109,89&BIN=1"):
+        default = client.get(url + request)
+        bt709 = client.get(url + request + "&TRANSFER=bt709")
+        assert default.status_code == bt709.status_code == 200
+        assert decode_jpeg(default.content).shape == decode_jpeg(bt709.content).shape
+        assert default.content != bt709.content
+        assert client.get(url + request + "&TRANSFER=bt709").content == bt709.content
+    assert client.get(url + "&JTL=1,0&TRANSFER=unknown").status_code == 422
+    neutral = image + "&MIX=1:0.333,0.333,0.333&JTL=1,0"
+    color = image + "&MIX=1:0.333,0.167,0.083&JTL=1,0"
+    assert client.get(neutral + "&TRANSFER=bt709").content != client.get(neutral).content
+    assert client.get(color + "&TRANSFER=bt709").content == client.get(color).content
+
+
 def test_hdr_tiles(client):
     if not hdr.hdr_available():
         pytest.skip("Ultra HDR encoder is unavailable")
@@ -98,6 +116,17 @@ def test_hdr_tiles(client):
         assert decode_jpeg(result.content).shape == decode_jpeg(sdr.content).shape
         assert client.get(tile + "&HDR=1").content == result.content
         assert client.get(tile).content == sdr.content
+
+    default = client.get(image + "&CHAN=1&JTL=1,0&HDR=1")
+    bt709 = client.get(image + "&CHAN=1&JTL=1,0&HDR=1&TRANSFER=bt709")
+    assert bt709.status_code == 200
+    assert b"MPF\x00" in bt709.content
+    assert default.content != bt709.content
+    neutral = image + "&MIX=1:0.333,0.333,0.333&JTL=1,0&HDR=1"
+    alternate = client.get(neutral + "&TRANSFER=bt709")
+    assert alternate.status_code == 200
+    assert b"MPF\x00" in alternate.content
+    assert alternate.content != client.get(neutral).content
 
 
 def test_hdr_unavailable(client, monkeypatch):

@@ -421,6 +421,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			}
 
 			visio.hdrAvailable = meta.hdr_available === true;
+			visio.grayTransferAvailable = meta.gray_transfer_available === true;
 
 			// Default compression quality
 			if (meta.quality) {
@@ -931,6 +932,19 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	},
 
 	/**
+	 * Whether the current channel settings produce grayscale tiles.
+	 * @returns {boolean}
+	 */
+	isGrayscale: function () {
+		const {mixingMode, mix, cMap} = this.visio;
+		if (mixingMode !== 'color') {
+			return cMap === 'grey';
+		}
+		// Compare the values as rounded for the MIX query parameter.
+		return mix.every(([r, g, b]) => r.toFixed(3) === g.toFixed(3) && r.toFixed(3) === b.toFixed(3));
+	},
+
+	/**
 	 * Generate the settings part of a tile query URL based on current settings.
 	 * @return {string} The tile settings URL.
 	 */
@@ -956,6 +970,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		if (visio.gamma !== visioDefault.gamma) {
 			str += '&GAM=' + visio.gamma.toFixed(4);
 		}
+		const transfer = this._map?.options.grayTransfer;
+		if (transfer && visio.grayTransferAvailable && this.isGrayscale()) {
+			str += '&TRANSFER=' + transfer;
+		}
 
 		const nchannel = visio.nChannel,
 		    mix = visio.mix;
@@ -978,7 +996,6 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			}
 		} else {
 			const	chan = visio.channel;
-
 			let	chanp1 = chan + 1;
 
 			if (chanp1 > nchannel) {

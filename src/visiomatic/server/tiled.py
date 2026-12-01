@@ -31,6 +31,7 @@ from .. import package
 from .image import Image, ImageModel
 from .config import override, settings
 from .hdr import HDR_HEADROOM, encode_hdr_jpeg, hdr_available
+from .transfer import GrayTransfer, grayscale_lut
 
 
 colordict = {
@@ -134,6 +135,8 @@ class TiledModel(BaseModel):
         JPEG quality (0-100).
     hdr_available: bool
         Whether the server can encode Ultra HDR JPEG tiles.
+    gray_transfer_available: bool
+        Whether the server accepts the grayscale transfer option.
     header: dict
         Image header keyword/value pairs.
     images: List[ImageModel]
@@ -155,6 +158,7 @@ class TiledModel(BaseModel):
     gamma: float
     quality: int
     hdr_available: bool = False
+    gray_transfer_available: bool = True
     header: dict
     images: List[ImageModel]
 
@@ -526,7 +530,8 @@ class Tiled(object):
             gamma: float | None = None,
             colormap: str = 'grey',
             invert: bool = False,
-            hdr: bool = False) -> np.ndarray:
+            hdr: bool = False,
+            gray_transfer: GrayTransfer | None = None) -> np.ndarray:
         """
         Process the dynamic range of a tile.
         
@@ -552,6 +557,8 @@ class Tiled(object):
             Invert the colormap.
         hdr: bool, optional
             Return display-linear samples with HDR headroom.
+        gray_transfer: str, optional
+            Contrast curve for SDR grayscale samples.
 
         Returns
         -------
@@ -565,6 +572,7 @@ class Tiled(object):
         if gamma is None:
            gamma = self.gamma
         invgamma = 1./gamma if gamma > 0.01 else 0.01
+        gray_mix = False
         if channel is not None:
             # Mono mode
             chan = channel - 1
@@ -602,12 +610,17 @@ class Tiled(object):
                 cmix[0] = np.interp(indices, imix, npmix[:, 0]) * 3 / self.nchannels
                 cmix[1] = np.interp(indices, imix, npmix[:, 1]) * 3 / self.nchannels
                 cmix[2] = np.interp(indices, imix, npmix[:, 2]) * 3 / self.nchannels
+            # Equal RGB weights give the same intensity in every output plane.
+            if (gray_transfer is not None and np.array_equal(cmix[0], cmix[1])
+                    and np.array_equal(cmix[0], cmix[2])):
+                gray_mix = True
+                cmix = cmix[:1]
             ctile = (
                 cmix @ ctile.reshape(
                     ctile.shape[0],
                     ctile.shape[1] * ctile.shape[2]
                 )
-            ).T.reshape(tile.shape[1], ctile.shape[2], 3).copy()
+            ).T.reshape(tile.shape[1], ctile.shape[2], cmix.shape[0]).copy()
         if hdr:
             if invert:
                 ctile = 1.0 - ctile
@@ -626,15 +639,23 @@ class Tiled(object):
                 return hdr_colormaps[colormap][levels] * np.maximum(ctile[:, :, np.newaxis], 1.0)
             return ctile
 
-        np.clip(ctile, 0.0, 1.0, out=ctile)
-        ctile = (255.49 * np.power(ctile, invgamma)).astype(np.uint8)
+        if gray_transfer is not None and (gray_mix or (channel is not None and colormap == 'grey')):
+            table = grayscale_lut(gray_transfer, 2.2 * invgamma)
+            np.fmax(ctile, 0.0, out=ctile)
+            np.minimum(ctile, 1.0, out=ctile)
+            ctile *= 65535
+            np.rint(ctile, out=ctile)
+            ctile = table[ctile.astype(np.intp)]
+        else:
+            np.clip(ctile, 0.0, 1.0, out=ctile)
+            ctile = (255.49 * np.power(ctile, invgamma)).astype(np.uint8)
         if invert:
             ctile = 255 - ctile
         if channel is not None:
             if colormap == 'grey':
                 return ctile[:, :, np.newaxis]
             return cv2.cvtColor(cv2.applyColorMap(ctile, colordict[colormap]), cv2.COLOR_BGR2RGB)
-        return ctile
+        return np.repeat(ctile, 3, axis=2) if gray_mix else ctile
 
 
     def make_tiles(self) -> None:
@@ -721,6 +742,7 @@ class Tiled(object):
             colormap: str = 'grey',
             invert: bool = False,
             hdr: bool = False,
+            gray_transfer: GrayTransfer | None = None,
             **_:  Any) -> np.ndarray:
         """
         Compute a gray-level or color image raster from a tile.
@@ -747,6 +769,8 @@ class Tiled(object):
             Invert the colormap.
         hdr: bool, optional
             Return display-linear samples with HDR headroom.
+        gray_transfer: str, optional
+            Contrast curve for SDR grayscale samples.
 
         Returns
         -------
@@ -778,7 +802,8 @@ class Tiled(object):
             gamma=self.gamma if gamma is None else gamma,
             colormap=colormap,
             invert=invert,
-            hdr=hdr
+            hdr=hdr,
+            gray_transfer=gray_transfer
         )
 
 
@@ -822,6 +847,7 @@ class Tiled(object):
             colormap: str = 'grey',
             quality: int | None = None,
             hdr: bool = False,
+            gray_transfer: GrayTransfer | None = None,
             **kwargs: Any) -> bytes:
         """
         Return a JPEG bytestream of a specific tile.
@@ -838,6 +864,8 @@ class Tiled(object):
             JPEG quality (0-100)
         hdr: bool, optional
             Encode an Ultra HDR JPEG with a full-resolution gain map.
+        gray_transfer: str, optional
+            Contrast curve for grayscale tiles.
         **kwargs:
             Additional get_tile_raster() keyword arguments.
 
@@ -855,10 +883,10 @@ class Tiled(object):
             - Bounding box coordinates are inconsistent.
         """
         raster = self.get_tile_raster(  #type: ignore
-            *args, channel=channel, colormap=colormap, hdr=hdr, **kwargs
+            *args, channel=channel, colormap=colormap, hdr=hdr, gray_transfer=gray_transfer, **kwargs
         )
         if hdr:
-            return encode_hdr_jpeg(raster, self.quality if quality is None else quality)
+            return encode_hdr_jpeg(raster, self.quality if quality is None else quality, gray_transfer)
         return self.encode(
             raster,
             channel=channel,

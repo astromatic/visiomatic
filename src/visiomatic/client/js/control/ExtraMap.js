@@ -36,6 +36,7 @@ import {
 	LatLngBounds,
 	Map,
 	Point,
+	TileLayer,
 	Util,
 	polygon
 } from 'leaflet';
@@ -163,6 +164,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 
 		this._extraMap = new Map(this._container, {
 			attributionControl: false,
+			grayTransfer: map.options.grayTransfer,
 			zoomControl: false,
 			zoomAnimation: this.options.zoomAnimation,
 			autoToggleDisplay: this.options.autoToggleDisplay,
@@ -172,6 +174,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 			boxZoom: !this._isZoomLevelFixed()
 		});
 		this._layer.addTo(this._extraMap);
+		map.on('graytransferchange', this._updateGrayTransfer, this);
 
 		// These bools are used to prevent infinite loops of the two maps
 		// notifying each other that they've moved.
@@ -215,11 +218,19 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 	 * @param {leaflet.map} [map] - The parent map.
 	 */
 	onRemove: function (map) {
+		map.off('graytransferchange', this._updateGrayTransfer, this);
 		this._mainMap.off('moveend', this._onMainMapMoved, this);
 		this._mainMap.off('move', this._onMainMapMoving, this);
 		this._extraMap.off('moveend', this._onExtraMapMoved, this);
 
 		this._extraMap.removeLayer(this._layer);
+	},
+
+	_updateGrayTransfer: function () {
+		this._extraMap.options.grayTransfer = this._mainMap.options.grayTransfer;
+		if (this._layer.visio?.grayTransferAvailable && this._layer.isGrayscale()) {
+			TileLayer.prototype.redraw.call(this._layer);
+		}
 	},
 
 	/**

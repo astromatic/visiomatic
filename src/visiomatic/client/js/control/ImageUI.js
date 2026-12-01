@@ -162,7 +162,7 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 			'gamma',
 			this._dialog,
 			'Gamma:',
-			'Adjust Gamma correction. The standard value is 2.2',
+			'Adjust gamma. 2.2 applies a selected grayscale curve as defined.',
 			visio.gamma,
 			0.05,
 			0.2, 5.0

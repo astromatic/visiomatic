@@ -566,6 +566,81 @@ test('SkyBoT observatory search is optional and saves overrides per image', asyn
 	await catalog.getByText('SkyBot (0 entries)').waitFor();
 });
 
+test('grayscale curve is saved and sent for grayscale tiles and snapshots', async t => {
+	const page = await newPage(t);
+	const url = viewerUrl + '/?image=field-a/sky.fits';
+	const tileRequest = curve => page.waitForResponse(response => {
+		const params = new URL(response.url()).searchParams;
+		return params.has('JTL') && params.has('CHAN') && params.get('TRANSFER') === curve && response.ok();
+	});
+
+	const initial = tileRequest(null);
+	await page.goto(url);
+	await initial;
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-preferences-toggle').click();
+	const select = page.getByRole('combobox', {name: 'Grayscale curve'});
+	assert.equal(await select.inputValue(), '');
+
+	for (const curve of ['bt709', 'bt2020']) {
+		const tiles = tileRequest(curve);
+		await select.selectOption(curve);
+		await tiles;
+	}
+	const saved = tileRequest('bt2020');
+	await page.reload();
+	await saved;
+
+	const settings = await page.evaluate(() => {
+		const snapshot = () => new URL(vlayer.getTileSettingsURL(), location.href).searchParams;
+		const minimap = new URL(minivlayer.getTileSettingsURL(), location.href).searchParams;
+		vlayer.visio.gamma = 3.1;
+		const params = snapshot();
+		vlayer.setColor();
+		const color = snapshot().has('TRANSFER');
+		vlayer.visio.colorSaturation = 0;
+		vlayer.updateMix();
+		return {
+			transfer: params.get('TRANSFER'),
+			gamma: params.get('GAM'),
+			minimap: minimap.get('TRANSFER'),
+			color,
+			neutral: snapshot().get('TRANSFER'),
+		};
+	});
+	assert.deepEqual(settings, {
+		transfer: 'bt2020', gamma: '3.1000', minimap: 'bt2020', color: false, neutral: 'bt2020'
+	});
+
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-preferences-toggle').click();
+	const mixed = page.waitForResponse(response => {
+		const params = new URL(response.url()).searchParams;
+		return params.has('JTL') && params.has('MIX') && params.get('TRANSFER') === 'bt709' && response.ok();
+	});
+	await select.selectOption('bt709');
+	await mixed;
+});
+
+test('grayscale curve is marked unavailable when the server lacks support', async t => {
+	const page = await newPage(t);
+	await page.route(url => url.pathname.endsWith('/tiles') && url.searchParams.has('INFO'), async route => {
+		const response = await route.fetch();
+		const meta = await response.json();
+		delete meta.gray_transfer_available;
+		await route.fulfill({response, json: meta});
+	});
+	await page.addInitScript(() => localStorage.setItem('visiomaticGrayTransfer', 'bt709'));
+	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-preferences-toggle').click();
+	const select = page.getByRole('combobox', {name: 'Grayscale curve'});
+	assert.equal(await select.isDisabled(), true);
+	assert.equal(await select.locator('option:checked').textContent(), 'Unavailable');
+	assert.equal(await page.evaluate(() => new URL(vlayer.getTileSettingsURL(), location.href)
+		.searchParams.has('TRANSFER')), false);
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());
