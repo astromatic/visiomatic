@@ -643,6 +643,35 @@ test('grayscale curve is marked unavailable when the server lacks support', asyn
 		.searchParams.has('TRANSFER')), false);
 });
 
+test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending', async t => {
+	const meta = await fetch(viewerUrl + '/tiles?FIF=field-a/sky.fits&INFO');
+	if (!(await meta.json()).hdr_available) {
+		t.skip('Ultra HDR encoder is unavailable');
+		return;
+	}
+
+	const page = await newPage(t);
+	const sdrTile = page.locator('#map img.leaflet-tile-loaded:not([src*="&HDR=1&"])').first();
+	const hdrTile = page.locator('#map img.leaflet-tile-loaded[src*="&HDR=1&"]').first();
+	const getBlendMode = tile => tile.evaluate(image => getComputedStyle(image).mixBlendMode);
+
+	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
+	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-preferences-toggle').click();
+	const hdrToggle = page.locator('label[for="visiomatic-hdr"]');
+	const response = page.waitForResponse(response => {
+		const params = new URL(response.url()).searchParams;
+		return params.has('JTL') && params.get('HDR') === '1' && response.ok();
+	});
+	await hdrToggle.click();
+	assert.equal((await response).headers()['content-type'], 'image/jpeg');
+	assert.equal(await getBlendMode(hdrTile), 'normal');
+
+	await hdrToggle.click();
+	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());

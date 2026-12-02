@@ -31,7 +31,7 @@ from .. import package
 from .image import Image, ImageModel
 from .config import override, settings
 from .hdr import HDR_HEADROOM, encode_hdr_jpeg, hdr_available
-from .transfer import GrayTransfer, grayscale_lut
+from .transfer import GrayTransfer, grayscale_lut, grayscale_transfer, srgb_to_linear
 
 
 colordict = {
@@ -51,8 +51,7 @@ for _name, _code in colordict.items():
     if _name == 'grey':
         continue
     _rgb = cv2.applyColorMap(_linear_palette, _code)[:, 0, ::-1].astype(np.float32) / 255.0
-    hdr_colormaps[_name] = np.where(_rgb <= 0.04045, _rgb / 12.92,
-                                   ((_rgb + 0.055) / 1.055) ** 2.4)
+    hdr_colormaps[_name] = srgb_to_linear(_rgb)
 
 
 
@@ -621,14 +620,32 @@ class Tiled(object):
                     ctile.shape[1] * ctile.shape[2]
                 )
             ).T.reshape(tile.shape[1], ctile.shape[2], cmix.shape[0]).copy()
+        grayscale = gray_mix or (channel is not None and colormap == 'grey')
         if hdr:
-            if invert:
-                ctile = 1.0 - ctile
-            # Keep the default gamma as the reference. Adjust other gamma
-            # settings relative to it before the encoder applies sRGB.
-            np.fmax(ctile, 0.0, out=ctile)
+            # Keep the default gamma as the reference for display-linear HDR.
             exponent = 2.2 * invgamma
-            np.minimum(ctile, HDR_HEADROOM ** (1.0 / exponent), out=ctile)
+            linear_limit = HDR_HEADROOM ** (1.0 / exponent)
+            if invert:
+                # Invert display levels as in SDR. Inverting the linear sky
+                # samples first would compress faint tones near white.
+                headroom = np.fmax(1.0 - ctile, 1.0)
+                np.minimum(headroom, linear_limit, out=headroom)
+                np.power(headroom, exponent, out=headroom)
+                np.fmin(ctile, 1.0, out=ctile)
+                np.maximum(ctile, 0.0, out=ctile)
+                if gray_transfer is not None and grayscale:
+                    tone = grayscale_transfer(np.power(ctile, exponent), gray_transfer)
+                else:
+                    tone = np.power(ctile, invgamma)
+                if channel is not None:
+                    if colormap != 'grey':
+                        levels = 255 - (255.49 * tone).astype(np.uint8)
+                        return hdr_colormaps[colormap][levels] * headroom[:, :, np.newaxis]
+                    tone, headroom = tone[:, :, np.newaxis], headroom[:, :, np.newaxis]
+                return srgb_to_linear(1.0 - tone) * headroom
+
+            np.fmax(ctile, 0.0, out=ctile)
+            np.minimum(ctile, linear_limit, out=ctile)
             if exponent != 1.0:
                 np.power(ctile, exponent, out=ctile)
             if channel is not None:
@@ -639,7 +656,7 @@ class Tiled(object):
                 return hdr_colormaps[colormap][levels] * np.maximum(ctile[:, :, np.newaxis], 1.0)
             return ctile
 
-        if gray_transfer is not None and (gray_mix or (channel is not None and colormap == 'grey')):
+        if gray_transfer is not None and grayscale:
             table = grayscale_lut(gray_transfer, 2.2 * invgamma)
             np.fmax(ctile, 0.0, out=ctile)
             np.minimum(ctile, 1.0, out=ctile)
@@ -886,7 +903,11 @@ class Tiled(object):
             *args, channel=channel, colormap=colormap, hdr=hdr, gray_transfer=gray_transfer, **kwargs
         )
         if hdr:
-            return encode_hdr_jpeg(raster, self.quality if quality is None else quality, gray_transfer)
+            inverted = kwargs.get('invert', False)
+            return encode_hdr_jpeg(
+                raster, self.quality if quality is None else quality,
+                None if inverted else gray_transfer, preserve_sdr=inverted,
+            )
         return self.encode(
             raster,
             channel=channel,

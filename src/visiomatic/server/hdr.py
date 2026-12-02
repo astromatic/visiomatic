@@ -147,7 +147,8 @@ def hdr_available() -> bool:
 
 
 def encode_hdr_jpeg(
-        raster: np.ndarray, quality: int, gray_transfer: GrayTransfer | None = None
+        raster: np.ndarray, quality: int, gray_transfer: GrayTransfer | None = None,
+        *, preserve_sdr: bool = False,
     ) -> bytes:
     """Encode the display raster and its scalar gain map as two JPEGs."""
     package = _load_encoder()
@@ -159,7 +160,9 @@ def encode_hdr_jpeg(
     maximum = raster if gray else np.maximum(
         np.maximum(raster[:, :, :1], raster[:, :, 1:2]), raster[:, :, 2:3]
     )
-    gain = maximum + 1.0
+    # Inverted images already use the full SDR range for faint detail.
+    # Preserve that range and reserve gain for samples above reference white.
+    gain = np.maximum(maximum, 1.0) if preserve_sdr else maximum + 1.0
     # Alternate grayscale curves are a contrast adjustment to the base
     # image. Its sRGB color interpretation and gain-map encoding still apply.
     table = grayscale_lut(gray_transfer) if gray and gray_transfer is not None else _SRGB
