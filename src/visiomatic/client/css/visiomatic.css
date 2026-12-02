@@ -13,6 +13,11 @@
   touch-action: none;
 }
 
+/* Leaflet uses additive blending to hide tile seams, which clips HDR highlights. */
+.leaflet-container img.leaflet-tile[src*="&HDR=1&"] {
+	mix-blend-mode: normal;
+}
+
 /*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*/
 /*%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Global effects %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*/
 /*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%*/

@@ -104,7 +104,7 @@ def test_hdr_tiles(client):
     image = "/api?FIF=test.fits"
     assert client.get(image + "&INFO").json()["hdr_available"] is True
 
-    for rendering in ("CHAN=1", "CHAN=1&CMP=hot", "MIX=1:0.5,0.5,0.5"):
+    for rendering in ("CHAN=1", "CHAN=1&CMP=hot", "MIX=1:0.5,0.5,0.5", "CHAN=1&INV=1"):
         tile = image + "&JTL=1,0&" + rendering
         sdr = client.get(tile)
         result = client.get(tile + "&HDR=1")

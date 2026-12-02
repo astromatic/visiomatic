@@ -10,8 +10,9 @@ from astropy.io import fits
 import cv2
 import numpy as np
 import pytest
+from simplejpeg import decode_jpeg
 
-from visiomatic.server import config
+from visiomatic.server import config, hdr
 
 from visiomatic.server import tiled
 
@@ -216,6 +217,29 @@ def test_hdr_raster_preserves_highlights(tmp_image, tmp_cachedir):
     hdr = image.convert_tile(pixels, channel=1, minmax=cuts, gamma=2.2, hdr=True)
     assert sdr[0, -1, 0] == sdr[0, -2, 0]
     np.testing.assert_array_equal(hdr[0, :, 0], pixels[0, 0])
+
+
+@pytest.mark.parametrize("curve", [None, "srgb", "bt709", "bt2020"])
+def test_inverted_hdr_preserves_sky_tones(tmp_path, curve):
+    if not hdr.hdr_available():
+        pytest.skip("Ultra HDR encoder is unavailable")
+    sky = np.linspace(0.0, 0.04, 128, dtype=np.float32)
+    path = tmp_path / "sky.fits"
+    fits.writeto(path, np.broadcast_to(sky, (128, 128)))
+    image = tiled.pickledTiled(path, cache_dir=tmp_path)
+    settings = dict(channel=1, minmax=((1, 0., 1.),), brightness=0, contrast=1,
+                    gamma=2.2, invert=True, gray_transfer=curve)
+    sdr = decode_jpeg(image.get_encoded_tile(0, 0, quality=95, **settings), colorspace="Gray")
+    hdr_tile = image.get_encoded_tile(0, 0, quality=95, hdr=True, **settings)
+    assert b"MPF\x00" in hdr_tile
+    preview = decode_jpeg(hdr_tile, colorspace="Gray")
+    # Separate JPEG encodes can differ by a few code values.
+    np.testing.assert_allclose(preview.astype(float), sdr, atol=4)
+    assert np.unique(preview).size >= 35
+
+    cuts = np.array([[[-1.0, 0.0, 1.0, 2.0]]], dtype=np.float32)
+    raster = image.convert_tile(cuts, hdr=True, **settings)
+    np.testing.assert_allclose(raster[0, :, 0], [2.0, 1.0, 0.0, 0.0], atol=1e-6)
 
 
 def test_grayscale_display_curves_and_relative_gamma(tmp_image, tmp_cachedir):
