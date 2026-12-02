@@ -36,6 +36,31 @@ Below the coordinate and pixel value displays, a *Navigation Pane* may be offere
 
 The scale, as measured at the center of the main window, is displayed in the lower left corner.
 
+Experimental sky view
+=====================
+
+Click **Sky view** below the main viewer's navigation buttons to open the current
+image in the WebGL2 sky view. It starts at the same sky position and approximate
+field of view, in the same display mode and channel. The control is available
+for images with supported celestial WCS. A sky view can also be opened directly
+with a URL such as ``?image=example.fits&view=sky``.
+
+Drag the image or use the arrow keys to pan. Use the mouse wheel or zoom buttons to
+zoom, **Rotate 15°** to roll the camera, and **Fit image** to return to the image
+footprint. The readout shows the celestial coordinates under the pointer and the
+FITS pixel coordinates where there is image coverage. Enter an RA and Dec pair in
+decimal degrees to place a reference marker. The URL also accepts ``center=RA,Dec``,
+``fov`` (diagonal field of view in degrees), and ``marker=RA,Dec``.
+
+The sky view supports equatorial TAN and TPV images and detector mosaics with a
+common ICRS or FK5 J2000 frame. It draws the existing JPEG tile pyramid using a
+gnomonic sky camera and each detector's FITS WCS. TPV meshes refine up to 16
+subdivisions per tile edge, so geometric error can grow for strong distortions
+or extreme zoom. **Planar view** returns to the full viewer and its analysis tools.
+If the sky view is centered within the image footprint, the planar viewer opens
+at that position and approximate field of view.
+
+
 The Coordinates Pane 
 ====================
 

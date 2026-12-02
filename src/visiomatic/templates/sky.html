@@ -1,0 +1,31 @@
+<main id="sky">
+  <canvas tabindex="0" aria-label="Celestial image. Drag or use arrow keys to pan."></canvas>
+  <span class="sky-marker" hidden aria-label="Reference marker"></span>
+  <div class="sky-toolbar">
+    <strong>Sky view</strong>
+    <div class="sky-actions" role="group" aria-label="Sky camera">
+      <button type="button" data-action="fit" disabled>Fit image</button>
+      <button type="button" data-action="closer" aria-label="Zoom in" disabled>+</button>
+      <button type="button" data-action="farther" aria-label="Zoom out" disabled>−</button>
+      <button type="button" data-action="rotate" disabled>Rotate 15°</button>
+    </div>
+    <label>Reference marker <input type="text" placeholder="RA, Dec (degrees)" disabled></label>
+    <a data-action="planar" href="./">Planar view</a>
+  </div>
+  <p role="status">Loading image metadata…</p>
+  <output aria-live="off"></output>
+</main>
+<script>
+  {
+    const params = new URLSearchParams(window.location.search);
+    const api = {{ (root_path + api_path)|tojson }};
+    const image = params.get('image') || {{ image|tojson }};
+    V.skyView(document.getElementById('sky'), api + '?FIF=' + encodeURIComponent(image), {
+      center: params.get('center'),
+      fov: Number(params.get('fov')),
+      marker: params.get('marker'),
+      mixingMode: params.get('mode') || 'mono',
+      defaultChannel: Number(params.get('channel')) || 0
+    });
+  }
+</script>

@@ -2076,3 +2076,24 @@ a#visiomatic-bookmarks-toggle {
 .visiomatic-health.fail {
 	background: #c00000;
 }
+
+.visiomatic-sky-view-link {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background-color: var(--button-background-color);
+	color: var(--button-color) !important;
+	font-weight: bold;
+	text-decoration: none;
+}
+
+.visiomatic-sky-view-link[href]:hover,
+.visiomatic-sky-view-link[href]:focus-visible {
+	background-color: var(--button-background-color-hover);
+	color: var(--button-color-hover) !important;
+	text-decoration: underline;
+}
+
+.visiomatic-sky-view-link[aria-disabled=true] {
+	cursor: default;
+	opacity: 0.65;
+}

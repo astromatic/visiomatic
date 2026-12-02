@@ -227,10 +227,14 @@ export const Projection = Class.extend( /** @lends Projection */ {
 		if ((v = header['CRVAL2'])) { projparam.crval.lat = v; }
 		if ((v = header['LONPOLE'])) { projparam.natpole.lng = v; }
 		if ((v = header['LATPOLE'])) { projparam.natpole.lat = v; }
-		if ((v = header['CD1_1'])) { projparam.cd[0][0] = v; }
-		if ((v = header['CD1_2'])) { projparam.cd[0][1] = v; }
-		if ((v = header['CD2_1'])) { projparam.cd[1][0] = v; }
-		if ((v = header['CD2_2'])) { projparam.cd[1][1] = v; }
+		if (['CD1_1', 'CD1_2', 'CD2_1', 'CD2_2'].some(key => Object.hasOwn(header, key))) {
+			projparam.cd = [[header.CD1_1 ?? 0, header.CD1_2 ?? 0],
+				[header.CD2_1 ?? 0, header.CD2_2 ?? 0]];
+		} else {
+			const dx = header.CDELT1 ?? 1, dy = header.CDELT2 ?? 1;
+			projparam.cd = [[dx * (header.PC1_1 ?? 1), dx * (header.PC1_2 ?? 0)],
+				[dy * (header.PC2_1 ?? 0), dy * (header.PC2_2 ?? 1)]];
+		}
 		// Check PV keyword values
 		for (var d = 0; d < 2; d++) {
 			var	pv = projparam.pv[d];

@@ -1,0 +1,100 @@
+html, body, #sky {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+}
+
+#sky {
+	position: relative;
+	overflow: hidden;
+	background: #000;
+	color: #eee;
+	font: 14px system-ui, sans-serif;
+	color-scheme: dark;
+}
+
+#sky canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+	touch-action: none;
+}
+
+#sky canvas:focus-visible {
+	outline: 2px solid #82d7ef;
+	outline-offset: -2px;
+}
+
+#sky canvas.sky-dragging {
+	cursor: grabbing;
+}
+
+.sky-toolbar, #sky output, #sky [role=status] {
+	position: absolute;
+	padding: 8px 12px;
+	background: #192129ed;
+	border: 1px solid #46525e;
+	border-radius: 6px;
+}
+
+.sky-toolbar {
+	top: 12px;
+	left: 12px;
+	right: 12px;
+	display: flex;
+	align-items: center;
+	gap: 8px 16px;
+	flex-wrap: wrap;
+	width: fit-content;
+	max-width: calc(100% - 24px);
+	box-sizing: border-box;
+}
+
+.sky-actions {
+	display: flex;
+	gap: 4px;
+}
+
+.sky-toolbar button, .sky-toolbar input {
+	font: inherit;
+	padding: 4px 8px;
+}
+
+.sky-toolbar input {
+	width: 9em;
+}
+
+.sky-toolbar a {
+	color: #9cdef2;
+}
+
+#sky [role=status] {
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	margin: 0;
+	pointer-events: none;
+}
+
+#sky output {
+	bottom: 12px;
+	left: 12px;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+#sky [role=status]:empty, #sky output:empty {
+	display: none;
+}
+
+.sky-marker {
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	border: 2px solid #82d7ef;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px #000;
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+}

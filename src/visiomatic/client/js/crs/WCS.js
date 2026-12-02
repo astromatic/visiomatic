@@ -96,7 +96,7 @@ export const WCS = CRSclass.extend( /** @lends WCS */ {
 					}
 				);
 				if (proj.name === '') {
-					proj.name = '#' + str(i+1);
+					proj.name = '#' + (i + 1);
 				}
 				proj.centerPnt = proj._getCenter(merged_proj);
 				this.projections[i] = proj;

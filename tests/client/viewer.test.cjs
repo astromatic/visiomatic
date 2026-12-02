@@ -38,7 +38,8 @@ before(async () => {
 		await delay(50);
 	}
 	browser = await chromium.launch({
-		executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+		executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+		args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 	});
 });
 
@@ -652,4 +653,122 @@ test('existing viewer controls open and request image tiles', async t => {
 		await page.locator('#visiomatic-' + tab + '-toggle').click();
 		await page.locator('#visiomatic-' + tab + '.active .visiomatic-control-dialog').waitFor();
 	}
+});
+
+async function brightnessAt(page, x, y) {
+	const screenshot = await page.screenshot();
+	return page.evaluate(async ({png, x, y}) => {
+		const bytes = Uint8Array.from(atob(png), char => char.charCodeAt(0));
+		const image = await createImageBitmap(new Blob([bytes], {type: 'image/png'}));
+		const canvas = new OffscreenCanvas(1, 1);
+		const context = canvas.getContext('2d');
+		context.drawImage(image, x, y, 1, 1, 0, 0, 1, 1);
+		return context.getImageData(0, 0, 1, 1).data[0];
+	}, {png: screenshot.toString('base64'), x: Math.round(x), y: Math.round(y)});
+}
+
+async function openSky(page, params) {
+	await page.goto(viewerUrl + '/?' + new URLSearchParams({view: 'sky', ...params}));
+	await page.waitForFunction(() => {
+		const text = document.querySelector('#sky [role=status]').textContent;
+		if (text && !text.startsWith('Loading')) {
+			throw new Error(text);
+		}
+		return text === '' && document.querySelector('#sky output').textContent.includes('RA ');
+	});
+}
+
+async function markerCenter(page) {
+	return page.locator('.sky-marker').evaluate(marker => {
+		const box = marker.getBoundingClientRect();
+		return [box.x + box.width / 2, box.y + box.height / 2];
+	});
+}
+
+test('sky view draws native TAN tiles and rotates around a celestial marker', async t => {
+	const page = await newPage(t);
+	const levels = new Set();
+	page.on('request', request => {
+		const tile = new URL(request.url()).searchParams.get('JTL');
+		if (tile) {
+			levels.add(tile.split(',')[0]);
+		}
+	});
+	await openSky(page, {image: 'tan.fits', center: '359,60', fov: '4', marker: '359,60'});
+	assert.ok(levels.has('2'));
+	const [x, y] = await markerCenter(page);
+	assert.ok(Math.hypot(x - 550, y - 400) < 1);
+	assert.match(await page.locator('#sky output').textContent(), /FITS x 257\.00, y 193\.00/);
+	assert.ok(await brightnessAt(page, x + 24, y) > 125);
+	await page.locator('#sky canvas').focus();
+	await page.keyboard.press('ArrowRight');
+	await page.waitForFunction(() => parseFloat(document.querySelector('.sky-marker').style.left) < 500);
+	await page.getByRole('button', {name: 'Rotate 15°'}).click();
+	await page.waitForFunction(() => Math.abs(parseFloat(document.querySelector('.sky-marker').style.top) - 400) > 10);
+	const [rotatedX, rotatedY] = await markerCenter(page);
+	assert.ok(Math.abs(rotatedY - y) > 10);
+	assert.ok(rotatedX < 500);
+	assert.ok(await brightnessAt(page, rotatedX + 24, rotatedY) > 125);
+	const planarURL = new URL(await page.getByRole('link', {name: 'Planar view'}).getAttribute('href'));
+	assert.equal(planarURL.searchParams.get('image'), 'tan.fits');
+	assert.equal(planarURL.searchParams.has('view'), false);
+});
+
+test('sky view renders a flipped TPV detector and leaves the inter-chip gap dark', async t => {
+	const page = await newPage(t);
+	// Astropy all_pix2world([152, 137], origin=1) for the right detector.
+	const marker = '2.8485191898139766,26.218663534191855';
+	await openSky(page, {image: 'tpv.fits', marker});
+	const [x, y] = await markerCenter(page);
+	assert.ok(await brightnessAt(page, x + 4, y) > 125);
+	assert.ok(await brightnessAt(page, 550, 400) < 5);
+	await page.mouse.move(x, y);
+	await page.waitForFunction(() => document.querySelector('#sky output').textContent.includes('FITS x'));
+	const readout = await page.locator('#sky output').textContent();
+	const match = /FITS x ([\d.]+), y ([\d.]+)/.exec(readout);
+	assert.ok(match && Math.abs(Number(match[1]) - 265) < 0.6 &&
+		Math.abs(Number(match[2]) - 56) < 0.6, readout);
+});
+
+test('the main viewer switches to Sky view and back on the same field', async t => {
+	const page = await newPage(t);
+	await page.goto(viewerUrl + '/?image=tan.fits');
+	const skyLink = page.getByRole('link', {name: 'Sky view', exact: true});
+	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link').hasAttribute('href'));
+	await page.evaluate(() => map.setView([60.1, 358.7], 2, {animate: false}));
+	assert.equal(new URL(await skyLink.getAttribute('href')).searchParams.get('center'),
+		'358.7000000000,60.1000000000');
+	await skyLink.focus();
+	await skyLink.press('Enter');
+	await page.getByRole('button', {name: 'Rotate 15°'}).waitFor();
+	await page.waitForFunction(() => document.querySelector('#sky [role=status]').textContent === '');
+	await page.locator('#sky canvas').focus();
+	assert.match(await page.locator('#sky output').textContent(), /RA 358\.700000° · Dec 60\.100000°/);
+	const planarLink = page.getByRole('link', {name: 'Planar view'});
+	const before = await planarLink.getAttribute('href');
+	await page.keyboard.press('ArrowRight');
+	await page.waitForFunction(href => document.querySelector('[data-action=planar]').href !== href, before);
+	const target = new URL(await planarLink.getAttribute('href'));
+	assert.equal(target.searchParams.get('image'), 'tan.fits');
+	assert.equal(target.searchParams.has('view'), false);
+	const [lng, lat] = target.searchParams.get('center').split(',').map(Number);
+	await planarLink.click();
+	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link')?.hasAttribute('href'));
+	const [currentLat, currentLng] = (await getView(page)).slice(0, 2);
+	assert.ok(Math.abs(currentLat - lat) < 1e-6);
+	assert.ok(Math.abs(currentLng - lng) < 1e-6);
+});
+
+test('sky view offers the planar viewer when the image has no celestial WCS', async t => {
+	const page = await newPage(t);
+	await page.goto(viewerUrl + '/?view=sky&image=field-a/sky.fits');
+	await page.waitForFunction(() => document.querySelector('#sky [role=status]')
+		.textContent.includes('requires TAN or TPV WCS'));
+	await page.getByRole('link', {name: 'Planar view'}).click();
+	const skyLink = page.getByRole('link', {name: 'Sky view', exact: true});
+	await skyLink.waitFor();
+	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link').title
+		.includes('requires TAN or TPV WCS'));
+	assert.equal(await skyLink.getAttribute('aria-disabled'), 'true');
+	assert.equal(await skyLink.getAttribute('href'), null);
 });

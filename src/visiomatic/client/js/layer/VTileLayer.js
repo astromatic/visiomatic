@@ -328,7 +328,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			quality: options.quality,
 			framerate: options.framerate
 		}
-		this.getMetaData(this._url);
+		this.metadataReady = this.getMetaData(this._url);
 
 		// for https://github.com/Leaflet/Leaflet/issues/137
 		if (!Browser.android) {
@@ -590,7 +590,8 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			 * @memberof VTileLayer
 			 */
 			this.fire('metaload');
-		} else {
+			return meta;
+		} else if (this.options.reportMetadataError !== false) {
 			alert(
 				'VisiOmatic metadata query error: ' + meta.detail[0].msg + '.'
 			);
@@ -818,7 +819,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		} else if (this.options.center) {
 			// Default center coordinates and zoom
 			const	target = typeof this.options.center === 'string' ?
-				decodeURIComponent(this.options.center) : this.options.center,
+					decodeURIComponent(this.options.center) : this.options.center,
 				latlng = typeof target === 'string' ? newcrs.parseCoords(target) : target;
 			if (latlng) {
 				if (this.options.fov) {
