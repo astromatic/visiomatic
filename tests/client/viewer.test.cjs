@@ -682,3 +682,141 @@ test('existing viewer controls open and request image tiles', async t => {
 		await page.locator('#visiomatic-' + tab + '.active .visiomatic-control-dialog').waitFor();
 	}
 });
+
+test('search a VizieR table and display its columns from the selected mirror', async t => {
+	const page = await newPage(t);
+	await page.addInitScript(() => localStorage.setItem('visiomaticCDSMirror', 'harvard'));
+	const source = 'J/A+A/123/45/stars';
+	const cors = {'access-control-allow-origin': '*'};
+	await page.route('https://alasky.cds.unistra.fr/MocServer/query?**', route =>
+		route.fulfill({headers: cors, json: [
+			{ID: 'CDS/' + source, obs_title: 'Example stars (Robin+2012) (stars)', obs_label: 'stars',
+				bib_reference: '2012A&A...543A.100R', nb_rows: '12345'},
+			...Array.from({length: 24}, (_, i) => ({ID: 'CDS/I/123/table' + i, obs_title: 'Table ' + i}))
+		]}));
+	await page.route('https://vizier.cfa.harvard.edu/ftp/cats/**', route =>
+		route.request().url().includes('/I/123/') && route.request().url().endsWith('.png') ?
+			route.fulfill({status: 404}) : route.fulfill({contentType: 'image/' +
+				(route.request().url().endsWith('.png') ? 'png' : 'gif'), body: Buffer.from(
+					route.request().url().endsWith('.png') ?
+						'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFp8AAAAASUVORK5CYII=' :
+						'R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64')}));
+	await page.route('https://vizier.cfa.harvard.edu/viz-bin/votable?**', route => {
+		const params = new URL(route.request().url()).searchParams;
+		assert.equal(params.get('-source'), source);
+		assert.ok(params.get('-c.bd'));
+		return route.fulfill({headers: cors, contentType: 'application/xml', body:
+			'<VOTABLE><RESOURCE><TABLE name="stars"><FIELD name="Object"/>' +
+			'<FIELD name="_DEJ2000"/><FIELD name="_RAJ2000"/><DATA><TABLEDATA>' +
+			'<TR><TD>Star &lt;A&gt;</TD><TD>-5.39111</TD><TD>83.82208</TD></TR>' +
+			'<TR><TD>Missing position</TD><TD></TD><TD></TD></TR>' +
+			'</TABLEDATA></DATA></TABLE></RESOURCE></VOTABLE>'});
+	});
+	await page.goto(viewerUrl + '/?image=m42.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	const catalog = page.locator('#visiomatic-catalog');
+	const menu = catalog.locator('select');
+	const picker = catalog.getByTitle('Click to set catalog color');
+	const color = () => picker.evaluate(el => el.value);
+	await menu.selectOption({label: 'SkyBot'});
+	assert.match(await menu.getAttribute('title'), /Berthier et al\. 2006/);
+	const original = await color();
+	await picker.click();
+	const hex = page.locator('.sp-input:visible');
+	await hex.fill('#123456');
+	await hex.press('Tab');
+	await page.locator('.sp-choose:visible').click();
+	assert.equal(await color(), '#123456');
+	await menu.selectOption({label: 'Add VizieR catalog'});
+	const input = catalog.getByLabel('VizieR catalog');
+	await input.fill('Example');
+	assert.ok(await input.evaluate(el => {
+		const field = el.getBoundingClientRect();
+		const panel = el.closest('.sidebar-pane').getBoundingClientRect();
+		return field.width >= panel.width - 24 && field.right <= panel.right;
+	}));
+	const suggestion = catalog.getByRole('button', {name: source, exact: true}).locator('..');
+	assert.equal(await suggestion.locator('strong').first().innerText(), source);
+	assert.equal(await suggestion.locator('em').innerText(), 'Example stars (Robin+2012)');
+	assert.equal(await suggestion.locator('img').getAttribute('src'),
+		'https://vizier.cfa.harvard.edu/ftp/cats/J/A%2BA/123/45/+footg5.png');
+	const paper = suggestion.getByRole('link', {name: 'Robin+2012'});
+	const rowColor = () => suggestion.evaluate(el => getComputedStyle(el).backgroundColor);
+	await input.hover();
+	const restingColor = await rowColor();
+	await paper.hover();
+	const hoverColor = await rowColor();
+	assert.notEqual(hoverColor, restingColor);
+	await suggestion.locator('img').hover();
+	assert.equal(await rowColor(), hoverColor);
+	await input.hover();
+	assert.equal(await rowColor(), restingColor);
+	assert.equal(await paper.getAttribute('href'), 'https://ui.adsabs.harvard.edu/abs/2012A%26A...543A.100R/abstract');
+	await page.context().route('https://ui.adsabs.harvard.edu/**', route => route.fulfill({body: 'ADS'}));
+	const opened = page.waitForEvent('popup');
+	await paper.click();
+	await (await opened).close();
+	assert.equal(await menu.inputValue(), 'other');
+	assert.match(await suggestion.locator('img').locator('..').innerText(), /^12.345 sources$/);
+	assert.equal(await suggestion.getAttribute('title'), 'Choose this catalog');
+	assert.equal(await paper.getAttribute('title'), 'Open citation in ADS');
+	await catalog.locator('img[src$="/I/123/+footg5.gif"]').first().waitFor();
+	const list = catalog.getByRole('region', {name: 'Catalog suggestions'});
+	assert.ok(await list.evaluate(el => Math.abs(el.getBoundingClientRect().bottom -
+		el.closest('.sidebar-content').getBoundingClientRect().bottom) <= 6));
+	assert.ok(await list.evaluate(el => el.scrollHeight > el.clientHeight));
+	await input.evaluate(el => el.blur());
+	assert.ok(await suggestion.isVisible());
+	await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+	await catalog.getByRole('button', {name: 'I/123/table23'}).waitFor();
+	await suggestion.getByRole('button').click();
+	assert.equal(await input.isVisible(), false);
+	assert.equal(await menu.locator('option:checked').innerText(), source);
+	assert.equal(await menu.getAttribute('title'), 'Example stars (Robin+2012)');
+	await catalog.getByTitle('Query catalog').click();
+	const layerName = catalog.getByText(source + ' (1 entries)');
+	await layerName.waitFor();
+	assert.equal(await layerName.getAttribute('title'), 'Bring to front');
+	await layerName.click();
+	const toggle = layerName.locator('..').getByRole('checkbox');
+	assert.equal(await toggle.getAttribute('title'), 'Hide layer');
+	await toggle.uncheck();
+	assert.equal(await toggle.getAttribute('title'), 'Unhide layer');
+	await toggle.check();
+	assert.equal(await toggle.getAttribute('title'), 'Hide layer');
+	await page.evaluate(() => map.eachLayer(layer => {
+		if (layer instanceof L.CircleMarker && layer.getPopup()) {
+			layer.openPopup();
+		}
+	}));
+	await page.locator('.leaflet-popup').getByText('Star <A>', {exact: true}).waitFor();
+	await page.reload();
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	await menu.selectOption({label: source});
+	assert.equal(await menu.getAttribute('title'), 'Example stars (Robin+2012)');
+	await menu.selectOption({label: 'SkyBot'});
+	assert.equal(await color(), '#123456');
+	assert.equal(await menu.locator('hr + option').innerText(), 'Add VizieR catalog');
+	const labels = () => menu.locator('option').allTextContents();
+	assert.deepEqual((await labels()).slice(-3), ['Add VizieR catalog', 'Remove catalog', 'Reset catalog list']);
+	await menu.selectOption({label: 'Remove catalog'});
+	await catalog.getByLabel('Catalog to remove').selectOption({label: 'SkyBot'});
+	assert.ok(!(await labels()).includes('SkyBot'));
+	assert.ok((await labels()).includes(source));
+
+	page.once('dialog', dialog => dialog.dismiss());
+	await menu.selectOption({label: 'Reset catalog list'});
+	assert.ok((await labels()).includes(source));
+	page.once('dialog', dialog => dialog.accept());
+	await menu.selectOption({label: 'Reset catalog list'});
+	await page.reload();
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	await menu.waitFor();
+	await menu.selectOption({label: 'SkyBot'});
+	assert.equal(await color(), original);
+	assert.ok((await labels()).includes('SkyBot'));
+	assert.ok(!(await labels()).includes(source));
+});

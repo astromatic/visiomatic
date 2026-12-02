@@ -551,7 +551,11 @@ export const UI = Control.extend( /** @lends UI */ {
 		DomEvent.disableScrollPropagation(container);
 
 		colpick.type = 'text';
-		colpick.style.backgroundColor = colpick.value = defaultColor;
+		colpick.setColor = color => {
+			sp.set(color);
+			colpick.style.backgroundColor = colpick.value = color;
+		};
+		colpick.setColor(defaultColor);
 		colpick.id = className + '-' + subClassName;
 		if (title) {
 			colpick.title = title
@@ -740,28 +744,23 @@ export const UI = Control.extend( /** @lends UI */ {
 			newInput.type = 'checkbox';
 			newInput.className = 'visiomatic-control-selector';
 			newInput.defaultChecked = checked;
-			newInput.layerId = Util.stamp(obj.layer);
+			const updateTitle = () => {
+				newInput.title = newInput.checked ? 'Hide layer' : 'Unhide layer';
+			};
+			updateTitle();
 			DomEvent.on(newInput, 'click', function () {
-				const inputs = this._layerList.getElementsByTagName('input'),
-					inputsLen = inputs.length;
-
 				this._handlingClick = true;
-
-				for (i = 0; i < inputsLen; i++) {
-					var	input = inputs[i];
-
-					if (!('layerId' in input)) {
-						continue;
-					}
-					var	obj = this._layers[input.layerId];
-					if (input.checked && !this._map.hasLayer(obj.layer)) {
+				try {
+					if (newInput.checked) {
 						obj.layer.addTo(this._map);
-					} else if (!input.checked && this._map.hasLayer(obj.layer)) {
+					} else {
 						this._map.removeLayer(obj.layer);
 					}
+				} finally {
+					this._handlingClick = false;
+					newInput.checked = this._map.hasLayer(obj.layer);
+					updateTitle();
 				}
-
-				this._handlingClick = false;
 			}, this);
 			inputdiv.appendChild(newInput);
 		}
@@ -774,11 +773,10 @@ export const UI = Control.extend( /** @lends UI */ {
 		layerName.innerHTML = ' ' + obj.name;
 		layerName.style.textShadow = '0px 0px 5px ' + obj.layer.nameColor;
 		// Bring layer to front by clicking on the layer name.
-		DomEvent.on(layerName,
-			'click touch',
-			() => {obj.layer.bringToFront()},
-			this
-		);
+		if (!obj.layer.notReady && typeof obj.layer.bringToFront === 'function') {
+			layerName.title = 'Bring to front';
+			DomEvent.on(layerName, 'click touch', () => obj.layer.bringToFront(), this);
+		}
 
 		this._addButton('visiomatic-control-trash',
 			layerItem,
