@@ -39,26 +39,30 @@ The scale, as measured at the center of the main window, is displayed in the low
 Experimental sky view
 =====================
 
-Click **Sky view** below the main viewer's navigation buttons to open the current
-image in the WebGL2 sky view. It starts at the same sky position and approximate
-field of view, in the same display mode and channel. The control is available
-for images with supported celestial WCS. A sky view can also be opened directly
-with a URL such as ``?image=example.fits&view=sky``.
+Click **Sky view** below the main viewer's navigation buttons to switch the
+current image to the WebGL2 sky view. The viewer stays on the same page and
+keeps the active image, sky position, approximate field of view, and display
+settings. You can also open a supported FITS image directly with a URL such as
+``?image=example.fits&view=sky``.
 
-Drag the image or use the arrow keys to pan. Use the mouse wheel or zoom buttons to
+Drag or use the arrow keys to pan. Use the mouse wheel or zoom buttons to
 zoom, **Rotate 15°** to roll the camera, and **Fit image** to return to the image
-footprint. The readout shows the celestial coordinates under the pointer and the
-FITS pixel coordinates where there is image coverage. Enter an RA and Dec pair in
-decimal degrees to place a reference marker. The URL also accepts ``center=RA,Dec``,
-``fov`` (diagonal field of view in degrees), and ``marker=RA,Dec``.
+footprint. The sidebar's image and channel controls update the sky view, and
+catalogue queries and overlays use the current sky camera. Click a catalogue
+source or press **Enter** with the sky canvas focused to identify a source near
+the reticle. Channel animation buffers upcoming frames and reuses recent GPU
+textures when they fit in the cache. The coordinate
+and pixel-value panes use the reticle at the view center. The pixel-value pane
+shows **No image coverage** when the reticle falls in a detector gap.
 
 The sky view supports equatorial TAN and TPV images and detector mosaics with a
-common ICRS or FK5 J2000 frame. It draws the existing JPEG tile pyramid using a
-gnomonic sky camera and each detector's FITS WCS. TPV meshes refine up to 16
-subdivisions per tile edge, so geometric error can grow for strong distortions
-or extreme zoom. **Planar view** returns to the full viewer and its analysis tools.
-If the sky view is centered within the image footprint, the planar viewer opens
-at that position and approximate field of view.
+common ICRS or FK5 J2000 frame. It draws the existing SDR JPEG tiles from each
+detector's FITS WCS. TPV meshes refine up to 16 subdivisions per tile edge, so
+geometric error can grow for strong distortions or extreme zoom.
+
+Use **Planar view** for bookmarks, profiles, regions, snapshots, and the
+navigation mini-map. If the sky view is centered within the image footprint,
+switching back transfers the current position and approximate field of view.
 
 
 The Coordinates Pane 

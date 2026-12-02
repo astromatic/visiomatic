@@ -709,9 +709,7 @@ test('sky view draws native TAN tiles and rotates around a celestial marker', as
 	assert.ok(Math.abs(rotatedY - y) > 10);
 	assert.ok(rotatedX < 500);
 	assert.ok(await brightnessAt(page, rotatedX + 24, rotatedY) > 125);
-	const planarURL = new URL(await page.getByRole('link', {name: 'Planar view'}).getAttribute('href'));
-	assert.equal(planarURL.searchParams.get('image'), 'tan.fits');
-	assert.equal(planarURL.searchParams.has('view'), false);
+	assert.ok(await page.getByRole('button', {name: 'Planar view'}).isVisible());
 });
 
 test('sky view renders a flipped TPV detector and leaves the inter-chip gap dark', async t => {
@@ -721,54 +719,217 @@ test('sky view renders a flipped TPV detector and leaves the inter-chip gap dark
 	await openSky(page, {image: 'tpv.fits', marker});
 	const [x, y] = await markerCenter(page);
 	assert.ok(await brightnessAt(page, x + 4, y) > 125);
-	assert.ok(await brightnessAt(page, 550, 400) < 5);
+	assert.ok(await brightnessAt(page, 564, 414) < 5);
+	await page.waitForFunction(() => document.querySelector('.leaflet-control-values-input').placeholder === 'No image coverage');
 	await page.mouse.move(x, y);
 	await page.waitForFunction(() => document.querySelector('#sky output').textContent.includes('FITS x'));
 	const readout = await page.locator('#sky output').textContent();
 	const match = /FITS x ([\d.]+), y ([\d.]+)/.exec(readout);
 	assert.ok(match && Math.abs(Number(match[1]) - 265) < 0.6 &&
 		Math.abs(Number(match[2]) - 56) < 0.6, readout);
+	const values = page.waitForRequest(request => new URL(request.url()).searchParams.get('VAL') === '265,56');
+	const coords = page.locator('.leaflet-control-coords-input');
+	await coords.fill(marker);
+	await coords.press('Tab');
+	await values;
+	await page.waitForFunction(() => parseFloat(document.querySelector('.leaflet-control-values-input').value) === 100);
+	assert.equal(await page.locator('#leaflet-ext-select').inputValue(), '1');
 });
 
-test('the main viewer switches to Sky view and back on the same field', async t => {
+test('the main viewer keeps the sidebar and active image while switching rendering modes', async t => {
 	const page = await newPage(t);
 	await page.goto(viewerUrl + '/?image=tan.fits');
-	const skyLink = page.getByRole('link', {name: 'Sky view', exact: true});
-	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link').hasAttribute('href'));
-	await page.evaluate(() => map.setView([60.1, 358.7], 2, {animate: false}));
-	assert.equal(new URL(await skyLink.getAttribute('href')).searchParams.get('center'),
-		'358.7000000000,60.1000000000');
-	await skyLink.focus();
-	await skyLink.press('Enter');
-	await page.getByRole('button', {name: 'Rotate 15°'}).waitFor();
+	const skyButton = page.getByRole('button', {name: 'Sky view', exact: true});
+	await page.waitForFunction(() => !document.querySelector('.visiomatic-sky-view-link').disabled);
+	await page.evaluate(() => {
+		map.setView([60, 359], 2, {animate: false});
+		window.originalLayer = vlayer;
+	});
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-preferences-toggle').click();
+	const select = page.getByRole('combobox', {name: 'Grayscale curve'});
+	await skyButton.press('Enter');
+	await page.getByRole('button', {name: 'Planar view'}).waitFor();
 	await page.waitForFunction(() => document.querySelector('#sky [role=status]').textContent === '');
+	await page.waitForFunction(() => parseFloat(document.querySelector('.leaflet-control-values-input').value) === 100);
+	assert.ok(await select.isVisible());
+	assert.ok(await page.evaluate(() => window.originalLayer === vlayer && map.skyViewport.layer === vlayer));
+	assert.equal(await page.locator('#visiomatic-profile-toggle').isVisible(), false);
+	assert.match(await page.locator('#sky output').textContent(), /RA 359\.000000° · Dec 60\.000000°/);
+
+	const stretch = page.waitForResponse(response => {
+		const url = new URL(response.url());
+		return url.searchParams.get('FIF') === 'tan.fits' && url.searchParams.has('JTL') &&
+			url.searchParams.get('TRANSFER') === 'bt709' && response.request().resourceType() === 'fetch';
+	});
+	await select.selectOption('bt709');
+	assert.ok((await stretch).ok());
+	await page.locator('#visiomatic-image-toggle').click();
+	const contrastRequest = page.waitForResponse(response => {
+		const url = new URL(response.url());
+		return url.searchParams.get('FIF') === 'tan.fits' && url.searchParams.has('JTL') &&
+			url.searchParams.get('CNT') === '1.5' && response.request().resourceType() === 'fetch';
+	});
+	const contrast = page.getByTitle('Adjust Contrast. 1.0: normal', {exact: true});
+	await contrast.fill('1.5');
+	await contrast.press('Tab');
+	assert.ok((await contrastRequest).ok());
+	await page.locator('#visiomatic-preferences-toggle').click();
 	await page.locator('#sky canvas').focus();
-	assert.match(await page.locator('#sky output').textContent(), /RA 358\.700000° · Dec 60\.100000°/);
-	const planarLink = page.getByRole('link', {name: 'Planar view'});
-	const before = await planarLink.getAttribute('href');
 	await page.keyboard.press('ArrowRight');
-	await page.waitForFunction(href => document.querySelector('[data-action=planar]').href !== href, before);
-	const target = new URL(await planarLink.getAttribute('href'));
-	assert.equal(target.searchParams.get('image'), 'tan.fits');
-	assert.equal(target.searchParams.has('view'), false);
-	const [lng, lat] = target.searchParams.get('center').split(',').map(Number);
-	await planarLink.click();
-	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link')?.hasAttribute('href'));
+	await page.waitForFunction(() => Math.abs(map.skyViewport.getCenter().lng - 359) > 0.01);
+	const center = await page.evaluate(() => {
+		const {lat, lng} = map.skyViewport.getCenter();
+		return [lat, lng];
+	});
+	await page.getByRole('button', {name: 'Planar view'}).click();
 	const [currentLat, currentLng] = (await getView(page)).slice(0, 2);
-	assert.ok(Math.abs(currentLat - lat) < 1e-6);
-	assert.ok(Math.abs(currentLng - lng) < 1e-6);
+	assert.ok(Math.abs(currentLat - center[0]) < 1e-6);
+	assert.ok(Math.abs(currentLng - center[1]) < 1e-6);
+	assert.ok(await select.isVisible());
+	assert.equal(await select.inputValue(), 'bt709');
+	assert.ok(await page.locator('#visiomatic-profile-toggle').isVisible());
+	assert.ok(await page.evaluate(() => window.originalLayer === vlayer));
 });
 
-test('sky view offers the planar viewer when the image has no celestial WCS', async t => {
+test('catalogue queries and overlays use the active sky camera', async t => {
+	const page = await newPage(t);
+	await page.addInitScript(() => {
+		const gl = WebGL2RenderingContext.prototype;
+		const draw = gl.drawArrays;
+		const drawInstanced = gl.drawArraysInstanced;
+		window.catalogueDraws = 0;
+		window.catalogueTracks = 0;
+		gl.drawArraysInstanced = function (mode, first, count, instances) {
+			window.catalogueTracks += instances;
+			return drawInstanced.call(this, mode, first, count, instances);
+		};
+		gl.drawArrays = function (mode, first, count) {
+			if (mode === this.POINTS) {
+				window.catalogueDraws += count;
+			}
+			return draw.call(this, mode, first, count);
+		};
+	});
+	await page.route(url => url.pathname.endsWith('/tiles') && url.searchParams.has('INFO'), async route => {
+		const response = await route.fetch();
+		const meta = await response.json();
+		Object.assign(meta.header, {'MJD-OBS': 60407.5, EXPTIME: 120});
+		await route.fulfill({response, json: meta});
+	});
+	const skybotQuery = /^https:\/\/ssp\.imcce\.fr\/webservices\/skybot\/api\/conesearch\.php\?/;
+	await page.route(skybotQuery, route => route.fulfill({
+		headers: {'access-control-allow-origin': '*'},
+		json: [{
+			Name: 'Test source', 'RA (hms)': '05 35 17.2992', 'DEC (dms)': '-05 23 27.996',
+			'VMag (mag)': 16, 'dRA (arcsec/h)': 0, 'dDEC (arcsec/h)': 0
+		}, {
+			Name: 'Test track', 'RA (hms)': '05 35 18.4', 'DEC (dms)': '-05 23 25.0',
+			'VMag (mag)': 16, 'dRA (arcsec/h)': 200, 'dDEC (arcsec/h)': 150
+		}]
+	}));
+	await openSky(page, {image: 'm42.fits', center: '83.82208,-5.39111', fov: '0.05'});
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	const catalog = page.locator('#visiomatic-catalog');
+	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	const request = page.waitForRequest(skybotQuery);
+	await catalog.locator('[title="Query catalog"]').click();
+	const params = new URL((await request).url()).searchParams;
+	assert.ok(Math.abs(Number(params.get('-ra')) - 83.82208) < 1e-6);
+
+	const canvas = page.locator('#sky canvas');
+	await page.waitForFunction(() => window.catalogueDraws > 0 && window.catalogueTracks > 0);
+	assert.equal(await canvas.evaluate(element => element.getContext('webgl2').getError()), 0);
+	const countNativePaths = () => page.evaluate(() => {
+		let count = 0;
+		map.eachLayer(group => {
+			if (group.skyCatalog) {
+				group.eachLayer(path => { count += Number(map.hasLayer(path)); });
+			}
+		});
+		return count;
+	});
+	assert.equal(await countNativePaths(), 0);
+	await canvas.press('Enter');
+	const popup = page.getByLabel('Catalogue source details');
+	await popup.getByText('ID:').waitFor();
+	const start = await popup.boundingBox();
+	assert.ok(Math.abs(start.x - 562) < 1);
+	await canvas.press('ArrowRight');
+	await page.waitForFunction(() => parseFloat(document.querySelector('.sky-catalog-popup').style.left) < 510);
+	await page.getByRole('button', {name: 'Close source details'}).click();
+	const moved = await page.evaluate(() => map.skyViewport.skyToScreen({lat: -5.39111, lng: 83.82208}));
+	await page.mouse.click(moved.x, moved.y);
+	await popup.getByText('ID:').waitFor();
+	await page.getByRole('button', {name: 'Planar view'}).click();
+	await catalog.getByText('SkyBot (2 entries)').waitFor();
+	assert.equal(await countNativePaths(), 2);
+	await popup.waitFor({state: 'hidden'});
+});
+
+
+test('sky channel playback buffers cold frames and reuses GPU textures on repeat', async t => {
+	const page = await newPage(t);
+	await page.addInitScript(() => {
+		const gl = WebGL2RenderingContext.prototype;
+		const upload = gl.texImage2D;
+		window.tileUploads = 0;
+		gl.texImage2D = function (...args) {
+			window.tileUploads++;
+			return upload.apply(this, args);
+		};
+	});
+	let release;
+	const delayFrame = new Promise(resolve => { release = resolve; });
+	let secondRequested;
+	const prefetch = new Promise(resolve => { secondRequested = resolve; });
+	t.after(release);
+	const requests = [];
+	await page.route(url => url.searchParams.get('FIF') === 'channels.fits' &&
+		url.searchParams.has('JTL'), async route => {
+		if (route.request().resourceType() === 'fetch') {
+			const channel = new URL(route.request().url()).searchParams.get('CHAN');
+			requests.push(channel);
+			if (channel === '2') {
+				secondRequested();
+				await delayFrame;
+			}
+		}
+		await route.continue();
+	});
+	await openSky(page, {image: 'channels.fits', center: '359,60', fov: '3'});
+	const bright = await brightnessAt(page, 570, 405);
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-channel-toggle').click();
+	const play = page.getByTitle('Animate channels/frames', {exact: true});
+	await page.evaluate(() => {
+		vlayer.visio.framerate = 12;
+		window.shown = [];
+		vlayer.on('channelupdate', () => window.shown.push(vlayer.visio.channel));
+	});
+	await play.click();
+	await prefetch;
+	await page.waitForTimeout(200);
+	assert.equal(await page.evaluate(() => vlayer.visio.channel), 0);
+	assert.equal(await brightnessAt(page, 570, 405), bright);
+	release();
+	await page.waitForFunction(() => window.shown.length >= 4);
+	assert.deepEqual(await page.evaluate(() => window.shown.slice(0, 4)), [1, 2, 3, 0]);
+	const coldRequests = requests.length;
+	const coldUploads = await page.evaluate(() => window.tileUploads);
+	await page.waitForFunction(() => window.shown.length >= 8);
+	await play.click();
+	assert.equal(requests.length, coldRequests);
+	assert.equal(await page.evaluate(() => window.tileUploads), coldUploads);
+});
+
+test('the sky permalink falls back to the main viewer for an image with no celestial WCS', async t => {
 	const page = await newPage(t);
 	await page.goto(viewerUrl + '/?view=sky&image=field-a/sky.fits');
-	await page.waitForFunction(() => document.querySelector('#sky [role=status]')
+	await page.waitForFunction(() => document.querySelector('.visiomatic-view-mode-message')
 		.textContent.includes('requires TAN or TPV WCS'));
-	await page.getByRole('link', {name: 'Planar view'}).click();
-	const skyLink = page.getByRole('link', {name: 'Sky view', exact: true});
-	await skyLink.waitFor();
-	await page.waitForFunction(() => document.querySelector('.visiomatic-sky-view-link').title
-		.includes('requires TAN or TPV WCS'));
-	assert.equal(await skyLink.getAttribute('aria-disabled'), 'true');
-	assert.equal(await skyLink.getAttribute('href'), null);
+	assert.equal(await page.locator('#sky').isVisible(), false);
+	assert.equal(await page.getByRole('button', {name: 'Sky view', exact: true}).isDisabled(), true);
+	assert.equal(new URL(page.url()).searchParams.has('view'), false);
 });

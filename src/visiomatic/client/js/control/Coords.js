@@ -174,8 +174,14 @@ export const Coords = Control.extend( /** @lends Coords */ {
 				const	map = _this._map,
 					wcs = map.options.crs;
 
-				map.panTo(wcs.unproject(
-					wcs.projections[extSelect.value].centerPnt));
+				if (map.skyViewport) {
+					const center = map.skyViewport.detectorToSky(Number(extSelect.value));
+					if (center) {
+						map.skyViewport.panTo(center);
+					}
+				} else {
+					map.panTo(wcs.unproject(wcs.projections[extSelect.value].centerPnt));
+				}
 			});
 		}
 
@@ -231,7 +237,7 @@ export const Coords = Control.extend( /** @lends Coords */ {
 			input.setAttribute('x-webkit-speech', 'x-webkit-speech');
 		}
 
-		map.on('move zoomend', this._onDrag, this);
+		map.on('move zoomend viewportmove', this._onDrag, this);
 		DomEvent.on(input, 'focus', function () {
 			this.setSelectionRange(0, this.value.length);
 		}, input);
@@ -252,14 +258,14 @@ export const Coords = Control.extend( /** @lends Coords */ {
 		clipboardbutton.title = 'Copy to clipboard';
 		DomEvent.on(clipboardbutton, 'click', function () {
 			const	stateObj = {},
-				latlng = map.getCenter();
+				latlng = map.skyViewport?.getCenter() || map.getCenter();
 			let	url = location.href;
 
 			VUtil.flashElement(this._wcsinput);
 			url = VUtil.updateURL(url, this.options.centerQueryKey,
 			  wcs.latLngToHMSDMS(latlng));
 			url = VUtil.updateURL(url, this.options.fovQueryKey,
-			  wcs.zoomToFov(map, map.getZoom(), latlng).toPrecision(4));
+			  (map.skyViewport?.getFov() ?? wcs.zoomToFov(map, map.getZoom(), latlng)).toPrecision(4));
 			history.pushState(stateObj, '', url);
 			VUtil.copyToClipboard(url);
 		}, this);
@@ -272,7 +278,8 @@ export const Coords = Control.extend( /** @lends Coords */ {
 	 * @param {leaflet.map} [map] - The parent map.
 	 */
 	onRemove: function (map) {
-		map.off('drag', this._onDrag);
+		map.off('move zoomend viewportmove', this._onDrag, this);
+		map.off('layeradd', this._checkVisiomatic, this);
 	},
 
 	/**
@@ -281,29 +288,31 @@ export const Coords = Control.extend( /** @lends Coords */ {
 	 * @param {leaflet.LayerEvent} e - Leaflet layer event object.
 	 */
 	_onDrag: function (e) {
-		const	wcs = this._map.options.crs,
-			coordinate = this.options.coordinates[this._currentCoord];
-		let	extindex = -1;
-		let	pnt = wcs.untransform(
-			this._map._getCenterLayerPoint().add(
-				this._map.getPixelOrigin()
-			),
-			this._map._zoom
-		);
-		if (wcs.projections) {
-			extindex = wcs.multiPntToIndex(pnt);
-			this._wcsext.options[extindex].selected = true; 
-			pnt = wcs.projections[extindex]._multiToPix(pnt);
+		const map = this._map, wcs = map.options.crs;
+		const coordinate = this.options.coordinates[this._currentCoord];
+		const viewport = map.skyViewport;
+		let extindex = -1, pnt;
+		let latlng = viewport?.getCenter() || map.getCenter();
+		if (viewport) {
+			const hit = viewport.getPixel();
+			extindex = hit?.index ?? -1;
+			pnt = hit?.pixel;
+		} else {
+			pnt = wcs.untransform(map._getCenterLayerPoint().add(map.getPixelOrigin()), map.getZoom());
+			if (wcs.projections) {
+				extindex = wcs.multiPntToIndex(pnt);
+				pnt = wcs.projections[extindex]._multiToPix(pnt);
+				latlng = wcs.projections[extindex].unproject(pnt);
+			}
+		}
+		if (wcs.projections && this._wcsext) {
+			this._wcsext.selectedIndex = extindex;
 		}
 
-		if (coordinate.type == 'pixel') {
-			const	prec = (wcs.nzoom - this._map._zoom) > 0 ? 0 : 2;
-			this._wcsinput.value = pnt.x.toFixed(prec) + ' , ' +
-				pnt.y.toFixed(prec);
+		if (coordinate.type === 'pixel') {
+			const prec = viewport || wcs.nzoom - map.getZoom() <= 0 ? 2 : 0;
+			this._wcsinput.value = pnt ? pnt.x.toFixed(prec) + ' , ' + pnt.y.toFixed(prec) : '';
 		} else {
-			let	latlng = extindex >= 0 ?
-				wcs.projections[extindex].unproject(pnt) :
-				this._map.getCenter();
 			if (wcs.pixelFlag) {
 				const	prec = (wcs.nzoom - this._map._zoom) > 0 ? 0 : 2;
 				this._wcsinput.value = latlng.lng.toFixed(prec) + ' , ' +
@@ -346,7 +355,18 @@ export const Coords = Control.extend( /** @lends Coords */ {
 				const detector = wcs.projections[this._wcsext.value];
 				latlng = wcs.unproject(detector._pixToMulti(point(latlng.lng, latlng.lat)));
 			}
-			this._map.panTo(latlng);
+			const viewport = this._map.skyViewport;
+			if (viewport) {
+				if (coordinate.type === 'pixel') {
+					const index = Number(this._wcsext?.value ?? 0);
+					latlng = viewport.detectorToSky(index, point(latlng.lng, latlng.lat));
+				}
+				if (latlng) {
+					viewport.panTo(latlng);
+				}
+			} else {
+				this._map.panTo(latlng);
+			}
 		} else {
 			VUtil.requestURL(sesameRequestURL(this.options.sesameURL, str),
 			 'getting coordinates for ' + str, this._getCoordinates, this, 10);
@@ -368,7 +388,11 @@ export const Coords = Control.extend( /** @lends Coords */ {
 					latlng = self._map.options.crs.parseCoords(str);
 
 				if (latlng) {
-					self._map.panTo(latlng);
+					if (self._map.skyViewport) {
+						self._map.skyViewport.panTo(latlng);
+					} else {
+						self._map.panTo(latlng);
+					}
 					self._onDrag();
 				} else {
 					alert(str + ': Unknown location');

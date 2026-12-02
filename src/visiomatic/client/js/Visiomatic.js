@@ -11,5 +11,3 @@ export * as crs from './crs';
 export * as layer from './layer';
 export * as util from './util';
 export * as vector from './vector';
-
-export {skyView} from './sky/SkyView';

@@ -2079,6 +2079,8 @@ a#visiomatic-bookmarks-toggle {
 
 .visiomatic-sky-view-link {
 	padding: 4px 8px;
+	border: 0;
+	cursor: pointer;
 	border-radius: 4px;
 	background-color: var(--button-background-color);
 	color: var(--button-color) !important;
@@ -2086,14 +2088,14 @@ a#visiomatic-bookmarks-toggle {
 	text-decoration: none;
 }
 
-.visiomatic-sky-view-link[href]:hover,
-.visiomatic-sky-view-link[href]:focus-visible {
+.visiomatic-sky-view-link:enabled:hover,
+.visiomatic-sky-view-link:enabled:focus-visible {
 	background-color: var(--button-background-color-hover);
 	color: var(--button-color-hover) !important;
 	text-decoration: underline;
 }
 
-.visiomatic-sky-view-link[aria-disabled=true] {
+.visiomatic-sky-view-link:disabled {
 	cursor: default;
 	opacity: 0.65;
 }

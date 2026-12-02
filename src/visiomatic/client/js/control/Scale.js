@@ -129,6 +129,12 @@ export const Scale = Control.Scale.extend( /** @lends Scale */ {
 		}
 
 		this.angular = options.metric || options.imperial || options.degrees;
+		this._map.on('viewportmove', this._update, this);
+	},
+
+	onRemove: function (map) {
+		map.off('viewportmove', this._update, this);
+		Control.Scale.prototype.onRemove.call(this, map);
 	},
 
 	/**
@@ -163,10 +169,11 @@ export const Scale = Control.Scale.extend( /** @lends Scale */ {
 		}
 
 		if (this.angular) {
-			const	center = map.getCenter(),
-				cosLat = Math.cos(center.lat * Math.PI / 180),
-				dist = Math.sqrt(this._jacobian(center)) * cosLat,
-				maxDegrees = dist * options.maxWidth;
+			const viewport = map.skyViewport, size = map.getSize();
+			const center = viewport?.getCenter() || map.getCenter();
+			const maxDegrees = viewport ?
+				crs.distance(center, viewport.screenToSky({x: size.x / 2 + options.maxWidth, y: size.y / 2}) || center) :
+				Math.sqrt(this._jacobian(center)) * Math.cos(center.lat * Math.PI / 180) * options.maxWidth;
 
 			if (options.metric) {
 				this._updateMetric(

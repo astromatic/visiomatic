@@ -35,6 +35,12 @@ def write_celestial_fixtures(root):
     tan = celestial_hdu(rng, (385, 513), (359.0, 60.0), (257, 193))
     tan.data[180:205, 244:269] = 100
     fits.PrimaryHDU(data=tan.data, header=tan.header).writeto(root / "tan.fits")
+    frames = [tan.data]
+    for i in range(1, 4):
+        frame = rng.normal(size=tan.data.shape).astype(np.float32)
+        frame[180:205, 244 + 30 * i:269 + 30 * i] = 100
+        frames.append(frame)
+    fits.PrimaryHDU(data=np.stack(frames), header=tan.header).writeto(root / "channels.fits")
     left = celestial_hdu(rng, (192, 192), (10.0, 25.0), (97, 97), "[1:192,1:192]")
     right = celestial_hdu(rng, (192, 192), (4.0, 25.0), (97, 97), "[416:225,192:1]")
     right.header.update({"CDELT1": -0.024, "CDELT2": 0.024,

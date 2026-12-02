@@ -6,23 +6,19 @@
     <meta id="root_path" content="{{ root_path }}">
     <link rel="icon" type="image/svg+xml" href="{{ root_path }}/client/images/visiomatic.png">
     <title>VisiOmatic III</title>
-    {% if request.query_params.get("view") == "sky" %}
-    <link rel="stylesheet" href="{{ root_path }}/client/css/sky.css" />
-    {% else %}
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" integrity="sha256-kLaT2GOSpHechhsozzB+flnD+zUyjE2LlfWPgU04xyI=" crossorigin=""/>
     <link rel="stylesheet" href="{{ root_path }}/client/css/visiomatic.css" />
     <style type='text/css'>
 		body {padding: 0; margin: 0; }
 		html,body,#map { width: 100%; height: 100%; }
     </style>
-    {% endif %}
+    <link rel="stylesheet" href="{{ root_path }}/client/css/sky.css" />
     <script src="{{ root_path }}/client/dist/visiomatic.js"></script>
   </head>
   <body>
-    {% if request.query_params.get("view") == "sky" %}
-    {% include "sky.html" %}
-    {% else %}
-    <div id='map' style='background:black'></div>
+    <div id="map" style="background:black">
+      {% include "sky.html" %}
+    </div>
 	<script>
 		var args = V.util.VUtil.parseURL(window.location.search.substring(1)),
 				api = {{ (root_path + api_path)|tojson }},
@@ -30,7 +26,7 @@
 				map = L.map('map', {fullscreenControl: true, zoom: 1, preferCanvas: false}),
 				vlayer = V.layer.vTileLayer(url, {
 					setTitleBar: true,
-					center: args['center'] ? args['center'] : false,
+					center: args['view'] === 'sky' ? false : args['center'],
 					fov: args['fov'] ? parseFloat(args['fov']) : false,
 					mixingMode: args['mode'] ? args['mode'] : 'mono',
 					defaultChannel: args['channel'] ? parseInt(args['channel'], 10) : 0,
@@ -40,7 +36,6 @@
         // V.control.installExit('{{root_path}}');
 		V.control.fullScreen().addTo(map);
 		V.control.healthMonitor(api).addTo(map);
-		V.control.skyViewLink().addTo(map);
 		V.control.scale({pixels: false}).addTo(map);
 		V.control.reticle().addTo(map);
 		V.control.coords({position: 'topright'}).addTo(map);
@@ -67,12 +62,19 @@
 		V.control.profileUI().addTo(sidebar);
 		V.control.snapshotUI().addTo(sidebar);
 		V.control.preferencesUI().addTo(sidebar);
+		V.control.skyViewLink({
+			root: document.getElementById('sky'),
+			sidebar: sidebar,
+			initialSky: args['view'] === 'sky',
+			center: new URLSearchParams(location.search).get('center'),
+			fov: Number(args['fov']),
+			marker: new URLSearchParams(location.search).get('marker')
+		}).addTo(map);
 		{% if doc_url %}
 			sidebar.addTabList();
 			V.control.docUI('{{ root_path }}' + '{{ doc_url }}').addTo(sidebar);
 		{% endif %}
 	</script>
-    {% endif %}
   </body>
 </html>
 

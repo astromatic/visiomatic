@@ -14,7 +14,7 @@ import {
 	DomUtil,
 	LayerGroup,
 	Util,
-	geoJson,
+	GeoJSON,
 	point
 } from 'leaflet';
 
@@ -30,6 +30,32 @@ import {
 	twomass,
 	unWISE
 } from '../catalog/catalogs';
+
+// In Sky view the catalogue group supplies geometry to WebGL without mounting
+// a second set of Leaflet paths. Create them when the user returns to Planar view.
+const CatalogLayer = GeoJSON.extend({
+	skyCatalog: true,
+
+	onAdd(map) {
+		map.on('viewmodechange', this.showPlanar, this);
+		this.showPlanar();
+	},
+
+	onRemove(map) {
+		map.off('viewmodechange', this.showPlanar, this);
+		if (this.planarDrawn) {
+			GeoJSON.prototype.onRemove.call(this, map);
+			this.planarDrawn = false;
+		}
+	},
+
+	showPlanar() {
+		if (!this._map.skyViewport && !this.planarDrawn) {
+			this.planarDrawn = true;
+			GeoJSON.prototype.onAdd.call(this, this._map);
+		}
+	}
+});
 
 
 export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
@@ -315,7 +341,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			wcs = map.options.crs,
 		    jd = wcs.jd,
 		    jdmean = (jd[0] + jd[1]) / 2,
-		    center = map.getCenter(),
+		    center = map.skyViewport?.getCenter() || map.getCenter(),
 		    b = map.getPixelBounds(),
 		    z = map.getZoom(),
 		    mirror = getServiceMirror();
@@ -339,8 +365,11 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 		}
 
 		// Compute the search cone
+		const viewport = map.skyViewport, size = map.getSize();
 		const	lngfac = Math.abs(Math.cos(center.lat * Math.PI / 180.0)),
-			c = [
+			c = viewport ? [
+				{x: 0, y: 0}, {x: 0, y: size.y}, {x: size.x, y: size.y}, {x: size.x, y: 0}
+			].map(pixel => viewport.screenToSky(pixel)) : [
 				map.unproject(b.min, z),
 				map.unproject(point(b.min.x, b.max.y), z),
 				map.unproject(b.max, z),
@@ -374,10 +403,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			region = {dlng: dlng.toFixed(4), dlat: dlat.toFixed(4), maglim: catalog.maglim};
 		} else {
 			// Regular cone search
-			const	dr = Math.max(wcs.distance(c[0], center),
-				                wcs.distance(c[0], center),
-				                wcs.distance(c[0], center),
-				                wcs.distance(c[0], center));
+			const dr = Math.max(...c.map(corner => wcs.distance(corner, center)));
 			region = {dr: dr.toFixed(4), drm: (dr * 60.0).toFixed(4)};
 		}
 
@@ -431,7 +457,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 		catalog.jd = jd;
 
 		const	geo = catalog.toGeoJSON(data),
-			geocatalog = geoJson(geo, {
+			geocatalog = new CatalogLayer(geo, {
 				onEachFeature: function (feature, layer) {
 					if (feature.properties && feature.properties.items) {
 						layer.bindPopup(catalog.popup(feature, mirror));

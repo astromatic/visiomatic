@@ -532,21 +532,18 @@ export const ChannelUI = UI.extend( /** @lends ChannelUI */ {
 		this._pauseAnimation(layer);
 		visio.reverseAnimation = reverse;
 		visio.playAnimation = true;
-		visio.intervalID = setInterval(
-			reverse ?
-				() => {
-					const	chan = visio.channel - 1;
-					visio.channel = chan < 0 ? visio.nChannel - 1 : chan;
-					this._updateChannel(layer, visio.channel);
-					layer.redraw();
-				} : () => {
-					const	chan = visio.channel + 1;
-					visio.channel = chan < visio.nChannel ? chan : 0;
-					this._updateChannel(layer, visio.channel);
-					layer.redraw();
-				},
-			visio.framerate > 0.? 1000. / visio.framerate : 1000. 
-		)
+		layer.fire('animationchange');
+		const step = reverse ? -1 : 1;
+		visio.intervalID = setInterval(() => {
+			const channel = (visio.channel + step + visio.nChannel) % visio.nChannel;
+			const viewport = this._map.skyViewport;
+			if (viewport?.layer === layer && !viewport.channelReady(channel)) {
+				return;
+			}
+			visio.channel = channel;
+			this._updateChannel(layer, channel);
+			layer.redraw();
+		}, visio.framerate > 0 ? 1000 / visio.framerate : 1000);
 	},
 
 	/**
@@ -562,6 +559,7 @@ export const ChannelUI = UI.extend( /** @lends ChannelUI */ {
 			clearInterval(visio.intervalID);
 			visio.intervalID = 0;
 		}
+		layer.fire('animationchange');
 	},
 
 	/**

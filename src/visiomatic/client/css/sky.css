@@ -1,16 +1,27 @@
-html, body, #sky {
-	width: 100%;
-	height: 100%;
-	margin: 0;
-}
-
 #sky {
-	position: relative;
+	position: absolute;
+	inset: 0;
+	z-index: 500;
 	overflow: hidden;
 	background: #000;
 	color: #eee;
 	font: 14px system-ui, sans-serif;
 	color-scheme: dark;
+}
+
+.visiomatic-sky-active > .leaflet-map-pane {
+	visibility: hidden;
+}
+
+.visiomatic-sky-active .leaflet-control-zoom-in,
+.visiomatic-sky-active .leaflet-control-zoom-out,
+.visiomatic-sky-active .leaflet-control-extramap {
+	display: none;
+}
+
+.visiomatic-sky-active .leaflet-reticle {
+	z-index: 750;
+	opacity: 1;
 }
 
 #sky canvas {
@@ -39,9 +50,8 @@ html, body, #sky {
 }
 
 .sky-toolbar {
-	top: 12px;
+	bottom: 54px;
 	left: 12px;
-	right: 12px;
 	display: flex;
 	align-items: center;
 	gap: 8px 16px;
@@ -79,7 +89,9 @@ html, body, #sky {
 
 #sky output {
 	bottom: 12px;
-	left: 12px;
+	left: 50%;
+	max-width: calc(100% - 24px);
+	transform: translateX(-50%);
 	font-variant-numeric: tabular-nums;
 	pointer-events: none;
 }
@@ -97,4 +109,41 @@ html, body, #sky {
 	box-shadow: 0 0 0 1px #000;
 	transform: translate(-50%, -50%);
 	pointer-events: none;
+}
+
+.visiomatic-view-mode-message {
+	position: absolute;
+	left: 50%;
+	bottom: 54px;
+	z-index: 1000;
+	transform: translateX(-50%);
+	padding: 8px 12px;
+	border-radius: 6px;
+	background: #192129ed;
+	color: #eee;
+}
+
+.visiomatic-view-mode-message:empty {
+	display: none;
+}
+
+.sky-catalog-popup {
+	position: absolute;
+	max-width: min(320px, 100%);
+	max-height: 50%;
+	overflow: auto;
+	box-sizing: border-box;
+	padding: 8px 12px;
+	border-radius: 6px;
+	background: #192129;
+	color: #eee;
+}
+
+.sky-catalog-popup button {
+	float: right;
+	margin-left: 8px;
+}
+
+.sky-catalog-popup a {
+	color: #9cdef2;
 }

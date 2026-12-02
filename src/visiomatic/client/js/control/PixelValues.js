@@ -185,7 +185,7 @@ export const PixelValues = Control.extend( /** @lends PixelValues */ {
 			input.setAttribute('x-webkit-speech', 'x-webkit-speech');
 		}
 
-		map.on('moveend zoomend', this._onUpdate, this);
+		map.on('moveend zoomend viewportmoveend', this._onUpdate, this);
 		this._layer.on('channelupdate', this._onUpdate, this);
 
 		// Pretend there was a map update event to update coordinate display
@@ -197,8 +197,10 @@ export const PixelValues = Control.extend( /** @lends PixelValues */ {
 	 * @param {leaflet.map} [map] - The parent map.
 	 */
 	onRemove: function (map) {
-		map.off('moveend zoomend', this._onUpdate);
-		this._layer.off('channelupdate', this._onUpdate);
+		map.off('moveend zoomend viewportmoveend', this._onUpdate, this);
+		map.off('layeradd', this._checkVisiomatic, this);
+		this._layer?.off('channelupdate', this._onUpdate, this);
+		this._valueRequest?.abort();
 	},
 
 	/**
@@ -206,42 +208,50 @@ export const PixelValues = Control.extend( /** @lends PixelValues */ {
 	 * @private
 	 * @param {leaflet.LayerEvent} e - Leaflet layer event object.
 	 */
-	_onUpdate: async function (e) {
-		const	wcs = this._map.options.crs;
-		let	extindex = -1,
-			pnt = wcs.untransform(
-				this._map._getCenterLayerPoint().add(
-					this._map.getPixelOrigin()
-				),
-				this._map._zoom
-			);
-		const	layer = this._layer,
-			visio = layer.visio,
-			channelUnit = visio.channelUnits[visio.channel],
-			response = await fetch(
-				layer._url + `&CHAN=${visio.channel + 1}` +
-					`&VAL=${pnt.x.toFixed(0)},${pnt.y.toFixed(0)}`,
-				{method: 'GET'}
-			)
-		if (response.status == 200) {
-			const	json = await response.json();
-			let	value = json.values[0];
-			if (value) {
-				if (this._currentSettings.subtract) {
-					value -= visio.backgroundLevel[visio.channel];
-				}
-				if (this._currentSettings.mag) {
-					value = value > 0.? -2.5 * Math.log10(value): 999.;
-				}
-				this._valueinput.value = value.toPrecision(6) + ' ' + (
-					this._currentSettings.units ?
-						this._currentSettings.units : channelUnit
-				);
-			} else {
-				this._valueinput.value = null;
+	_onUpdate: async function () {
+		const map = this._map, wcs = map.options.crs;
+		const viewport = map.skyViewport;
+		const pnt = viewport ? viewport.getPixel()?.mosaic :
+			wcs.untransform(map._getCenterLayerPoint().add(map.getPixelOrigin()), map.getZoom());
+		this._valueRequest?.abort();
+		if (!pnt) {
+			this._valueinput.value = '';
+			this._valueinput.placeholder = 'No image coverage';
+			return;
+		}
+		this._valueinput.placeholder = '';
+		const request = this._valueRequest = new AbortController();
+		const {signal} = request;
+		const layer = this._layer, visio = layer.visio;
+		const channel = visio.channel;
+		try {
+			const response = await fetch(layer._url + `&CHAN=${channel + 1}` +
+				`&VAL=${pnt.x.toFixed(0)},${pnt.y.toFixed(0)}`, {signal});
+			if (!response.ok) {
+				throw new Error('Error ' + response.status + ' while getting pixel values');
 			}
-		} else {
-			alert('Error ' + response.status + ' while getting pixel values');
+			const json = await response.json();
+			if (signal.aborted) {
+				return;
+			}
+			let value = json.values[0];
+			if (!Number.isFinite(value)) {
+				this._valueinput.value = '';
+				return;
+			}
+			if (this._currentSettings.subtract) {
+				value -= visio.backgroundLevel[channel];
+			}
+			if (this._currentSettings.mag) {
+				value = value > 0 ? -2.5 * Math.log10(value) : 999;
+			}
+			const unit = this._currentSettings.units || visio.channelUnits[channel];
+			this._valueinput.value = value.toPrecision(6) + ' ' + unit;
+		} catch (error) {
+			if (!signal.aborted) {
+				this._valueinput.value = '';
+				this._valueinput.placeholder = error.message;
+			}
 		}
 	}
 

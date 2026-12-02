@@ -947,9 +947,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 
 	/**
 	 * Generate the settings part of a tile query URL based on current settings.
+	 * @param {number} [channel] - Zero-based channel to render in monochrome mode.
 	 * @return {string} The tile settings URL.
 	 */
-	getTileSettingsURL: function() {
+	getTileSettingsURL: function(channel = this.visio.channel) {
 		const	visio = this.visio,
 			visioDefault = this.visioDefault;
 
@@ -996,7 +997,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 				}
 			}
 		} else {
-			const	chan = visio.channel;
+			const	chan = channel;
 			let	chanp1 = chan + 1;
 
 			if (chanp1 > nchannel) {
@@ -1087,6 +1088,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 * @override
 	 */
 	redraw: function() {
+		this.fire('displaychange');
+		if (!this._map || this._map.skyViewport?.layer === this) {
+			return this;
+		}
 		// Prevent _tileOnLoad/_tileReady re-triggering a opacity animation
 		const	wasAnimated = this._map._fadeAnimated;
 		this._map._fadeAnimated = false;

@@ -1,21 +1,13 @@
 import {dot, patchMesh} from './geometry';
+import {linkProgram} from './webgl';
 
 const maxMeshes = 1024;
 const maxTextures = 192;
+const maxTextureBytes = 64 * 1024 * 1024;
 const maxRequests = 8;
 
-function compile(gl, kind, source) {
-	const shader = gl.createShader(kind);
-	gl.shaderSource(shader, source);
-	gl.compileShader(shader);
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(gl.getShaderInfoLog(shader));
-	}
-	return shader;
-}
-
 export class SkyTiles {
-	constructor(gl, layer, metadata, detectors, redraw) {
+	constructor(gl, metadata, detectors, redraw) {
 		this.gl = gl;
 		this.detectors = detectors;
 		this.redraw = redraw;
@@ -30,18 +22,17 @@ export class SkyTiles {
 		this.meshes = new Map();
 		this.textures = new Map();
 		this.requests = 0;
-		this.settings = layer.getTileSettingsURL();
+		const tileBytes = 4 * this.tileSize[0] * this.tileSize[1];
+		this.textureLimit = Math.max(2, Math.min(maxTextures, Math.floor(maxTextureBytes / tileBytes)));
 
-		const program = gl.createProgram();
-		const vertex = compile(gl, gl.VERTEX_SHADER, `#version 300 es
+		const program = this.program = linkProgram(gl, `#version 300 es
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec2 uv;
 out vec2 texcoord;
 void main() {
 	gl_Position = vec4(position.xy, 0.0, position.z);
 	texcoord = uv;
-}`);
-		const fragment = compile(gl, gl.FRAGMENT_SHADER, `#version 300 es
+}`, `#version 300 es
 precision highp float;
 in vec2 texcoord;
 uniform sampler2D tile;
@@ -49,23 +40,105 @@ out vec4 color;
 void main() {
 	color = texture(tile, texcoord);
 }`);
-		gl.attachShader(program, vertex);
-		gl.attachShader(program, fragment);
-		gl.linkProgram(program);
-		gl.deleteShader(vertex);
-		gl.deleteShader(fragment);
-		if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-			throw new Error(gl.getProgramInfoLog(program));
-		}
-		gl.useProgram(program);
-		const array = gl.createVertexArray();
+		const array = this.array = gl.createVertexArray();
 		gl.bindVertexArray(array);
-		gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vertices = gl.createBuffer());
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indices = gl.createBuffer());
 		gl.enableVertexAttribArray(0);
 		gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
 		gl.enableVertexAttribArray(1);
 		gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+	}
+
+	clearTextures() {
+		for (const {texture, controller} of this.textures.values()) {
+			controller.abort();
+			if (texture) {
+				this.gl.deleteTexture(texture);
+			}
+		}
+		this.textures.clear();
+	}
+
+	setSettings(settings, upcoming = []) {
+		this.settings = settings;
+		this.upcoming = upcoming;
+		const wanted = new Set([settings, this.displayed, ...upcoming]);
+		for (const [key, entry] of this.textures) {
+			if (entry.loading && !wanted.has(entry.settings)) {
+				this.textures.delete(key);
+				entry.controller.abort();
+			}
+		}
+	}
+
+	textureKey(tile, settings) {
+		const [columns] = this.grids[tile.level];
+		return settings + '&JTL=' + `${tile.level},${tile.x + columns * tile.y}`;
+	}
+
+	frameState(settings) {
+		let loaded = 0, failed = 0;
+		const visible = this.view?.visible || [];
+		for (const tile of visible) {
+			const entry = this.textures.get(this.textureKey(tile, settings));
+			loaded += Number(Boolean(entry?.texture));
+			failed += Number(Boolean(entry?.error));
+		}
+		return {loaded, failed, visible: visible.length};
+	}
+
+	channelReady(settings) {
+		if (!this.view) {
+			return false;
+		}
+		const current = this.frameState(this.settings), next = this.frameState(settings);
+		return (this.displayed === this.settings || current.failed > 0) &&
+			current.loaded + current.failed === current.visible &&
+			next.loaded + next.failed === next.visible;
+	}
+
+	queue(tiles, settings, protectedKeys, limit) {
+		for (const tile of tiles) {
+			const key = this.textureKey(tile, settings);
+			const entry = this.textures.get(key);
+			if (entry) {
+				this.textures.delete(key);
+				this.textures.set(key, entry);
+			} else if (this.requests < limit && this.reserveTexture(protectedKeys)) {
+				const pending = {loading: true, settings, controller: new AbortController()};
+				this.textures.set(key, pending);
+				this.load(key, pending);
+			}
+		}
+	}
+
+	trimTextures(protectedKeys, limit) {
+		for (const [key, entry] of this.textures) {
+			if (this.textures.size <= limit) {
+				break;
+			}
+			if (!protectedKeys.has(key) && !entry.loading) {
+				if (entry.texture) {
+					this.gl.deleteTexture(entry.texture);
+				}
+				this.textures.delete(key);
+			}
+		}
+	}
+
+	reserveTexture(protectedKeys) {
+		const limit = this.view.cacheLimit;
+		this.trimTextures(protectedKeys, limit - 1);
+		return this.textures.size < limit;
+	}
+
+	dispose() {
+		this.clearTextures();
+		this.gl.deleteBuffer(this.vertices);
+		this.gl.deleteBuffer(this.indices);
+		this.gl.deleteVertexArray(this.array);
+		this.gl.deleteProgram(this.program);
 	}
 
 	factor(level) {
@@ -185,19 +258,17 @@ void main() {
 		return 16;
 	}
 
-	async load(tile, entry) {
-		const gl = this.gl;
+	async load(url, entry) {
+		const gl = this.gl, {signal} = entry.controller;
 		this.requests++;
 		try {
-			const [columns] = this.grids[tile.level];
-			const response = await fetch(this.settings + '&JTL=' +
-				`${tile.level},${tile.x + columns * tile.y}`);
+			const response = await fetch(url, {signal});
 			if (!response.ok) {
 				throw new Error(`Tile request failed (HTTP ${response.status})`);
 			}
 			const image = await createImageBitmap(await response.blob());
 			try {
-				if (gl.isContextLost()) {
+				if (signal.aborted || gl.isContextLost()) {
 					return;
 				}
 				const texture = gl.createTexture();
@@ -218,12 +289,15 @@ void main() {
 		}
 	}
 
-	cachedParent(tile) {
+	cachedParent(tile, settings, protectedKeys) {
 		let {x, y} = tile;
 		for (let level = tile.level - 1; level >= 0; level--) {
 			x = Math.floor(x / 2);
 			y = Math.floor(y / 2);
-			if (this.textures.get(`${level}/${x}/${y}`)?.texture) {
+			const parent = {level, x, y};
+			const key = this.textureKey(parent, settings);
+			if (this.textures.get(key)?.texture) {
+				protectedKeys.add(key);
 				return this.mesh(level, x, y);
 			}
 		}
@@ -253,79 +327,106 @@ void main() {
 		gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
 	}
 
-	draw(camera, focal, sourceScale) {
+	prepareView(camera, focal, sourceScale, key) {
+		if (this.view?.key === key) {
+			return this.view;
+		}
 		const gl = this.gl;
 		this.camera = camera;
 		this.scaleX = 2 * focal / gl.canvas.width;
 		this.scaleY = 2 * focal / gl.canvas.height;
-		gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-		gl.clear(gl.COLOR_BUFFER_BIT);
 		let level = Math.max(0, Math.min(this.maxLevel,
 			this.maxLevel + Math.round(Math.log2(focal * sourceScale))));
 		while (!this.usable(level)) {
 			level++;
 		}
 		const visible = [];
-		this.select(0, 0, 0, level, visible);
-		const divisions = new Map();
-		const draws = new Map(this.detectors.map(detector => [detector, []]));
-		const inView = new Set(visible.map(tile => tile.key));
-		let loaded = 0, failed = 0;
+		// Reserve room for the incoming channel while the previous frame is displayed.
+		const frameLimit = Math.floor(this.textureLimit / 2);
+		for (;;) {
+			visible.length = 0;
+			this.select(0, 0, 0, level, visible);
+			if (visible.length <= frameLimit) {
+				break;
+			}
+			do {
+				level--;
+			} while (level >= 0 && !this.usable(level));
+			if (level < 0) {
+				break;
+			}
+		}
+		const divisions = new Map(), patches = new Map();
 		for (const tile of visible) {
-			let entry = this.textures.get(tile.key);
-			if (entry) {
-				this.textures.delete(tile.key);
-				this.textures.set(tile.key, entry);
-			} else if (this.requests < maxRequests) {
-				entry = {loading: true};
-				this.textures.set(tile.key, entry);
-				this.load(tile, entry);
-			}
-			if (entry?.error) {
-				failed++;
-			}
-			if (entry?.texture) {
-				loaded++;
-			}
-			const source = entry?.texture ? tile : this.cachedParent(tile);
-			if (source) {
-				inView.add(source.key);
-			}
-			for (const patch of tile.patches) {
-				if (!this.visible(patch.grids.get(2))) {
-					continue;
-				}
-				// A common subdivision count keeps neighboring edges coincident.
+			const included = tile.patches.filter(patch => this.visible(patch.grids.get(2)));
+			patches.set(tile, included);
+			for (const patch of included) {
 				if (patch.detector.distorted) {
 					const count = this.subdivisions(patch);
 					divisions.set(patch.detector, Math.max(count, divisions.get(patch.detector) || 1));
 				}
-				if (source) {
+			}
+		}
+		// A very thin raster can lack usable overview levels. Make room for
+		// two visible frames in that case so playback can still complete.
+		const cacheLimit = Math.max(this.textureLimit, 2 * visible.length);
+		return this.view = {key, visible, divisions, patches, cacheLimit};
+	}
+
+	draw(camera, focal, sourceScale, key) {
+		const gl = this.gl;
+		const view = this.prepareView(camera, focal, sourceScale, key);
+		const protectedKeys = new Set();
+		const protect = settings => {
+			for (const tile of view.visible) {
+				protectedKeys.add(this.textureKey(tile, settings));
+			}
+		};
+		const state = this.frameState(this.settings);
+		if (!this.displayed || state.loaded === state.visible) {
+			this.displayed = this.settings;
+		}
+		protect(this.settings);
+		protect(this.displayed);
+		const draws = new Map(this.detectors.map(detector => [detector, []]));
+		for (const tile of view.visible) {
+			const entry = this.textures.get(this.textureKey(tile, this.displayed));
+			const source = entry?.texture ? tile : this.cachedParent(tile, this.displayed, protectedKeys);
+			if (source) {
+				for (const patch of view.patches.get(tile)) {
 					draws.get(patch.detector).push({source, patch});
 				}
 			}
 		}
+		this.queue(view.visible, this.settings, protectedKeys, maxRequests);
+		if (state.loaded + state.failed === state.visible) {
+			for (const settings of this.upcoming) {
+				if (protectedKeys.size + view.visible.length > view.cacheLimit) {
+					break;
+				}
+				protect(settings);
+				this.queue(view.visible, settings, protectedKeys, maxRequests / 2);
+			}
+		}
 
+		this.trimTextures(protectedKeys, view.cacheLimit);
+
+		gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+		gl.clear(gl.COLOR_BUFFER_BIT);
+		gl.useProgram(this.program);
+		gl.bindVertexArray(this.array);
+		gl.bindBuffer(gl.ARRAY_BUFFER, this.vertices);
 		// In sky overlaps, the last detector in FITS order is on top.
 		for (const [detector, patches] of draws) {
 			for (const {source, patch} of patches) {
-				gl.bindTexture(gl.TEXTURE_2D, this.textures.get(source.key).texture);
+				gl.bindTexture(gl.TEXTURE_2D, this.textures.get(this.textureKey(source, this.displayed)).texture);
 				const filter = source.level === this.maxLevel && focal * sourceScale >= 1 ?
 					gl.NEAREST : gl.LINEAR;
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-				this.drawPatch(source, patch, divisions.get(detector) || 1);
+				this.drawPatch(source, patch, view.divisions.get(detector) || 1);
 			}
 		}
-		for (const [key, entry] of this.textures) {
-			if (this.textures.size <= maxTextures) {
-				break;
-			}
-			if (!entry.loading && !inView.has(key)) {
-				gl.deleteTexture(entry.texture || null);
-				this.textures.delete(key);
-			}
-		}
-		return {visible: visible.length, loaded, failed};
+		return state;
 	}
 }
