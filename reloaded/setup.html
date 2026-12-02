@@ -271,7 +271,9 @@ The default is <cite>base.html</cite>.</p>
 <dt><span class="param">client_dir</span> <cite>directory</cite></dt><dd><p>Point to the directory containing the web client code, including styles and media files.
 By default, this is set to <span class="param">&lt;install_dir&gt;/client</span>.</p>
 </dd>
-<dt><span class="param">data_dir</span> <cite>directory</cite></dt><dd><p>Set the root directory for data storage.
+<dt><span class="param">data_dir</span> <cite>directory</cite></dt><dd><p>Set the root directory for images served by the API in multi-image mode.
+Image paths must be relative to this directory. Symbolic links are allowed when they resolve to a file inside it.
+Keep the served directory tree writable only by trusted users and services.
 The default is the current directory (<span class="param">.</span>).</p>
 </dd>
 <dt><span class="param">doc_dir</span> <cite>directory</cite></dt><dd><p>Specify the directory where HTML documentation is built and stored.
@@ -280,8 +282,8 @@ The default is <span class="param">&lt;install_dir&gt;/doc/build/html</span>.</p
 <dt><span class="param">doc_path</span> <cite>path</cite></dt><dd><p>Set the endpoint URL for accessing HTML documentation.
 The default path is <span class="param">/manual</span>.</p>
 </dd>
-<dt><span class="param">extra_dir</span> <cite>directory</cite></dt><dd><p>Provide an additional directory for storing extra data.
-The default is the current directory (<span class="param">.</span>).</p>
+<dt><span class="param">extra_dir</span> <cite>directory</cite></dt><dd><p>Serve public static assets from this directory under <span class="param">/extra</span>.
+The default is the bundled <span class="param">&lt;install_dir&gt;/extra</span> directory, which ships without assets.</p>
 </dd>
 <dt><span class="param">max_region_tile_count</span> <cite>integer</cite></dt><dd><p>Set the maximum number of image tiles per snapshot.
 The default is <span class="param">1024</span>.</p>
@@ -316,6 +318,11 @@ The default depends on the platform; on Linux, it is <span class="param">~/.cach
 </dd>
 <dt><span class="param">max_cache_image_count</span> <cite>integer</cite></dt><dd><p>Define the maximum number of images to store in the disk cache.
 The default is <span class="param">100</span>.</p>
+</dd>
+<dt><span class="param">max_image_cache_bytes</span> <cite>integer</cite></dt><dd><p>Limit the resources used by each new image cache build. The default is 8 GiB (8,589,934,592 bytes).
+The server compares the limit separately against the estimated decoded FITS data (eight bytes per pixel sample) and the combined size of the float32 mosaic and tile pyramid.
+The output must also fit in the currently available cache disk space.
+Set this budget for the host's available memory and disk space, allowing for concurrent workers and decoder overhead.</p>
 </dd>
 <dt><span class="param">max_cache_tile_count</span> <cite>integer</cite></dt><dd><p>Set the maximum number of image tiles to keep in the memory cache.
 The default is <span class="param">1000</span>.</p>
@@ -428,8 +435,19 @@ Workers keep recently accessed arrays mapped in memory. When a cache entry is ev
 Workers check for changes to a source FITS file and update the disk cache's last-access timestamp at most about once per second per image.
 By default, up to 100 image files can be cached on disk.
 This limit may be increased or decreased using the <span class="param">max_cache_image_count</span> option.</p>
-<p>The directory path where the cached data are written and read can be specified with the <span class="param">cache_dir</span> option. The default path depends on the platform; on Linux, it is <span class="param">~/.cache/visiomatic</span>.
-One should ensure that enough disk space is available for the cached data, knowing that an image with <span class="math notranslate nohighlight">\(n_{\rm pix}\)</span> pixels uses about <span class="math notranslate nohighlight">\(10\,n_{\rm pix}\)</span> bytes of cache disk space.
+<p>The directory path where the cached data are written and read can be specified with the <span class="param">cache_dir</span> option. The default path depends on the platform; on Linux, it is <span class="param">~/.cache/visiomatic</span>.</p>
+<p>Use the same <span class="param">cache_dir</span> on a persistent filesystem to reuse cached images across server restarts. Leave <span class="param">clear_cache</span> disabled.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Keep the disk cache in a private directory owned by the account that runs <strong class="program">VisiOmatic</strong>.
+On Unix, <strong class="program">VisiOmatic</strong> creates the directory with private permissions and sets trusted existing caches to mode <code class="docutils literal notranslate"><span class="pre">0700</span></code> at startup.
+It rejects directories or cache entries that fail its ownership and access checks. Keep the cache under parent directories controlled by the service account or root.
+On Windows, use an access control list that gives only the service account access to the cache.
+Workers running under the same account can share this directory.
+Each worker loads serialized Python metadata from the cache, so anyone who can modify those files can run code with the server account's privileges.
+If the current cache may have been writable by an untrusted user or process, configure a new private directory and let <strong class="program">VisiOmatic</strong> rebuild the cache from the source images.</p>
+</div>
+<p>One should ensure that enough disk space is available for the cached data, knowing that an image with <span class="math notranslate nohighlight">\(n_{\rm pix}\)</span> pixels uses about <span class="math notranslate nohighlight">\(10\,n_{\rm pix}\)</span> bytes of cache disk space.
 The read/write performance of the device that carries the cache directory largely defines the performance and responsiveness of the <strong class="program">VisiOmatic</strong> server component.
 Hence make sure that the cache directory is located on the fastest <a class="reference external" href="https://en.wikipedia.org/wiki/Device_file#Block_devices">block device</a> the server machine has access too, ideally a local, recent <a class="reference external" href="https://en.wikipedia.org/wiki/Solid-state_drive">solid state drive</a>.
 Another possibility, if the machine has enough memory, is to use a <a class="reference external" href="https://en.wikipedia.org/wiki/RAM_drive">RAM drive</a> (e.g., <code class="docutils literal notranslate"><span class="pre">/dev/shm</span></code> on Linux).

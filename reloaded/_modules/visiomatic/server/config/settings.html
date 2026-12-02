@@ -239,8 +239,8 @@
         <span class="n">description</span><span class="o">=</span><span class="s2">"Endpoint URL for the root of the HTML documentation"</span>
         <span class="p">)</span>
     <span class="n">extra_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SField</span><span class="p">(</span>
-        <span class="n">default</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span>
-        <span class="n">description</span><span class="o">=</span><span class="s2">"Extra data root directory"</span>
+        <span class="n">default</span><span class="o">=</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">src_dir</span><span class="p">,</span> <span class="s2">"extra"</span><span class="p">),</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"Public extra data root directory"</span>
         <span class="p">)</span>
     <span class="n">max_region_tile_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">SField</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span>
@@ -308,6 +308,11 @@
         <span class="n">default</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
         <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
         <span class="n">description</span><span class="o">=</span><span class="s2">"Maximum number of images in disk cache"</span>
+        <span class="p">)</span>
+    <span class="n">max_image_cache_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">SField</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"Maximum bytes per image cache build"</span>
         <span class="p">)</span>
     <span class="n">max_cache_tile_count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">SField</span><span class="p">(</span>
         <span class="n">default</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>

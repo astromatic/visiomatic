@@ -267,6 +267,8 @@ The Profile overlay dialog gives the user the possibility to extract pixel value
 
 The profile option extracts series of pixel values along lines of constant galactic longitude or latitude. The line color is pink by default and can be changed using the color picker. The line itself is positioned on the image by first dragging the map to the desired start coordinate, pressing the "START" button, and dragging the map to the desired end coordinate and pressing the "END" button. After some calculation, a window appears with a plot of the image profile along the selected line. In mono-channel mode, a single line is plotted that corresponds to the currently selected channel. In color mode, all active channels are plotted, with their channel mixing color. On devices equipped with a mouse one can zoom inside the plots by clicking with the left button and selecting the zoom region. Double-click to zoom out. The plot window can be closed by clicking/touching the small cross in the upper right corner, and reopened at any time by clicking on the line.
 
+Each request can return up to 65,536 samples and 262,144 pixel values across all selected channels. Shorten the line or select fewer channels if a profile exceeds these limits.
+
 .. #figure:: figures/Advanced_Menu_Profile_Profile.jpg
    :alt: Profile Overlays - Profile
    :align: center

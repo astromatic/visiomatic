@@ -224,7 +224,9 @@ Server options configure various aspects of the web server and its endpoints.
   By default, this is set to :param:`<install_dir>/client`.
 
 :param:`data_dir` `directory`
-  Set the root directory for data storage.
+  Set the root directory for images served by the API in multi-image mode.
+  Image paths must be relative to this directory. Symbolic links are allowed when they resolve to a file inside it.
+  Keep the served directory tree writable only by trusted users and services.
   The default is the current directory (:param:`.`).
 
 :param:`doc_dir` `directory`
@@ -236,8 +238,8 @@ Server options configure various aspects of the web server and its endpoints.
   The default path is :param:`/manual`.
 
 :param:`extra_dir` `directory`
-  Provide an additional directory for storing extra data.
-  The default is the current directory (:param:`.`).
+  Serve public static assets from this directory under :param:`/extra`.
+  The default is the bundled :param:`<install_dir>/extra` directory, which ships without assets.
 
 :param:`max_region_tile_count` `integer`
   Set the maximum number of image tiles per snapshot.
@@ -278,6 +280,12 @@ Cache options manage how image data is cached for improved performance.
 :param:`max_cache_image_count` `integer`
   Define the maximum number of images to store in the disk cache.
   The default is :param:`100`.
+
+:param:`max_image_cache_bytes` `integer`
+  Limit the resources used by each new image cache build. The default is 8 GiB (8,589,934,592 bytes).
+  The server compares the limit separately against the estimated decoded FITS data (eight bytes per pixel sample) and the combined size of the float32 mosaic and tile pyramid.
+  The output must also fit in the currently available cache disk space.
+  Set this budget for the host's available memory and disk space, allowing for concurrent workers and decoder overhead.
 
 :param:`max_cache_tile_count` `integer`
   Set the maximum number of image tiles to keep in the memory cache.
@@ -410,6 +418,19 @@ By default, up to 100 image files can be cached on disk.
 This limit may be increased or decreased using the :param:`max_cache_image_count` option.
 
 The directory path where the cached data are written and read can be specified with the :param:`cache_dir` option. The default path depends on the platform; on Linux, it is :param:`~/.cache/visiomatic`.
+
+Use the same :param:`cache_dir` on a persistent filesystem to reuse cached images across server restarts. Leave :param:`clear_cache` disabled.
+
+.. warning::
+
+   Keep the disk cache in a private directory owned by the account that runs |VisiOmatic|.
+   On Unix, |VisiOmatic| creates the directory with private permissions and sets trusted existing caches to mode ``0700`` at startup.
+   It rejects directories or cache entries that fail its ownership and access checks. Keep the cache under parent directories controlled by the service account or root.
+   On Windows, use an access control list that gives only the service account access to the cache.
+   Workers running under the same account can share this directory.
+   Each worker loads serialized Python metadata from the cache, so anyone who can modify those files can run code with the server account's privileges.
+   If the current cache may have been writable by an untrusted user or process, configure a new private directory and let |VisiOmatic| rebuild the cache from the source images.
+
 One should ensure that enough disk space is available for the cached data, knowing that an image with :math:`n_{\rm pix}` pixels uses about :math:`10\,n_{\rm pix}` bytes of cache disk space. 
 The read/write performance of the device that carries the cache directory largely defines the performance and responsiveness of the |VisiOmatic| server component.
 Hence make sure that the cache directory is located on the fastest `block device <https://en.wikipedia.org/wiki/Device_file#Block_devices>`_ the server machine has access too, ideally a local, recent `solid state drive <https://en.wikipedia.org/wiki/Solid-state_drive>`_.
