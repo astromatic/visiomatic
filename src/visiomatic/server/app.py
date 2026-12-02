@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import logging, re
-from os import environ, path
+from os import name as os_name, path
 from pathlib import Path
 from sys import modules
 from typing import Annotated, List, Literal, Pattern
@@ -26,7 +26,7 @@ from pydantic import BeforeValidator
 from .. import package
 from . import config
 
-from .tiled import colordict, ProfileModel
+from .tiled import ImageBuildLimitError, colordict
 from .hdr import HDR_ENCODER_REQUIRED, hdr_available
 from .transfer import GrayTransfer
 from .cache import ImageCache, ImageCacheError
@@ -36,10 +36,7 @@ config_filename = config.config_filename
 
 # Prepare the RegExps; note that those with non-capturing groups do not
 # work with Rust
-# FIF (image filenames): discard filenames with ..
 # JTL (tile indices)
-reg_fif = r"(?!\.\.)(^.*$)"
-parse_fif = re.compile(reg_fif)
 reg_jtl = r"^(\d+),(\d+)$"
 parse_jtl = re.compile(reg_jtl)
 # MINMAX (intensity range)
@@ -71,16 +68,12 @@ def create_app() -> FastAPI:
     Create FASTAPI application
     """
 
-    # True if VisiOmatic is used for local use.
-    local = config.image_filename and not settings["no_browser"]
-    shutdown_file = environ.get("_VISIOMATIC_SHUTDOWN_FILE") if local else None
-
     banner_template = settings["banner_template"]
     base_template = settings["base_template"]
     template_dir = path.abspath(settings["template_dir"])
     cache_dir = path.abspath(settings["cache_dir"])
     client_dir = path.abspath(settings["client_dir"])
-    data_dir = path.abspath(settings["data_dir"])
+    data_dir = Path(settings["data_dir"]).resolve()
     extra_dir = path.abspath(settings["extra_dir"])
     doc_dir = settings["doc_dir"]
     doc_path = settings["doc_path"]
@@ -208,13 +201,8 @@ def create_app() -> FastAPI:
             request: Request,
             FIF: Annotated[
                 str | None,
-                # Trick to use a true Python regexp instead of Rust's
-                BeforeValidator(lambda s: validate_pattern(s, parse_fif)),
-                Query(
-                    title="Image filename",
-                    min_length=1,
-                     max_length=1024
-                )] = None,
+                Query(title="Image filename", min_length=1, max_length=1024)
+            ] = None,
             obj: str = Query(
                 None,
                 title="Get image information instead of a tile"
@@ -340,10 +328,26 @@ def create_app() -> FastAPI:
                     "root_path": request.scope.get("root_path"),
                 }
             )
-        image_filename = path.abspath(
-            image_argname if image_argname \
-               else path.join(data_dir, FIF)
-        )
+        if image_argname:
+            image_filename = path.abspath(image_argname)
+        else:
+            try:
+                requested = Path(FIF)
+                if requested.anchor or ".." in requested.parts or (os_name == "nt" and ":" in FIF):
+                    raise FileNotFoundError
+                candidate = (data_dir / requested).resolve(strict=True)
+                if not candidate.is_relative_to(data_dir) or not candidate.is_file():
+                    raise FileNotFoundError
+            except (OSError, RuntimeError, ValueError):
+                raise HTTPException(
+                    status_code=404,
+                    detail=[{
+                        "loc": ["query", "FIF"],
+                        "msg": "Image not found",
+                        "type": "value_error.str",
+                    }],
+                ) from None
+            image_filename = str(candidate)
         try:
             with cache.open(image_filename) as tiled:
                 if obj is not None:
@@ -354,11 +358,17 @@ def create_app() -> FastAPI:
                     return responses.JSONResponse(content=jsonable_encoder(resp))
                 elif PFL is not None:
                     val = parse_pfl.findall(PFL)[0]
-                    resp = tiled.get_profiles(
-                        CHAN,
-                        [int(val[0]), int(val[1])],
-                        [int(val[2]), int(val[3])]
-                    )
+                    try:
+                        resp = tiled.get_profiles(
+                            CHAN,
+                            (int(val[0]), int(val[1])),
+                            (int(val[2]), int(val[3]))
+                        )
+                    except ValueError as error:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=[{"loc": ["query", "PFL"], "msg": str(error)}],
+                        ) from error
                     # We use the ORJSON response to properly manage NaNs
                     return responses.ORJSONResponse(content=jsonable_encoder(resp))
                 elif VAL is not None:
@@ -449,6 +459,11 @@ def create_app() -> FastAPI:
                 return responses.Response(
                     content=pix, media_type="image/jpeg" if JTL is not None and HDR else "image/jpg"
                 )
+        except ImageBuildLimitError as error:
+            raise HTTPException(
+                status_code=413,
+                detail=[{"loc": ["query", "FIF"], "msg": str(error)}],
+            ) from error
         except ImageCacheError as error:
             raise HTTPException(
                 status_code=404,
@@ -458,16 +473,6 @@ def create_app() -> FastAPI:
                     "type": "value_error.str",
                 }],
             ) from error
-
-    # Kill server option (only in local mode)
-    @app.get("/kill", tags=["local"])
-    async def kill_server(request: Request):
-        """
-        Kill server (active only in local mode).
-        """
-        if shutdown_file:
-            Path(shutdown_file).touch()
-
 
     # VisiOmatic client endpoint
     @app.get("/", tags=["UI"], response_class=responses.HTMLResponse)

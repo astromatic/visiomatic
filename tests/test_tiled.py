@@ -5,6 +5,7 @@ Image tiling module tests
 # Licensed under the MIT licence
 
 from os.path import join
+from types import SimpleNamespace
 
 from astropy.io import fits
 import cv2
@@ -307,6 +308,15 @@ def test_get_encoded_region(tmp_image, tmp_cachedir):
         assert tiled_image.get_encoded_region([(500,11), (26,263)], binning=1)
 
 
+def test_region_tile_limit_is_checked_before_allocating_grid(tmp_image, tmp_cachedir, monkeypatch):
+    config.settings["cache_dir"] = tmp_cachedir
+    image = tiled.pickledTiled(tmp_image)
+    monkeypatch.setattr(image, "max_region_tile_count", 1)
+    monkeypatch.setattr(tiled.np, "mgrid", None)
+    with pytest.raises(IndexError, match="server limit of 1 tile"):
+        image.get_encoded_region(((1, 1), (300, 300)))
+
+
 def test_get_pixel_values(tmp_image, tmp_cachedir):
     """
     Test pixel value retrieval.
@@ -329,7 +339,49 @@ def test_get_profiles(tmp_image, tmp_cachedir):
     config.settings["cache_dir"] = tmp_cachedir
     tiled_image = tiled.pickledTiled(tmp_image)
     assert tiled_image.get_profiles((1,), (1,4), (101,420))
+    profile = tiled_image.get_profiles((1,), (2, 1), (0, 1)).profile
+    assert [(pixel.x, pixel.y) for pixel in profile] == [(1, 0), (0, 0), (-1, 0)]
+    assert np.isnan(profile[-1].values[0])
 
+
+
+@pytest.mark.parametrize("hdu_type", [fits.PrimaryHDU, fits.CompImageHDU])
+def test_fits_build_limit_checks_headers_before_loading_pixels(tmp_path, monkeypatch, hdu_type):
+    filename = tmp_path / "source.fits"
+    hdu_type(np.ones((16, 16), dtype=np.int16)).writeto(filename)
+
+    def unexpected_data(_hdu):
+        pytest.fail("The build limit must be checked before accessing FITS data")
+
+    monkeypatch.setattr(hdu_type, "data", property(unexpected_data))
+    with pytest.raises(tiled.ImageBuildLimitError, match="Decoded FITS image data"):
+        tiled.Tiled(str(filename), tilesize=(16, 16), cache_dir=tmp_path, max_image_cache_bytes=1024)
+    assert not list(tmp_path.glob("*.np"))
+    assert not list(tmp_path.glob("*.pkl"))
+
+
+def test_fits_build_budget_counts_mosaic_and_tiles_before_allocating(tmp_path, monkeypatch):
+    filename = tmp_path / "source.fits"
+    fits.writeto(filename, np.ones((32, 32), dtype=np.int16))
+    mosaic = tmp_path / "mosaic.fits"
+    fits.HDUList([
+        fits.PrimaryHDU(),
+        fits.ImageHDU(np.ones((16, 16), dtype=np.int16), fits.Header({"DETSEC": "[1:16,1:16]"})),
+        fits.ImageHDU(np.ones((16, 16), dtype=np.int16), fits.Header({"DETSEC": "[33:48,1:16]"})),
+    ]).writeto(mosaic)
+
+    def unexpected_memmap(*args, **kwargs):
+        pytest.fail("A rejected FITS build must not allocate cache arrays")
+
+    monkeypatch.setattr(tiled.np, "memmap", unexpected_memmap)
+    # Input samples fit, but the padded pyramid and mosaic do not, including detector gaps.
+    for source in (filename, mosaic):
+        with pytest.raises(tiled.ImageBuildLimitError, match="mosaic and tile pyramid"):
+            tiled.Tiled(str(source), tilesize=(16, 16), cache_dir=tmp_path, max_image_cache_bytes=8192)
+
+    monkeypatch.setattr(tiled, "disk_usage", lambda _: SimpleNamespace(free=8192))
+    with pytest.raises(tiled.ImageBuildLimitError, match="insufficient free disk space"):
+        tiled.Tiled(str(filename), tilesize=(16, 16), cache_dir=tmp_path, max_image_cache_bytes=16384)
 
 
 def test_pyramid_for_odd_tile_sizes(tmp_path):

@@ -514,16 +514,13 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			    units = visio.channelUnits,
 				key = VUtil.readFITSKey;
 
-			let label = 'Channel';
-			if (nchannel === 1 && (filter = images[0].header['FILTER'])) {
-				label = filter;
-			}
+			const filter = nchannel === 1 ? images[0].header['FILTER'] : null;
 			for (let c = 0; c < nchannel; c++) {
 				if (c < ninlabel) {
 					labels[c] = inlabels[c];
 				} else {
 					labels[c] = nchannel > 1 ? 'Channel #' + (c + 1).toString()
-						: filter;
+						: filter || 'Channel';
 				}
 			}
 
@@ -818,7 +815,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		} else if (this.options.center) {
 			// Default center coordinates and zoom
 			const	target = typeof this.options.center === 'string' ?
-				decodeURIComponent(this.options.center) : this.options.center,
+					decodeURIComponent(this.options.center) : this.options.center,
 				latlng = typeof target === 'string' ? newcrs.parseCoords(target) : target;
 			if (latlng) {
 				if (this.options.fov) {

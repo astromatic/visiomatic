@@ -414,7 +414,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 		};
 		const display = choices => {
 			list.replaceChildren();
-			for (const {name, title, attribution, citation, bibcode, sourceCount, preview} of choices) {
+			for (const {name, title, attribution, citation, bibcode, sourceCount, previews} of choices) {
 				const item = DomUtil.create('div', 'visiomatic-bookmark-action', list);
 				item.title = 'Choose this catalog';
 				item.addEventListener('pointerenter', () => {
@@ -448,7 +448,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 						description.append(')');
 					}
 				}
-				if (preview) {
+				if (previews?.length) {
 					const details = DomUtil.create('div', '', item);
 					Object.assign(details.style, {display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px'});
 					if (sourceCount !== undefined) {
@@ -462,16 +462,20 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 					image.style.objectFit = 'contain';
 					image.style.marginLeft = 'auto';
 					image.alt = 'Catalog sky coverage';
-					image.addEventListener('error', () => {
-						image.addEventListener('error', () => {
+					const remaining = previews.values();
+					const loadPreview = () => {
+						const {value: url, done} = remaining.next();
+						if (done) {
 							image.remove();
 							if (!details.childElementCount) {
 								details.remove();
 							}
-						}, {once: true});
-						image.src = preview.replace(/\.png$/, '.gif');
-					}, {once: true});
-					image.src = preview;
+						} else {
+							image.src = url;
+						}
+					};
+					image.addEventListener('error', loadPreview);
+					loadPreview();
 				}
 				item.addEventListener('click', event => {
 					if (!event.target.closest('a')) {

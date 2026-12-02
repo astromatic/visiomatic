@@ -152,8 +152,8 @@ class ServerSettings(BaseSettings):
         description="Endpoint URL for the root of the HTML documentation"
         )
     extra_dir: str = SField(
-        default=".",
-        description="Extra data root directory"
+        default=path.join(package.src_dir, "extra"),
+        description="Public extra data root directory"
         )
     max_region_tile_count: int = SField(
         default=1024,
@@ -215,6 +215,11 @@ class CacheSettings(BaseSettings):
         default=100,
         ge=1,
         description="Maximum number of images in disk cache"
+        )
+    max_image_cache_bytes: int = SField(
+        default=8 * 1024**3,
+        ge=1,
+        description="Maximum bytes per image cache build"
         )
     max_cache_tile_count: int = SField(
         default=1000,

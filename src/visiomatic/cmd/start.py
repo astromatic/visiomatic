@@ -4,13 +4,10 @@ Start script (renamed as :program:`visiomatic`).
 """
 # Copyright CFHT/CNRS/SorbonneU
 # Licensed under the MIT licence
-from contextlib import ExitStack, closing
-from os import environ, makedirs
+from contextlib import closing
 from pathlib import Path
-from signal import SIGTERM, raise_signal
 import sys
-from tempfile import TemporaryDirectory
-from threading import Event, Thread
+from threading import Thread
 from time import sleep
 from urllib.request import urlopen
 from urllib.error import URLError
@@ -111,56 +108,39 @@ def main() -> int:
         max_open_files = config.settings["max_open_files"]
         setrlimit(RLIMIT_NOFILE, (max_open_files, max_open_files))
 
-    # Cache management
+    from visiomatic.server.cache import ImageCache, prepare_cache_directory
+
     cache_dir = config.settings["cache_dir"]
-    # Create cache dir if it does not exist
-    makedirs(cache_dir, exist_ok=True)
-    # Clear cache if requested
-    if config.settings["clear_cache"]:
-        from visiomatic.server.cache import ImageCache
+    try:
+        if config.settings["clear_cache"]:
+            with closing(ImageCache(cache_dir, config.settings["max_cache_image_count"])) as cache:
+                cache.prune(clear=True)
+        else:
+            prepare_cache_directory(Path(cache_dir))
+    except OSError as error:
+        print(f"VisiOmatic cache: {error}", file=sys.stderr)
+        return 1
 
-        with closing(ImageCache(cache_dir, config.settings["max_cache_image_count"])) as cache:
-            cache.prune(clear=True)
+    if config.image_filename and not config.settings["no_browser"]:
+        Thread(
+            target=open_browser_when_ready,
+            args=(
+                config.settings["host"],
+                config.settings["port"],
+                config.settings["root_path"],
+                config.settings["api_path"],
+            ),
+            daemon=True,
+        ).start()
 
-    with ExitStack() as resources:
-        if config.image_filename and not config.settings["no_browser"]:
-            # Tell a worker how to ask the CLI process to shut down Uvicorn.
-            # On Windows, sending SIGTERM to another process kills it outright.
-            directory = resources.enter_context(TemporaryDirectory(prefix="visiomatic-"))
-            shutdown_file = Path(directory) / "shutdown"
-            environ["_VISIOMATIC_SHUTDOWN_FILE"] = str(shutdown_file)
-            resources.callback(environ.pop, "_VISIOMATIC_SHUTDOWN_FILE", None)
-            stop = Event()
-
-            def watch_for_shutdown() -> None:
-                while not stop.wait(0.25):
-                    if shutdown_file.exists():
-                        raise_signal(SIGTERM)
-                        return
-
-            watcher = Thread(target=watch_for_shutdown, daemon=True)
-            watcher.start()
-            resources.callback(watcher.join)
-            resources.callback(stop.set)
-            Thread(
-                target=open_browser_when_ready,
-                args=(
-                    config.settings["host"],
-                    config.settings["port"],
-                    config.settings["root_path"],
-                    config.settings["api_path"],
-                ),
-                daemon=True,
-            ).start()
-
-        start_server(
-            host=config.settings["host"],
-            port=config.settings["port"],
-            root_path=config.settings["root_path"],
-            access_log=config.settings["access_log"],
-            reload=config.settings["reload"],
-            workers=config.settings["workers"],
-        )
+    start_server(
+        host=config.settings["host"],
+        port=config.settings["port"],
+        root_path=config.settings["root_path"],
+        access_log=config.settings["access_log"],
+        reload=config.settings["reload"],
+        workers=config.settings["workers"],
+    )
     return 0
 
 if __name__ == "__main__":

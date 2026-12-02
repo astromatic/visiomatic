@@ -700,7 +700,7 @@ export const ChannelUI = UI.extend( /** @lends ChannelUI */ {
 				this._className + '-chanlabel',
 				chanElem
 			);
-			label.innerHTML = chanLabels[c];
+			label.textContent = chanLabels[c] ?? '';
 			this._activateChanElem(label, layer, chan);
 			var	trashElem = this._addButton(
 				'visiomatic-control-trash',

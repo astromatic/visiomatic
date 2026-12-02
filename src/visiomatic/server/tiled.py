@@ -13,8 +13,9 @@ from hashlib import sha256
 from methodtools import lru_cache #type: ignore
 from math import isnan
 from os import PathLike, fsencode, path, replace, stat, stat_result, unlink
+from shutil import disk_usage
 from sys import modules
-from typing import Any, List, NamedTuple, Tuple
+from typing import Any, List, NamedTuple, Sequence, Tuple
 from urllib.parse import quote, unquote
 
 import numpy as np
@@ -32,6 +33,10 @@ from .image import Image, ImageModel
 from .config import override, settings
 from .hdr import HDR_HEADROOM, encode_hdr_jpeg, hdr_available
 from .transfer import GrayTransfer, grayscale_lut, grayscale_transfer, srgb_to_linear
+
+MAX_PROFILE_SAMPLES = 65_536
+MAX_PROFILE_VALUES = 262_144
+_PROFILE_COORDINATES = np.iinfo(np.intp)
 
 
 colordict = {
@@ -53,6 +58,10 @@ for _name, _code in colordict.items():
     _rgb = cv2.applyColorMap(_linear_palette, _code)[:, 0, ::-1].astype(np.float32) / 255.0
     hdr_colormaps[_name] = srgb_to_linear(_rgb)
 
+
+
+class ImageBuildLimitError(ValueError):
+    """An image exceeds the resources available for its cache build."""
 
 
 class PixelValueModel(BaseModel):
@@ -187,6 +196,8 @@ class Tiled(object):
         Display gamma of the served tiles.
     nthreads: int, optional
         Number of compute threads for parallelized operations.
+    max_image_cache_bytes: int, optional
+        Per-image limit for estimated decoded bytes and output array bytes.
     """
     def __init__(
             self,
@@ -201,7 +212,8 @@ class Tiled(object):
             quality: int | None = None,
             max_region_tile_count: int | None = None,
             nthreads : int | None = None,
-            cache_dir: str | PathLike | None = None):
+            cache_dir: str | PathLike | None = None,
+            max_image_cache_bytes: int | None = None):
 
         self.filename = path.abspath(filename)
         self.image_name = path.basename(filename)
@@ -215,31 +227,44 @@ class Tiled(object):
         self.nthreads = nthreads or (
             settings["thread_count"] if 'sphinx' not in modules else 4
         )
+        byte_limit = override("max_image_cache_bytes", max_image_cache_bytes)
         try:
             hdus = fits.open(self.filename, mode='denywrite')
         except Exception:
             raise FileNotFoundError(f"Cannot open {filename}") from None
         try:
             with hdus:
-                # Collect Header Data Units containing 2D+ image data.
+                # Inspect image shapes before Astropy constructs any pixel arrays.
                 selected = hdus if extnum is None else [hdus[extnum]]
-                hdis = [
-                    hdu for hdu in selected
-                    if isinstance(hdu.data, np.ndarray) and hdu.data.ndim >= 2
-                ]
+                image_hdus = []
+                decoded_bytes = 0
+                for hdu in selected:
+                    if (not isinstance(hdu, (fits.PrimaryHDU, fits.ImageHDU, fits.CompImageHDU))
+                            or isinstance(hdu, fits.GroupsHDU)):
+                        continue
+                    shape = hdu.shape
+                    if len(shape) < 2 or any(axis <= 0 for axis in shape):
+                        continue
+                    # Scaling can widen the decoded dtype. Budget up to 64 bits per pixel.
+                    decoded_bytes += math.prod(int(axis) for axis in shape) * 8
+                    if decoded_bytes > byte_limit:
+                        raise ImageBuildLimitError(
+                            f"Decoded FITS image data would exceed the {byte_limit:,}-byte build limit."
+                        )
+                    image_hdus.append(hdu)
+                if not image_hdus:
+                    raise LookupError(f"No 2D+ data found in {filename}")
                 self.images = Parallel(n_jobs=self.nthreads, prefer="threads")(
-                    delayed(Image)(hdi) for hdi in hdis
+                    delayed(Image)(hdu) for hdu in image_hdus
                 )
                 self.nimages = len(self.images)
-                if self.nimages == 0:
-                    raise LookupError(f"No 2D+ data found in {filename}")
                 self.nchannels = self.images[0].data.shape[0]
                 self.cmix = np.ones((3, self.nchannels), dtype=np.float32)
                 self.tile_shape = (self.nchannels, tilesize[0], tilesize[1])
-                self.make_mosaic(self.images)
+                self.make_mosaic(self.images, max_image_cache_bytes=byte_limit)
             for image in self.images:
                 del image.data
-            del selected, hdis, hdus
+            del selected, image_hdus, hdu, hdus
             self.object_name = self.header.get("OBJECT", "")
             self.brightness = override("brightness", brightness)
             self.contrast = override("contrast", contrast)
@@ -247,17 +272,6 @@ class Tiled(object):
             self.gamma = override("gamma", gamma)
             self.quality = override("quality", quality)
             self.maxfac = 1.0e30
-            self.nlevels = self.compute_nlevels()
-            self.shapes = np.array(
-                [self.compute_grid_shape(l) for l in range(self.nlevels)],
-                dtype=np.int32
-            )
-            self.counts = np.prod(self.shapes, axis=1) // self.nchannels
-            self.ntiles = np.sum(self.counts)
-            self.border_shapes = np.array(
-                [self.compute_tile_bordershape(l) for l in range(self.nlevels)],
-                dtype=np.int32
-            )
             self.make_tiles()
             self.nbytes = self.tiles.nbytes + self.data.nbytes
         finally:
@@ -387,7 +401,30 @@ class Tiled(object):
         )
 
 
-    def make_mosaic(self, images : List[Image]) -> None:
+    def _prepare_pyramid(self, byte_limit: int) -> None:
+        self.nlevels = self.compute_nlevels()
+        grids = [self.compute_grid_shape(level) for level in range(self.nlevels)]
+        counts = [rows * cols for _, rows, cols in grids]
+        self.ntiles = sum(counts)
+        cache_bytes = 4 * (math.prod(self.shape) + self.ntiles * math.prod(self.tile_shape))
+        if cache_bytes > byte_limit:
+            raise ImageBuildLimitError(
+                f"The mosaic and tile pyramid would exceed the {byte_limit:,}-byte build limit."
+            )
+        if max(self.ntiles, self.nchannels) > np.iinfo(np.int32).max:
+            raise ImageBuildLimitError("The tile pyramid exceeds the supported index range.")
+        if cache_bytes > disk_usage(path.dirname(self.data_filename)).free:
+            raise ImageBuildLimitError("The image cache has insufficient free disk space for this image.")
+
+        self.shapes = np.asarray(grids, dtype=np.int32)
+        self.counts = np.asarray(counts, dtype=np.int64)
+        self.border_shapes = np.asarray(
+            [self.compute_tile_bordershape(level) for level in range(self.nlevels)],
+            dtype=np.int32,
+        )
+
+
+    def make_mosaic(self, images: List[Image], *, max_image_cache_bytes: int | None = None) -> None:
         """
         Stitch together several images to make a mosaic
         
@@ -407,6 +444,8 @@ class Tiled(object):
             start = (min(y) - 1, min(x) -1)
             # Compute the mosaic shape
             shape = (self.nchannels, max(y) - start[0],  max(x) - start[1])
+            self.shape = shape
+            self._prepare_pyramid(override("max_image_cache_bytes", max_image_cache_bytes))
             for image in images:
                 image.compute_geometry(start, shape)
             self.data = np.memmap(
@@ -422,7 +461,6 @@ class Tiled(object):
                     raise IndexError(
                         "Inconsistent DETSEC and/or DATASEC values"
                     )
-            self.shape = tuple(self.data.shape)
             self.minmax =  np.median(
                 np.array([image.minmax for image in images]),
                 axis=0
@@ -990,23 +1028,25 @@ class Tiled(object):
         else:
             rymax = self.tile_shape[1] - (ymax % self.tile_shape[1])
 
-        if txmax <= txmin or tymax <= tymin:
+        rows = int(tymax) - int(tymin)
+        cols = int(txmax) - int(txmin)
+        if rows <= 0 or cols <= 0:
             raise IndexError(
                 "Inconsistent region bounding box coordinates"
             )
-        tile_grid = np.mgrid[tymin:tymax, txmin:txmax]
-        if tile_grid[0].size > self.max_region_tile_count:
+        if rows * cols > self.max_region_tile_count:
             raise IndexError(
                 "The requested image size exceeds the server limit of "
                 f"{self.max_region_tile_count} tile"
-                f"{'s' if self.max_region_tile_count > 1 else ''}."
+                f"{'s' if self.max_region_tile_count > 1 else ''}. "
                 "Please zoom in or increase image binning"
             )
+        tile_grid = np.mgrid[tymin:tymax, txmin:txmax]
         merger = Merger(
             Tiler(
                 data_shape = (
-                    (tymax - tymin) * self.tile_shape[1],
-                    (txmax - txmin) * self.tile_shape[2],
+                    rows * self.tile_shape[1],
+                    cols * self.tile_shape[2],
                     3 if color else 1
                 ),
                 tile_shape = (
@@ -1079,7 +1119,7 @@ class Tiled(object):
 
     def get_profiles(
             self,
-            channels: Tuple[int, ...] | None,
+            channels: Sequence[int] | None,
             pos1: Tuple[int, int],
             pos2: Tuple[int, int]) -> ProfileModel:
         """
@@ -1100,10 +1140,26 @@ class Tiled(object):
         profile: ProfileModel
             Profile pydantic model of pixel value(s) along the line.
         """
+        x0, y0 = (int(value) - 1 for value in pos1)
+        x1, y1 = (int(value) - 1 for value in pos2)
+        dx, dy = x1 - x0, y1 - y0
+        samples = max(abs(dx), abs(dy)) + 1
+        channel_count = len(channels) if channels else self.nchannels
+        if samples > MAX_PROFILE_SAMPLES:
+            raise ValueError(f"Image profiles are limited to {MAX_PROFILE_SAMPLES:,} samples.")
+        if samples * channel_count > MAX_PROFILE_VALUES:
+            raise ValueError(f"Image profiles are limited to {MAX_PROFILE_VALUES:,} pixel values across all channels.")
+        if any(not _PROFILE_COORDINATES.min <= coord <= _PROFILE_COORDINATES.max for coord in (x0, y0, x1, y1)):
+            raise ValueError("Image profile coordinates are out of range.")
+        if channels and any(not 1 <= channel <= self.nchannels for channel in channels):
+            raise ValueError("Image profile channels must be valid one-based channel indices.")
+
         shape = self.shape
-        npchannels = np.array(channels) - 1 if channels \
-            else np.arange(self.nchannels)
-        y, x = line(pos1[1] - 1, pos1[0] - 1, pos2[1] - 1, pos2[0] - 1)
+        npchannels = np.asarray(channels, dtype=np.intp) - 1 if channels else np.arange(self.nchannels)
+        # Rasterize bounded offsets, then translate back to image coordinates.
+        y, x = line(0, 0, dy, dx)
+        y += y0
+        x += x0
         values = np.full((x.size, npchannels.size), np.nan, dtype=np.float32)
         valid = (x>=0) & (x<shape[2]) & (y>=0) & (y<shape[1])
         values[valid] = self.get_data()[

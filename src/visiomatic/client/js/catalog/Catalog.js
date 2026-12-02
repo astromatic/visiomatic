@@ -5,7 +5,7 @@
  * @copyright (c) 2014-2023 CNRS/IAP/CFHT/SorbonneU
  * @author Emmanuel Bertin <bertin@cfht.hawaii.edu>
 */
-import {Class, Util, circleMarker, extend} from 'leaflet';
+import {Class, Util, circleMarker} from 'leaflet';
 import {useVizierMirror} from '../util/ServiceMirrors';
 
 // Callback definitions
@@ -195,40 +195,58 @@ export const Catalog = Class.extend( /** @lends Catalog */ {
 	},
 
 	/**
-	 * Generate HTML content for popups.
+	 * Generate popup content with catalog values rendered as text.
 	 * @override
 	 * @param {object} feature - Feature property of the source.
 	 * @param {string} [mirror] - VizieR mirror used for this query.
-	 * @return {string} HTML content.
+	 * @return {HTMLElement} Popup content.
 	 */
 	popup: function (feature, mirror) {
-		var str = '<div>';
+		const content = document.createElement('div');
+		const heading = content.appendChild(document.createElement('div'));
+		const id = String(feature.id ?? '');
+		heading.append('ID: ');
 		if (this.objURL) {
-			str += 'ID: <a href=\"' + Util.template(this.objURL, extend({
-				id: feature.id,
+			const href = Util.template(useVizierMirror(this.objURL, mirror), {
+				id: encodeURIComponent(id),
 				ra: feature.geometry.coordinates[0].toFixed(6),
 				dec: feature.geometry.coordinates[1].toFixed(6)
-			})) + '\" target=\"_blank\">' + feature.id + '</a></div>';
+			});
+			const url = new URL(href, document.baseURI);
+			if (url.protocol === 'https:' || url.protocol === 'http:') {
+				const link = heading.appendChild(document.createElement('a'));
+				link.href = url.href;
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				link.textContent = id;
+			} else {
+				heading.append(id);
+			}
 		} else {
-			str += 'ID: ' + feature.id + '</div>';
+			heading.append(id);
 		}
-		str += '<TABLE style="margin:auto;">' +
-		       '<TBODY style="vertical-align:top;text-align:left;">';
-		var	items = feature.properties.items;
-		for (var i in this.properties) {
-			if (this.propertyMask === undefined ||
-				this.propertyMask[i] === true) {
-				str += '<TR><TD>' + this.properties[i] + ':</TD>' +
-					'<TD>' + (typeof(items[i]) === 'number' ?
-					items[i].toPrecision(4) : items[i].toString()) + ' ';
+
+		const table = content.appendChild(document.createElement('table'));
+		table.style.margin = 'auto';
+		const body = table.createTBody();
+		body.style.verticalAlign = 'top';
+		body.style.textAlign = 'left';
+		const {items} = feature.properties;
+		for (const [i, property] of this.properties.entries()) {
+			if (this.propertyMask === undefined || this.propertyMask[i] === true) {
+				const row = body.insertRow();
+				// Labels and units are part of the catalog configuration.
+				row.insertCell().innerHTML = property + ':';
+				const value = row.insertCell();
+				value.textContent = typeof items[i] === 'number' ? items[i].toPrecision(4) : items[i] ?? '--';
 				if (this.units[i]) {
-					str += this.units[i];
+					const unit = document.createElement('span');
+					unit.innerHTML = this.units[i];
+					value.append(' ', unit);
 				}
-				str += '</TD></TR>';
 			}
 		}
-		str += '</TBODY></TABLE>';
-		return useVizierMirror(str, mirror);
+		return content;
 	},
 
 	/**

@@ -671,6 +671,46 @@ test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending',
 	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');
 });
 
+test('FITS filter labels and catalog popup data render as text', async t => {
+	const page = await newPage(t);
+	const filter = 'Filter <em>R</em>';
+	await page.route(url => url.pathname.endsWith('/tiles') && url.searchParams.has('INFO'), async route => {
+		const response = await route.fetch();
+		const meta = await response.json();
+		meta.images[0].header.FILTER = filter;
+		await route.fulfill({response, json: meta});
+	});
+
+	await page.goto(viewerUrl + '/?image=m42.fits&mode=color');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-channel-toggle').click();
+	const label = page.locator('.visiomatic-control-chanlabel').first();
+	assert.equal(await label.textContent(), filter);
+	assert.equal(await label.locator('em').count(), 0);
+
+	const id = 'Example & <em>object</em>';
+	const classification = '<em>Asteroid</em>';
+	const details = await page.evaluate(({id, classification}) => {
+		const popup = V.catalog.catalogs.skybot.popup({
+			id, geometry: {coordinates: [83.82, -5.39]},
+			properties: {items: [classification, 13, 1, 0, 0, 2, 3]}
+		}, 'harvard');
+		const link = popup.querySelector('a');
+		return {
+			id: link.textContent,
+			classification: popup.querySelector('tr td:nth-child(2)').textContent,
+			host: new URL(link.href).hostname,
+			name: new URL(link.href).searchParams.get('Name'),
+			emphasisCount: popup.querySelectorAll('em').length,
+			keptUnitFormatting: popup.querySelector('sub') !== null
+		};
+	}, {id, classification});
+	assert.deepEqual(details, {
+		id, classification, host: 'vizier.cfa.harvard.edu', name: '==' + id,
+		emphasisCount: 0, keptUnitFormatting: true
+	});
+});
+
 test('existing viewer controls open and request image tiles', async t => {
 	const page = await newPage(t);
 	const tiles = page.waitForResponse(response => response.url().includes('JTL=') && response.ok());
@@ -683,8 +723,37 @@ test('existing viewer controls open and request image tiles', async t => {
 	}
 });
 
+test('VizieR suggestions fall back to Harvard when the CDS footprint is unavailable', async t => {
+	const page = await newPage(t);
+	await page.route('https://alasky.cds.unistra.fr/MocServer/query?**', route =>
+		route.fulfill({headers: {'access-control-allow-origin': '*'}, json: [
+			{ID: 'CDS/I/355/gaiadr3', obs_title: 'Gaia DR3', nb_rows: '1811709771'}
+		]}));
+	await page.route('https://cdsarc.cds.unistra.fr/ftp/cats/I/355/**', route =>
+		route.fulfill({status: 404}));
+	const footprint = 'https://vizier.cfa.harvard.edu/ftp/cats/I/355/+footg5.png';
+	await page.route(footprint, route => route.fulfill({contentType: 'image/png', body: Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFp8AAAAASUVORK5CYII=',
+		'base64'
+	)}));
+
+	await page.goto(viewerUrl + '/?image=m42.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-catalog-toggle').click();
+	const catalog = page.locator('#visiomatic-catalog');
+	await catalog.locator('select').selectOption({label: 'Add VizieR catalog'});
+	await catalog.getByLabel('VizieR catalog').fill('I/355');
+	await catalog.getByAltText('Catalog sky coverage').and(catalog.locator('img[src="' + footprint + '"]'))
+		.waitFor();
+	await page.waitForFunction(url => Array.from(document.images).some(image =>
+		image.src === url && image.complete && image.naturalWidth > 0), footprint);
+	assert.equal(await page.evaluate(() => localStorage.getItem('visiomaticCDSMirror')), null);
+});
+
 test('search a VizieR table and display its columns from the selected mirror', async t => {
 	const page = await newPage(t);
+	const pageErrors = [];
+	page.on('pageerror', error => pageErrors.push(error));
 	await page.addInitScript(() => localStorage.setItem('visiomaticCDSMirror', 'harvard'));
 	const source = 'J/A+A/123/45/stars';
 	const cors = {'access-control-allow-origin': '*'};
@@ -819,4 +888,5 @@ test('search a VizieR table and display its columns from the selected mirror', a
 	assert.equal(await color(), original);
 	assert.ok((await labels()).includes('SkyBot'));
 	assert.ok(!(await labels()).includes(source));
+	assert.deepEqual(pageErrors, []);
 });

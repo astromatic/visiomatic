@@ -5,6 +5,8 @@ import {Catalog} from './Catalog';
 export async function searchVizier(term, signal) {
 	const endpoint = serviceMirrors[getServiceMirror()].vizier;
 	const archive = endpoint ? new URL('/ftp/cats/', endpoint).href : 'https://cdsarc.cds.unistra.fr/ftp/cats/';
+	const harvardArchive = new URL('/ftp/cats/', serviceMirrors.harvard.vizier).href;
+	const archives = archive === harvardArchive ? [archive] : [archive, harvardArchive];
 	const params = new URLSearchParams({
 		ID: 'CDS/*', dataproduct_type: 'catalog', get: 'record', fmt: 'json',
 		fields: 'ID,obs_title,obs_label,nb_rows,bib_reference', MAXREC: 30, casesensitive: 'false'
@@ -34,10 +36,11 @@ export async function searchVizier(term, signal) {
 		const refs = [].concat(record.bib_reference || []);
 		const bibcode = citation && refs.find(ref => typeof ref === 'string' &&
 			citation[1].includes(ref.slice(0, 4)) && /^\d{4}.+/.test(ref));
+		const footprint = path.map(encodeURIComponent).join('/') + '/+footg5';
 		return {
 			name, attribution: title, title: bibcode ? title.slice(0, citation.index).trimEnd() : title,
 			citation: bibcode && citation[1], bibcode,
-			preview: archive + path.map(encodeURIComponent).join('/') + '/+footg5.png',
+			previews: archives.flatMap(url => [url + footprint + '.png', url + footprint + '.gif']),
 			sourceCount: /^\d+$/.test(record.nb_rows) ? Number(record.nb_rows) : undefined
 		};
 	});

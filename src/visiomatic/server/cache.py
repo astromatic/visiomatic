@@ -14,6 +14,7 @@ import logging
 from mmap import ACCESS_WRITE, mmap
 import os
 from pathlib import Path
+from stat import S_IMODE, S_ISDIR, S_ISLNK, S_ISREG, S_ISVTX
 import sys
 from threading import Event, Lock, Thread
 from time import monotonic, time_ns
@@ -22,7 +23,7 @@ from weakref import ReferenceType, ref
 
 import numpy as np
 
-from .tiled import Tiled, delTiled, get_image_filename, get_object_filename, pickledTiled
+from .tiled import ImageBuildLimitError, Tiled, delTiled, get_image_filename, get_object_filename, pickledTiled
 
 if sys.platform == "win32":
     from ctypes import POINTER, Structure, WinDLL, WinError, byref, c_size_t, get_last_error
@@ -82,6 +83,81 @@ class ImageCacheError(Exception):
     """An image could not be opened or cached."""
 
 
+_CACHE_DATA_SUFFIXES = (".pkl", ".pkl.tmp", ".data.np", ".tiles.np")
+
+
+def _check_cache_parent(parent: Path, state: os.stat_result, owner: int, private: bool) -> bool:
+    # A sticky directory such as /tmp protects entries owned by us or root.
+    if (not S_ISDIR(state.st_mode) or state.st_uid not in (0, owner)
+            or (not private and state.st_mode & 0o022 and not state.st_mode & S_ISVTX)):
+        raise PermissionError(f"Untrusted parent directory for image cache: {parent}")
+    return private or not (state.st_mode & 0o011)
+
+
+def prepare_cache_directory(directory: Path) -> Path:
+    """Create the cache and check its trust boundary before opening any entry."""
+    if sys.platform == "win32":
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory
+
+    owner = os.geteuid()
+    directory = Path(os.path.abspath(directory))
+    resolved = directory.resolve()
+    if directory != resolved:
+        # Check the configured path before accepting a symlink's destination.
+        private = False
+        for component in (*reversed(directory.parents), directory):
+            try:
+                state = component.lstat()
+            except FileNotFoundError:
+                break
+            if S_ISLNK(state.st_mode):
+                if state.st_uid not in (0, owner):
+                    raise PermissionError(f"Untrusted symlink for image cache: {component}")
+            elif component != directory:
+                private = _check_cache_parent(component, state, owner, private)
+        directory = resolved
+
+    private = False
+    for parent in reversed(directory.parents):
+        try:
+            state = parent.lstat()
+        except FileNotFoundError:
+            parent.mkdir(mode=0o700, exist_ok=True)
+            state = parent.lstat()
+        private = _check_cache_parent(parent, state, owner, private)
+
+    if directory == directory.parent:
+        raise PermissionError(f"Use a dedicated directory for the image cache: {directory}")
+    directory.mkdir(mode=0o700, exist_ok=True)
+    state = directory.lstat()
+    mode = S_IMODE(state.st_mode)
+    if not S_ISDIR(state.st_mode) or state.st_uid != owner or (not private and mode & 0o022):
+        raise PermissionError(
+            f"Image cache must be owned by the service account and protected from other writers: "
+            f"{directory}. Set cache_dir to a new private directory if this cache may have been modified."
+        )
+
+    for entry in directory.iterdir():
+        name = entry.name
+        if not (name.endswith(_CACHE_DATA_SUFFIXES) or name in (".revisions", ".prune.lock")
+                or (name.startswith((".image-", ".pin-")) and entry.suffix == ".lock")):
+            continue
+        try:
+            state = entry.lstat()
+        except FileNotFoundError:
+            continue  # Another worker removed or published a cache entry.
+        if (not S_ISREG(state.st_mode) or state.st_uid != owner or state.st_nlink != 1
+                or (not private and mode & 0o011 and state.st_mode & 0o022)):
+            raise PermissionError(
+                f"Untrusted image cache entry: {entry}. Set cache_dir to a new private directory."
+            )
+
+    if mode != 0o700:
+        directory.chmod(0o700)
+    return directory
+
+
 # One slot per image-lock stripe. Writers update their slot while holding the
 # exclusive stripe lock. A collision invalidates both images' local mappings.
 _STRIPE_COUNT = 4096
@@ -125,8 +201,7 @@ class ImageCache:
     """
 
     def __init__(self, directory: str, maxsize: int, **image_options: Any):
-        self.directory = Path(directory)
-        self.directory.mkdir(parents=True, exist_ok=True)
+        self.directory = prepare_cache_directory(Path(directory))
         self.maxsize = maxsize
         self.image_options = image_options
         self.images: OrderedDict[str, _MappedImage] = OrderedDict()
@@ -217,6 +292,8 @@ class ImageCache:
                                 )
                             entry = self._remember(filename, stripe, tiled, os.stat(marker), source)
                             built = True
+                except ImageBuildLimitError:
+                    raise
                 except Exception as error:
                     raise ImageCacheError(str(error)) from error
                 with entry.guard:
@@ -297,7 +374,7 @@ class ImageCache:
                 prefixes = {
                     candidate.name.removesuffix(suffix)
                     for candidate in self.directory.iterdir()
-                    for suffix in (".pkl", ".pkl.tmp", ".data.np", ".tiles.np")
+                    for suffix in _CACHE_DATA_SUFFIXES
                     if candidate.name.endswith(suffix)
                 }
                 for prefix in prefixes:

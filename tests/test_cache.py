@@ -9,6 +9,8 @@ import multiprocessing
 import os
 from pathlib import Path
 import pickle
+from stat import S_IMODE
+from tempfile import TemporaryDirectory
 from threading import Event, Thread
 
 from astropy.io import fits
@@ -64,6 +66,61 @@ def expire_cache(monkeypatch):
         now += 2.0
 
     return advance
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Unix cache permissions")
+def test_private_cache_is_created_and_reused(tmp_path, monkeypatch):
+    directory = tmp_path / "xdg-cache" / "visiomatic"
+    filename = write_image(tmp_path / "image.fits", 4)
+    with closing(ImageCache(str(directory), maxsize=2, tilesize=(16, 16), nthreads=1)) as cache:
+        assert S_IMODE(directory.stat().st_mode) == 0o700
+        with cache.open(filename):
+            pass
+
+    directory.chmod(0o775)
+
+    def unexpected_build(_tiled):
+        pytest.fail("A trusted existing cache should be reused")
+
+    monkeypatch.setattr(Tiled, "make_tiles", unexpected_build)
+    with closing(ImageCache(str(directory), maxsize=2, tilesize=(16, 16), nthreads=1)) as reopened:
+        assert S_IMODE(directory.stat().st_mode) == 0o700
+        with reopened.open(filename) as tiled:
+            assert tiled.get_pixel_values((1,), (1, 1)).values == [4.0]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Unix cache permissions")
+def test_cache_requires_trusted_directory_and_entries():
+    with TemporaryDirectory(prefix="visiomatic-cache-test-", dir="/tmp") as name:
+        directory = Path(name)
+        directory.chmod(0o775)
+        with pytest.raises(PermissionError, match="protected from other writers"):
+            ImageCache(str(directory), maxsize=2)
+        assert not list(directory.iterdir())
+
+        with pytest.raises(PermissionError, match="Untrusted parent directory"):
+            ImageCache(str(directory / "nested"), maxsize=2)
+        assert not (directory / "nested").exists()
+
+        directory.chmod(0o755)
+        marker = directory / "image.pkl"
+        marker.touch()
+        marker.chmod(0o664)
+        with pytest.raises(PermissionError, match="Untrusted image cache entry"):
+            ImageCache(str(directory), maxsize=2)
+        assert not (directory / ".revisions").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Unix cache permissions")
+def test_cache_requires_regular_entries(tmp_path):
+    directory = tmp_path / "cache"
+    directory.mkdir(mode=0o700)
+    target = tmp_path / "file"
+    target.touch()
+    (directory / ".revisions").symlink_to(target)
+    with pytest.raises(PermissionError, match="Untrusted image cache entry"):
+        ImageCache(str(directory), maxsize=2)
+    assert target.stat().st_size == 0
 
 
 def test_spawned_workers_share_cache(tmp_path):

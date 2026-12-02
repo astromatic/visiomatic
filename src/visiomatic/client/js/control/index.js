@@ -6,7 +6,6 @@
 #	Copyright: (C) 2022-2024 Emmanuel Bertin - CNRS/IAP/CFHT/CEA/UParisSaclay
 */
 import "./logo";
-export * from "./exit";
 export * from './BookmarkUI';
 export * from './CatalogUI';
 export * from './ChannelUI';
