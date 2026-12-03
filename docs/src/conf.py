@@ -28,7 +28,7 @@ os.environ['IN_SPHINX_BUILD'] = '1'
 # -- Project information -----------------------------------------------------
 
 project = 'VisiOmatic'
-copyright = '2024 CEA/CFHT/CNRS/UParisSaclay'
+copyright = '2024-2026 CEA/CFHT/CNRS/UParisSaclay'
 author = 'Emmanuel Bertin, Hervé Bouy'
 
 # The full version, including alpha/beta/rc tags
