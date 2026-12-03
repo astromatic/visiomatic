@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>Index &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/sphinx_js.css" />
@@ -15,7 +15,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="_static/documentation_options.js?v=dd1205ac"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -90,6 +90,7 @@
  | <a href="#L"><strong>L</strong></a>
  | <a href="#M"><strong>M</strong></a>
  | <a href="#N"><strong>N</strong></a>
+ | <a href="#O"><strong>O</strong></a>
  | <a href="#P"><strong>P</strong></a>
  | <a href="#Q"><strong>Q</strong></a>
  | <a href="#R"><strong>R</strong></a>
@@ -106,14 +107,10 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/catalogs.html#abell">abell (None attribute)</a>
 </li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock.acquire_read">acquire_read() (SharedRWLock method)</a>
-</li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock.acquire_write">acquire_write() (SharedRWLock method)</a>
+      <li><a href="api/client/catalogs.html#allWISE">allWISE (None attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/client/catalogs.html#allWISE">allWISE (None attribute)</a>
-</li>
       <li><a href="api/server/types.html#visiomatic.server.types.quantity.AnnotatedQuantity">AnnotatedQuantity() (in module visiomatic.server.types.quantity)</a>
 </li>
       <li><a href="api/server/types.html#visiomatic.server.types.string.AnnotatedStr">AnnotatedStr() (in module visiomatic.server.types.string)</a>
@@ -129,10 +126,6 @@
       <li><a href="api/server/settings.html#visiomatic.server.config.settings.AppSettings.cache">cache (AppSettings attribute)</a>
 </li>
       <li><a href="api/server/settings.html#visiomatic.server.config.settings.CacheSettings">CacheSettings (class in visiomatic.server.config.settings)</a>
-</li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.LRUSharedRWCache.call_shared">call_shared() (LRUSharedRWCache method)</a>
-</li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.LRUSharedRWCache.call_unshared">call_unshared() (LRUSharedRWCache method)</a>
 </li>
       <li><a href="api/client/wcs.html#CAR">CAR() (class)</a>
 </li>
@@ -194,8 +187,6 @@
 </li>
       <li><a href="api/client/ui.html#ChannelUI._initDialog">ChannelUI._initDialog() (ChannelUI method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#ChannelUI._initMonoDialog">ChannelUI._initMonoDialog() (ChannelUI method)</a>
 </li>
       <li><a href="api/client/ui.html#ChannelUI._pauseAnimation">ChannelUI._pauseAnimation() (ChannelUI method)</a>
@@ -204,6 +195,8 @@
 </li>
       <li><a href="api/client/ui.html#ChannelUI._updateChannel">ChannelUI._updateChannel() (ChannelUI method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#ChannelUI._updateChannelList">ChannelUI._updateChannelList() (ChannelUI method)</a>
 </li>
       <li><a href="api/client/ui.html#ChannelUI._updateChannelMix">ChannelUI._updateChannelMix() (ChannelUI method)</a>
@@ -226,7 +219,13 @@
 </li>
       <li><a href="api/server/image.html#visiomatic.server.image.Image.compute_geometry">compute_geometry() (Image method)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.compute_grid_shape">compute_grid_shape() (Tiled method)</a>
+</li>
       <li><a href="api/server/image.html#visiomatic.server.image.Image.compute_minmax">compute_minmax() (Image method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.compute_nlevels">compute_nlevels() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.compute_tile_bordershape">compute_tile_bordershape() (Tiled method)</a>
 </li>
       <li><a href="api/server/config.html#visiomatic.server.config.config.Config">Config (class in visiomatic.server.config.config)</a>
 </li>
@@ -241,6 +240,8 @@
       <li><a href="api/client/ui.html#control.widget.FlipSwitch.flipSwitch">control.widget.FlipSwitch.flipSwitch() (control.widget.FlipSwitch method)</a>
 </li>
       <li><a href="api/client/ui.html#control.widget.Spinbox.spinbox">control.widget.Spinbox.spinbox() (control.widget.Spinbox method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.convert_tile">convert_tile() (Tiled method)</a>
 </li>
       <li><a href="api/client/ui.html#coords">coords() (built-in function)</a>
 </li>
@@ -257,6 +258,8 @@
       <li><a href="api/client/ui.html#Coords.onRemove">Coords.onRemove() (Coords method)</a>
 </li>
       <li><a href="api/client/ui.html#Coords.panTo">Coords.panTo() (Coords method)</a>
+</li>
+      <li><a href="api/server/app.html#visiomatic.server.app.create_app">create_app() (in module visiomatic.server.app)</a>
 </li>
       <li><a href="api/client/wcs.html#Cylindrical">Cylindrical() (class)</a>
 </li>
@@ -328,16 +331,18 @@
 </li>
       <li><a href="api/client/geometry.html#EllipseMarker.setParams">EllipseMarker.setParams() (EllipseMarker method)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.encode">encode() (Tiled method)</a>
+</li>
       <li><a href="api/server/settings.html#visiomatic.server.config.settings.AppSettings.engine">engine (AppSettings attribute)</a>
 </li>
       <li><a href="api/server/settings.html#visiomatic.server.config.settings.EngineSettings">EngineSettings (class in visiomatic.server.config.settings)</a>
 </li>
       <li><a href="api/client/ui.html#extraMap">extraMap() (built-in function)</a>
 </li>
-      <li><a href="api/client/ui.html#ExtraMap">ExtraMap() (class)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/client/ui.html#ExtraMap">ExtraMap() (class)</a>
+</li>
       <li><a href="api/client/ui.html#ExtraMap._addButton">ExtraMap._addButton() (ExtraMap method)</a>
 </li>
       <li><a href="api/client/ui.html#ExtraMap._addToggleButton">ExtraMap._addToggleButton() (ExtraMap method)</a>
@@ -410,11 +415,39 @@
 </li>
       <li><a href="api/client/catalogs.html#galexAIS">galexAIS (None attribute)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_data">get_data() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.get_data_filename">get_data_filename() (in module visiomatic.server.tiled)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_encoded_region">get_encoded_region() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_encoded_tile">get_encoded_tile (Tiled attribute)</a>
+</li>
       <li><a href="api/server/image.html#visiomatic.server.image.Image.get_header_string">get_header_string() (Image method)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_iipheaderstr">get_iipheaderstr() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.get_image_filename">get_image_filename() (in module visiomatic.server.tiled)</a>
+</li>
+      <li><a href="api/server/image.html#visiomatic.server.image.Image.get_model">get_model() (Image method)</a>
+
+      <ul>
+        <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_model">(Tiled method)</a>
+</li>
+      </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/server/image.html#visiomatic.server.image.Image.get_model">get_model() (Image method)</a>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.get_object_filename">get_object_filename() (in module visiomatic.server.tiled)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_pixel_values">get_pixel_values() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_profiles">get_profiles() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_tile_raster">get_tile_raster() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.get_tiles">get_tiles() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.get_tiles_filename">get_tiles_filename() (in module visiomatic.server.tiled)</a>
 </li>
       <li><a href="api/client/catalogs.html#gleam">gleam (None attribute)</a>
 </li>
@@ -444,12 +477,18 @@
 </li>
       <li><a href="api/server/image.html#visiomatic.server.image.Image">Image (class in visiomatic.server.image)</a>
 </li>
-      <li><a href="api/server/image.html#visiomatic.server.image.ImageModel">ImageModel (class in visiomatic.server.image)</a>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.ImageBuildLimitError">ImageBuildLimitError</a>
 </li>
-      <li><a href="api/server/settings.html#visiomatic.server.config.settings.ImageSettings">ImageSettings (class in visiomatic.server.config.settings)</a>
+      <li><a href="api/server/cache.html#visiomatic.server.cache.ImageCache">ImageCache (class in visiomatic.server.cache)</a>
+</li>
+      <li><a href="api/server/cache.html#visiomatic.server.cache.ImageCacheError">ImageCacheError</a>
+</li>
+      <li><a href="api/server/image.html#visiomatic.server.image.ImageModel">ImageModel (class in visiomatic.server.image)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/server/settings.html#visiomatic.server.config.settings.ImageSettings">ImageSettings (class in visiomatic.server.config.settings)</a>
+</li>
       <li><a href="api/client/ui.html#imageUI">imageUI() (built-in function)</a>
 </li>
       <li><a href="api/client/ui.html#ImageUI">ImageUI() (class)</a>
@@ -466,11 +505,7 @@
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.LRUCache">LRUCache (class in visiomatic.server.cache)</a>
-</li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.LRUSharedRWCache">LRUSharedRWCache (class in visiomatic.server.cache)</a>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.load_cache">load_cache() (Tiled class method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -478,6 +513,14 @@
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/server/cmd.html#visiomatic.cmd.start.main">main() (in module visiomatic.cmd.start)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.make_header">make_header() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.make_mosaic">make_mosaic() (Tiled method)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled.make_tiles">make_tiles() (Tiled method)</a>
+</li>
       <li><a href="api/server/settings.html#visiomatic.server.config.settings.AppSettings.model_config">model_config (AppSettings attribute)</a>
 
       <ul>
@@ -491,7 +534,15 @@
 </li>
         <li><a href="api/server/settings.html#visiomatic.server.config.settings.ImageSettings.model_config">(ImageSettings attribute)</a>
 </li>
+        <li><a href="api/server/tiled.html#visiomatic.server.tiled.PixelModel.model_config">(PixelModel attribute)</a>
+</li>
+        <li><a href="api/server/tiled.html#visiomatic.server.tiled.PixelValueModel.model_config">(PixelValueModel attribute)</a>
+</li>
+        <li><a href="api/server/tiled.html#visiomatic.server.tiled.ProfileModel.model_config">(ProfileModel attribute)</a>
+</li>
         <li><a href="api/server/settings.html#visiomatic.server.config.settings.ServerSettings.model_config">(ServerSettings attribute)</a>
+</li>
+        <li><a href="api/server/tiled.html#visiomatic.server.tiled.TiledModel.model_config">(TiledModel attribute)</a>
 </li>
       </ul></li>
   </ul></td>
@@ -500,7 +551,13 @@
     module
 
       <ul>
+        <li><a href="api/server/cmd.html#module-visiomatic.cmd.start">visiomatic.cmd.start</a>
+</li>
+        <li><a href="api/server/app.html#module-visiomatic.server.app">visiomatic.server.app</a>
+</li>
         <li><a href="api/server/cache.html#module-visiomatic.server.cache">visiomatic.server.cache</a>
+</li>
+        <li><a href="api/server/config.html#module-visiomatic.server.config">visiomatic.server.config</a>
 </li>
         <li><a href="api/server/config.html#module-visiomatic.server.config.config">visiomatic.server.config.config</a>
 </li>
@@ -509,6 +566,8 @@
         <li><a href="api/server/settings.html#module-visiomatic.server.config.settings">visiomatic.server.config.settings</a>
 </li>
         <li><a href="api/server/image.html#module-visiomatic.server.image">visiomatic.server.image</a>
+</li>
+        <li><a href="api/server/tiled.html#module-visiomatic.server.tiled">visiomatic.server.tiled</a>
 </li>
         <li><a href="api/server/types.html#module-visiomatic.server.types.quantity">visiomatic.server.types.quantity</a>
 </li>
@@ -526,6 +585,18 @@
   </ul></td>
 </tr></table>
 
+<h2 id="O">O</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/server/cmd.html#visiomatic.cmd.start.open_browser_when_ready">open_browser_when_ready() (in module visiomatic.cmd.start)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/server/config.html#visiomatic.server.config.override">override() (in module visiomatic.server.config)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="P">P</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -537,6 +608,8 @@
 </li>
       <li><a href="api/server/config.html#visiomatic.server.config.config.Config.parse_config">parse_config() (Config method)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.pickledTiled">pickledTiled() (in module visiomatic.server.tiled)</a>
+</li>
       <li><a href="api/client/wcs.html#PIX">PIX() (class)</a>
 </li>
       <li><a href="api/client/wcs.html#PIX._projInit">PIX._projInit() (PIX method)</a>
@@ -545,6 +618,10 @@
 </li>
       <li><a href="api/client/wcs.html#PIX.unproject">PIX.unproject() (PIX method)</a>
 </li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.PixelModel">PixelModel (class in visiomatic.server.tiled)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.PixelValueModel">PixelValueModel (class in visiomatic.server.tiled)</a>
+</li>
       <li><a href="api/client/catalogs.html#ppmXL">ppmXL (None attribute)</a>
 </li>
       <li><a href="api/client/ui.html#preferencesUI">preferencesUI() (built-in function)</a>
@@ -552,6 +629,10 @@
       <li><a href="api/client/ui.html#PreferencesUI">PreferencesUI() (class)</a>
 </li>
       <li><a href="api/client/ui.html#PreferencesUI._initDialog">PreferencesUI._initDialog() (PreferencesUI method)</a>
+</li>
+      <li><a href="api/server/cache.html#visiomatic.server.cache.prepare_cache_directory">prepare_cache_directory() (in module visiomatic.server.cache)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.ProfileModel">ProfileModel (class in visiomatic.server.tiled)</a>
 </li>
       <li><a href="api/client/ui.html#profileUI">profileUI() (built-in function)</a>
 </li>
@@ -563,12 +644,12 @@
 </li>
       <li><a href="api/client/ui.html#ProfileUI._getDistanceString">ProfileUI._getDistanceString() (ProfileUI method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#ProfileUI._initDialog">ProfileUI._initDialog() (ProfileUI method)</a>
 </li>
       <li><a href="api/client/ui.html#ProfileUI._plotProfile">ProfileUI._plotProfile() (ProfileUI method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#ProfileUI._plotSpectrum">ProfileUI._plotSpectrum() (ProfileUI method)</a>
 </li>
       <li><a href="api/client/ui.html#ProfileUI._profileEnd">ProfileUI._profileEnd() (ProfileUI method)</a>
@@ -609,6 +690,8 @@
 </li>
       <li><a href="api/client/wcs.html#Projection.unproject">Projection.unproject() (Projection method)</a>
 </li>
+      <li><a href="api/server/cache.html#visiomatic.server.cache.ImageCache.prune">prune() (ImageCache method)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -637,18 +720,8 @@
 </li>
       <li><a href="api/client/ui.html#RegionUI.drawCallback">RegionUI.drawCallback() (RegionUI method)</a>
 </li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock.release_read">release_read() (SharedRWLock method)</a>
-</li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock.release_write">release_write() (SharedRWLock method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.LRUSharedRWCache.remove">remove() (LRUSharedRWCache method)</a>
-
-      <ul>
-        <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock.remove">(SharedRWLock method)</a>
-</li>
-      </ul></li>
       <li><a href="api/client/ui.html#reticle">reticle() (built-in function)</a>
 </li>
       <li><a href="api/client/ui.html#Reticle">Reticle() (class)</a>
@@ -693,20 +766,18 @@
 </li>
       <li><a href="api/server/config.html#visiomatic.server.config.fields.SField">SField() (in module visiomatic.server.config.fields)</a>
 </li>
-      <li><a href="api/server/cache.html#visiomatic.server.cache.SharedRWLock">SharedRWLock (class in visiomatic.server.cache)</a>
-</li>
       <li><a href="api/server/config.html#visiomatic.server.config.config.Config.show">show() (Config method)</a>
 </li>
       <li><a href="api/client/ui.html#sidebar">sidebar() (built-in function)</a>
 </li>
       <li><a href="api/client/ui.html#Sidebar">Sidebar() (class)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#Sidebar._addButton">Sidebar._addButton() (Sidebar method)</a>
 </li>
       <li><a href="api/client/ui.html#Sidebar._onClick">Sidebar._onClick() (Sidebar method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/ui.html#Sidebar._onCloseClick">Sidebar._onCloseClick() (Sidebar method)</a>
 </li>
       <li><a href="api/client/ui.html#Sidebar.addTab">Sidebar.addTab() (Sidebar method)</a>
@@ -723,11 +794,15 @@
 </li>
       <li><a href="api/client/ui.html#Sidebar.toggle">Sidebar.toggle() (Sidebar method)</a>
 </li>
+      <li><a href="api/client/catalogs.html#skybot">skybot (None attribute)</a>
+</li>
       <li><a href="api/client/ui.html#snapshotUI">snapshotUI() (built-in function)</a>
 </li>
       <li><a href="api/client/ui.html#SnapshotUI">SnapshotUI() (class)</a>
 </li>
       <li><a href="api/client/ui.html#SnapshotUI._initDialog">SnapshotUI._initDialog() (SnapshotUI method)</a>
+</li>
+      <li><a href="api/server/cmd.html#visiomatic.cmd.start.start_server">start_server() (in module visiomatic.cmd.start)</a>
 </li>
       <li><a href="api/server/types.html#visiomatic.server.types.quantity.str_to_quantity_array">str_to_quantity_array() (in module visiomatic.server.types.quantity)</a>
 </li>
@@ -747,10 +822,14 @@
 </li>
       <li><a href="api/client/catalogs.html#tgss">tgss (None attribute)</a>
 </li>
-      <li><a href="api/client/wcs.html#TPV">TPV() (class)</a>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.Tiled">Tiled (class in visiomatic.server.tiled)</a>
+</li>
+      <li><a href="api/server/tiled.html#visiomatic.server.tiled.TiledModel">TiledModel (class in visiomatic.server.tiled)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/client/wcs.html#TPV">TPV() (class)</a>
+</li>
       <li><a href="api/client/wcs.html#TPV._dRedToRed">TPV._dRedToRed() (TPV method)</a>
 </li>
       <li><a href="api/client/wcs.html#TPV._pixToRed">TPV._pixToRed() (TPV method)</a>
@@ -829,6 +908,8 @@
 </li>
       <li><a href="api/client/ui.html#UI.removeLayer">UI.removeLayer() (UI method)</a>
 </li>
+      <li><a href="api/client/catalogs.html#unWISE">unWISE (None attribute)</a>
+</li>
       <li><a href="api/server/config.html#visiomatic.server.config.config.Config.update_from_dict">update_from_dict() (Config method)</a>
 </li>
       <li><a href="api/client/catalogs.html#urat1">urat1 (None attribute)</a>
@@ -846,10 +927,31 @@
 </li>
       </ul></li>
       <li>
+    visiomatic.cmd.start
+
+      <ul>
+        <li><a href="api/server/cmd.html#module-visiomatic.cmd.start">module</a>
+</li>
+      </ul></li>
+      <li>
+    visiomatic.server.app
+
+      <ul>
+        <li><a href="api/server/app.html#module-visiomatic.server.app">module</a>
+</li>
+      </ul></li>
+      <li>
     visiomatic.server.cache
 
       <ul>
         <li><a href="api/server/cache.html#module-visiomatic.server.cache">module</a>
+</li>
+      </ul></li>
+      <li>
+    visiomatic.server.config
+
+      <ul>
+        <li><a href="api/server/config.html#module-visiomatic.server.config">module</a>
 </li>
       </ul></li>
       <li>
@@ -881,6 +983,13 @@
 </li>
       </ul></li>
       <li>
+    visiomatic.server.tiled
+
+      <ul>
+        <li><a href="api/server/tiled.html#module-visiomatic.server.tiled">module</a>
+</li>
+      </ul></li>
+      <li>
     visiomatic.server.types.quantity
 
       <ul>
@@ -904,14 +1013,14 @@
 </li>
       <li><a href="api/client/layers.html#VTileLayer._initTile">VTileLayer._initTile() (VTileLayer method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/layers.html#VTileLayer._isValidTile">VTileLayer._isValidTile() (VTileLayer method)</a>
 </li>
       <li><a href="api/client/layers.html#VTileLayer._readVisioKey">VTileLayer._readVisioKey() (VTileLayer method)</a>
 </li>
       <li><a href="api/client/layers.html#VTileLayer._refreshTileUrl">VTileLayer._refreshTileUrl() (VTileLayer method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/client/layers.html#VTileLayer._setAttr">VTileLayer._setAttr() (VTileLayer method)</a>
 </li>
       <li><a href="api/client/layers.html#VTileLayer.addTo">VTileLayer.addTo() (VTileLayer method)</a>
@@ -927,6 +1036,8 @@
       <li><a href="api/client/layers.html#VTileLayer.getTileSettingsURL">VTileLayer.getTileSettingsURL() (VTileLayer method)</a>
 </li>
       <li><a href="api/client/layers.html#VTileLayer.getTileUrl">VTileLayer.getTileUrl() (VTileLayer method)</a>
+</li>
+      <li><a href="api/client/layers.html#VTileLayer.isGrayscale">VTileLayer.isGrayscale() (VTileLayer method)</a>
 </li>
       <li><a href="api/client/layers.html#VTileLayer.metaload">VTileLayer.metaload (VTileLayer attribute)</a>
 </li>
@@ -1050,7 +1161,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    

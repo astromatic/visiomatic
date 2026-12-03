@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Layers &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>Layers &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/sphinx_js.css" />
@@ -16,7 +16,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -122,7 +122,7 @@
 <li><p><strong>options.contrast</strong> (<strong>number</strong>) -- Contrast factor.</p></li>
 <li><p><strong>options.colorSaturation</strong> (<strong>number</strong>) -- Color saturation for multi-channel data (0.0: B&amp;W, &gt;1.0: enhance).</p></li>
 <li><p><strong>options.gamma</strong> (<strong>number</strong>) -- Display gamma.</p></li>
-<li><p><strong>options.cMap</strong> (<strong>string</strong>) -- Colormap for single channels or channel combinations. Valid colormaps are <code class="docutils literal notranslate"><span class="pre">'grey'</span></code>, <code class="docutils literal notranslate"><span class="pre">'jet'</span></code>, <code class="docutils literal notranslate"><span class="pre">'cold'</span></code> and <code class="docutils literal notranslate"><span class="pre">'hot'</span></code>.</p></li>
+<li><p><strong>options.cMap</strong> (<strong>string</strong>) -- Colormap for single channels or channel combinations. Valid colormaps are <code class="docutils literal notranslate"><span class="pre">'grey'</span></code>, <code class="docutils literal notranslate"><span class="pre">'lsb'</span></code>, <code class="docutils literal notranslate"><span class="pre">'jet'</span></code>, <code class="docutils literal notranslate"><span class="pre">'cold'</span></code> and <code class="docutils literal notranslate"><span class="pre">'hot'</span></code>.</p></li>
 <li><p><strong>options.invertCMap</strong> (<strong>boolean</strong>) -- Invert Colormap or color mix (like a negative).</p></li>
 <li><p><strong>options.quality</strong> (<strong>number</strong>) -- JPEG encoding quality in percent.</p></li>
 <li><p><strong>options.mixingMode</strong> (<strong>string</strong>) -- Channel mixing mode. Valid modes are <code class="docutils literal notranslate"><span class="pre">'mono'</span></code> (single-channel) and <code class="docutils literal notranslate"><span class="pre">'color'</span></code>.</p></li>
@@ -245,7 +245,7 @@
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>*</strong> -- Decoded output.</p>
+<dd class="field-even"><p><strong>RegExpExecArray|null</strong> -- Match result.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -265,7 +265,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">https://github.com/Leaflet/Leaflet/issues/6659}</span></code></p></li>
+<li><p><a class="reference external" href="https://github.com/Leaflet/Leaflet/issues/6659">https://github.com/Leaflet/Leaflet/issues/6659</a></p></li>
 </ul>
 </div>
 </dd></dl>
@@ -278,7 +278,7 @@
 <dt class="field-odd">Arguments<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>attr</strong> (<strong>string</strong>) -- Name of the (numerical) layer attribute to be updated.</p></li>
-<li><p><strong>value</strong> -- New value.</p></li>
+<li><p><strong>value</strong> (<strong>any</strong>) -- New value.</p></li>
 <li><p><strong>fn</strong> (<strong>UI~layerCallback</strong>) -- Optional additional callback function.</p></li>
 </ul>
 </dd>
@@ -385,13 +385,24 @@
 </dd></dl>
 
 <dl class="js function">
+<dt class="sig sig-object js" id="VTileLayer.isGrayscale">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">VTileLayer</span></span><span class="p"><span class="pre">.</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">isGrayscale</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#VTileLayer.isGrayscale" title="Link to this definition"></a></dt>
+<dd><p>Whether the current channel settings produce grayscale tiles.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>boolean</strong></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="js function">
 <dt class="sig sig-object js" id="VTileLayer.redraw">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">VTileLayer</span></span><span class="p"><span class="pre">.</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">redraw</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#VTileLayer.redraw" title="Link to this definition"></a></dt>
 <dd><p>Redraw a tile without flickering.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">https://github.com/Leaflet/Leaflet/issues/6659}</span></code></p></li>
+<li><p><a class="reference external" href="https://github.com/Leaflet/Leaflet/issues/6659">https://github.com/Leaflet/Leaflet/issues/6659</a></p></li>
 </ul>
 </div>
 </dd></dl>
@@ -480,7 +491,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Config &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>Config &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/sphinx_js.css" />
@@ -16,7 +16,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -61,9 +61,11 @@
 <li class="toctree-l3 current"><a class="current reference internal" href="#">Config</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#visiomatic.server.config.config.Config"><code class="docutils literal notranslate"><span class="pre">Config</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#visiomatic.server.config.fields.SField"><code class="docutils literal notranslate"><span class="pre">SField()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#visiomatic.server.config.override"><code class="docutils literal notranslate"><span class="pre">override()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="settings.html">Settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="types.html">Types</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../client/index.html">JS client</a></li>
@@ -325,6 +327,36 @@ group are updated.</p>
 </dl>
 </dd></dl>
 
+<p id="module-visiomatic.server.config">Configure application.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="visiomatic.server.config.override">
+<span class="sig-name descname"><span class="pre">override</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></span><a class="reference internal" href="../../_modules/visiomatic/server/config.html#override"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#visiomatic.server.config.override" title="Link to this definition"></a></dt>
+<dd><p>Convenience function that returns the input value unless it is None,
+in which case the settings value from key is returned.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">override</span><span class="p">,</span> <span class="n">settings</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">settings</span><span class="p">[</span><span class="s1">'port'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">8009</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">override</span><span class="p">(</span><span class="s1">'port'</span><span class="p">,</span><span class="w"> </span><span class="mi">8080</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">8080</span>
+</pre></div>
+</div>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">override</span><span class="p">(</span><span class="s1">'port'</span><span class="p">,</span><span class="w"> </span><span class="kc">None</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="go">8009</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) -- Key to settings value.</p></li>
+<li><p><strong>value</strong> (<em>Any</em>) -- Input value.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>value</strong> (<em>Any</em>) -- Input value or settings value.</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
 
@@ -338,7 +370,7 @@ group are updated.</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    

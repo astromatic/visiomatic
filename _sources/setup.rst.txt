@@ -14,13 +14,11 @@ If you are only interested in using the default web client as a remote user, you
 Installation
 ============
 
-The easiest way to install |VisiOmatic| is from the shell, through |pip|_:
+|VisiOmatic| requires Python 3.10 or later. To install it with |pip|_:
 
 .. code-block:: console
 
-    $ pip install visiomatic
-
-If the command above does not work and your Operating System (OS) still comes with Python 2, try :program:`pip3` instead of |pip|.
+    $ python3 -m pip install visiomatic
 
 On recent systems, the vanilla ``pip install`` command may trigger an "externally managed environment" error, due to `a change in policy <https://peps.python.org/pep-0668/#implementation-notes>`_ to avoid conflicts between the Python package manager and that of your own operating system.
 In this case, you should first `set a virtual environment <https://docs.python.org/3/library/venv.html>`_ to run |VisiOmatic|, or even better, use the |pipx|_ package that will automatically do it for you:
@@ -224,20 +222,22 @@ Server options configure various aspects of the web server and its endpoints.
   By default, this is set to :param:`<install_dir>/client`.
 
 :param:`data_dir` `directory`
-  Set the root directory for data storage.
+  Set the root directory for images served by the API in multi-image mode.
+  Image paths must be relative to this directory. Symbolic links are allowed when they resolve to a file inside it.
+  Keep the served directory tree writable only by trusted users and services.
   The default is the current directory (:param:`.`).
 
 :param:`doc_dir` `directory`
   Specify the directory where HTML documentation is built and stored.
-  The default is :param:`<install_dir>/doc/build/html`.
+  The default is :param:`<install_dir>/doc/html`.
 
 :param:`doc_path` `path`
   Set the endpoint URL for accessing HTML documentation.
   The default path is :param:`/manual`.
 
 :param:`extra_dir` `directory`
-  Provide an additional directory for storing extra data.
-  The default is the current directory (:param:`.`).
+  Serve public static assets from this directory under :param:`/extra`.
+  The default is the bundled :param:`<install_dir>/extra` directory, which ships without assets. See :ref:`Section_ExtraAssets` for an example.
 
 :param:`max_region_tile_count` `integer`
   Set the maximum number of image tiles per snapshot.
@@ -279,6 +279,12 @@ Cache options manage how image data is cached for improved performance.
   Define the maximum number of images to store in the disk cache.
   The default is :param:`100`.
 
+:param:`max_image_cache_bytes` `integer`
+  Limit the resources used by each new image cache build. The default is 64 GiB (68,719,476,736 bytes).
+  The server compares the limit separately against the estimated decoded FITS data (eight bytes per pixel sample) and the combined size of the float32 mosaic and tile pyramid.
+  The output must also fit in the currently available cache disk space.
+  Set this budget for the host's available memory and disk space, allowing for concurrent workers and decoder overhead.
+
 :param:`max_cache_tile_count` `integer`
   Set the maximum number of image tiles to keep in the memory cache.
   The default is :param:`1000`.
@@ -286,11 +292,6 @@ Cache options manage how image data is cached for improved performance.
 :param:`max_open_files` `integer`:
   Specify the maximum number of files that can be opened simultaneously (between 100 and 1,000,000).
   The default is :param:`10000`.
-
-:param:`ultradict_cache_file` `filename`
-  Define the file name for the pickled cache dictionary shared across processes.
-  The default depends on the platform; on Linux it is :param:`/dev/shm/visiomatic_cache_dict.pkl`.
-
 
 .. _Section_SetupGuide:
 
@@ -348,6 +349,23 @@ For information, here is a possible example of a reverse-proxy configuration for
 The HTTPS certificate is obtained from the `LetsEncrypt <https://letsencrypt.org>`_ authority.
 In this example, the URL of the |VisiOmatic| client is ``https://myserver.com/vis/``, which means that |VisiOmatic| 's :param:`root_path` option should be set to :param:`/vis`.
 
+.. _Section_ExtraAssets:
+
+Serving public files under /extra/
+----------------------------------
+
+Use :param:`extra_dir` to publish files alongside the viewer, for example a survey logo
+referenced by a custom HTML template. Start the server with the directory containing the files:
+
+.. code-block:: console
+
+   $ visiomatic --extra_dir /srv/survey/public
+
+A file named ``images/logo.svg`` in that directory is then available at
+``http://localhost:8009/extra/images/logo.svg``. With the reverse proxy configuration above,
+its public URL is ``https://myserver.com/vis/extra/images/logo.svg``.
+Files placed here are public. Keep FITS images intended for the tile API in :param:`data_dir`.
+
 Tuning for performance
 ----------------------
 
@@ -360,13 +378,10 @@ Parallel processing
 `Parallel computing <https://en.wikipedia.org/wiki/Parallel_computing>`_ is one way to improve the tile-serving performance of the server.
 |VisiOmatic| uses both `multiprocessing <https://docs.python.org/3/library/multiprocessing.html>`_ and `multithreading <https://en.wikipedia.org/wiki/Thread_(computing)>`_ to parallelize the processing of images.
 
-.. attention::
-   Multiprocessing and multiple workers are currently available only on Linux, because of compatibility issues with some low-level libraries on macOS and Windows.
-
 .. _Section_Workers:
 
-The `multiprocessing` aspect involves several `worker` processes which are handled the task of processing the requests and serving the images.
-The number of `workers` can be set with the :param:`workers` option (4 per default on Linux).
+On Linux, macOS, and Windows, worker processes handle requests in parallel.
+The :param:`workers` option sets the number of processes and defaults to 4.
 The higher the number, the more processes are available to process requests in parallel, but the higher the memory usage.
 In the most extreme situation (as many images being cached as workers at a given time), the total memory usage in bytes may temporarily grow as high as :math:`4 \times \sum_{i=1}^{i \le n_W} n_{\rm pix}^{(i)}`, where
 :math:`n_W` is the number of `workers` and :math:`n_{\rm pix}^{(i)}` is the number of pixels in all channels in the :math:`i^{\rm th}` largest image to be served.
@@ -376,8 +391,8 @@ Finally, it is worth stressing that all systems but those equipped with the fast
 Limited I/O performance may somewhat be mitigated by the `page cache <https://en.wikipedia.org/wiki/Page_cache>`_ that comes with the OS, although this depends on the number of different images being served at a given time.
 Hence it is recommended to act with caution when increasing the number of `workers` to large values.
 
-`Multithreading` is used more sporadically at lower levels, for instance when generating cache data from |MEF|_ files.
-It is set by default to half the number of "CPUs" reported by the operating system (which is often the number of physical CPUs).
+`Multithreading` is used when processing |MEF|_ extensions and building large levels of the tile pyramid.
+The :param:`thread_count` option defaults to half the number of logical CPUs reported by the operating system.
 It is recommended to leave it unchanged, unless one intends to run several instances of |VisiOmatic| on the same machine.
 
 Image caches
@@ -410,11 +425,40 @@ Disk image cache
 """"""""""""""""
 The client requests managed by the server component do not deal directly with |FITS| image arrays.
 Instead, they get their data from tiled, multi-resolution image files stored in the |VisiOmatic| LRU disk cache.
-The cache data are generated on-the-fly and `memory-mapped <https://en.wikipedia.org/wiki/Memory-mapped_file>`_ by the server component.
-By default, up to 100 image files can be cached on disk.
-This limit may be increased or decreased using the :param:`max_cache_image_count` option.
+The server generates cache data on demand and reads it through `memory-mapped files <https://en.wikipedia.org/wiki/Memory-mapped_file>`_.
+Workers share the disk cache and can build different images concurrently. If several workers request the same uncached image, one worker builds it and the others reuse the result.
+Workers keep recently accessed arrays mapped in memory. When a cache entry is evicted or rebuilt, workers release the old mappings after their current reads finish.
+Workers check for changes to a source FITS file and update the disk cache's last-access timestamp at most about once per second per image.
+Two settings determine which images the disk cache can hold:
+
+* :param:`max_cache_image_count` sets how many images the cache retains (100 by default).
+* :param:`max_image_cache_bytes` sets the build limit for each individual image
+  (64 GiB by default). Both the estimated decoded FITS data and the combined size of the
+  mosaic and tile pyramid must fit separately within this limit. A compressed FITS file
+  can exceed it after decoding. The cache filesystem also needs room for the mosaic and pyramid.
+
+If an image request returns HTTP 413, the response identifies the failed size check.
+For example, on a host with sufficient memory and disk space, the following raises the
+per-image budget to 128 GiB:
+
+.. code-block:: console
+
+   $ visiomatic --max_image_cache_bytes 137438953472
 
 The directory path where the cached data are written and read can be specified with the :param:`cache_dir` option. The default path depends on the platform; on Linux, it is :param:`~/.cache/visiomatic`.
+
+Use the same :param:`cache_dir` on a persistent filesystem to reuse cached images across server restarts. Leave :param:`clear_cache` disabled.
+
+.. warning::
+
+   Keep the disk cache in a private directory owned by the account that runs |VisiOmatic|.
+   On Unix, |VisiOmatic| creates the directory with private permissions and sets trusted existing caches to mode ``0700`` at startup.
+   It rejects directories or cache entries that fail its ownership and access checks. Keep the cache under parent directories controlled by the service account or root.
+   On Windows, use an access control list that gives only the service account access to the cache.
+   Workers running under the same account can share this directory.
+   Each worker loads serialized Python metadata from the cache, so anyone who can modify those files can run code with the server account's privileges.
+   If the current cache may have been writable by an untrusted user or process, configure a new private directory and let |VisiOmatic| rebuild the cache from the source images.
+
 One should ensure that enough disk space is available for the cached data, knowing that an image with :math:`n_{\rm pix}` pixels uses about :math:`10\,n_{\rm pix}` bytes of cache disk space. 
 The read/write performance of the device that carries the cache directory largely defines the performance and responsiveness of the |VisiOmatic| server component.
 Hence make sure that the cache directory is located on the fastest `block device <https://en.wikipedia.org/wiki/Device_file#Block_devices>`_ the server machine has access too, ideally a local, recent `solid state drive <https://en.wikipedia.org/wiki/Solid-state_drive>`_.

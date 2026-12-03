@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>visiomatic.server.image &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>visiomatic.server.image &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_js.css" />
@@ -15,7 +15,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -250,26 +250,47 @@
 <span class="sd">            Shape of the mosaic (Python style).</span>
 <span class="sd">        """</span>
         
-        <span class="c1"># Compute signs of the pixel steps in x and 1</span>
-        <span class="n">xsign</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
-        <span class="n">ysign</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">data_x1</span><span class="p">,</span> <span class="n">data_x2</span><span class="p">,</span> <span class="n">data_y1</span><span class="p">,</span> <span class="n">data_y2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">datasec</span>
+        <span class="n">det_x1</span><span class="p">,</span> <span class="n">det_x2</span><span class="p">,</span> <span class="n">det_y1</span><span class="p">,</span> <span class="n">det_y2</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span>
+        <span class="n">xsign</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">det_x1</span> <span class="o">&lt;=</span> <span class="n">det_x2</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">ysign</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">det_y1</span> <span class="o">&lt;=</span> <span class="n">det_y2</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">data_size</span> <span class="o">=</span> <span class="p">(</span><span class="n">data_x2</span> <span class="o">-</span> <span class="n">data_x1</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">data_y2</span> <span class="o">-</span> <span class="n">data_y1</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">det_size</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">det_x2</span> <span class="o">-</span> <span class="n">det_x1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">det_y2</span> <span class="o">-</span> <span class="n">det_y1</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">data_x1</span> <span class="o">&lt;=</span> <span class="n">data_x2</span> <span class="o">&lt;=</span> <span class="n">width</span>
+                <span class="ow">and</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">data_y1</span> <span class="o">&lt;=</span> <span class="n">data_y2</span> <span class="o">&lt;=</span> <span class="n">height</span>
+                <span class="ow">and</span> <span class="p">(</span><span class="n">det_size</span> <span class="o">==</span> <span class="n">data_size</span> <span class="ow">or</span> <span class="n">det_size</span> <span class="o">==</span> <span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">))):</span>
+            <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Inconsistent DETSEC and/or DATASEC values in "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'EXTNAME'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unnamed HDU'</span><span class="p">)</span><span class="si">}</span><span class="s2">: "</span>
+                <span class="sa">f</span><span class="s2">"DETSEC=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="si">}</span><span class="s2">, DATASEC=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">datasec</span><span class="si">}</span><span class="s2">, "</span>
+                <span class="sa">f</span><span class="s2">"image size=</span><span class="si">{</span><span class="n">width</span><span class="si">}</span><span class="s2">x</span><span class="si">{</span><span class="n">height</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+
+        <span class="c1"># A full-raster DETSEC includes reference pixels or overscan. Map</span>
+        <span class="c1"># DATASEC into that footprint, keeping the original mosaic bounds.</span>
+        <span class="k">if</span> <span class="n">det_size</span> <span class="o">==</span> <span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">):</span>
+            <span class="n">det_x1</span> <span class="o">+=</span> <span class="n">xsign</span> <span class="o">*</span> <span class="p">(</span><span class="n">data_x1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">det_x2</span> <span class="o">-=</span> <span class="n">xsign</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">-</span> <span class="n">data_x2</span><span class="p">)</span>
+            <span class="n">det_y1</span> <span class="o">+=</span> <span class="n">ysign</span> <span class="o">*</span> <span class="p">(</span><span class="n">data_y1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">det_y2</span> <span class="o">-=</span> <span class="n">ysign</span> <span class="o">*</span> <span class="p">(</span><span class="n">height</span> <span class="o">-</span> <span class="n">data_y2</span><span class="p">)</span>
 
         <span class="c1"># Compute data and mosaic slices in Python format (y first, starts at 0)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dataslice</span> <span class="o">=</span> \
             <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> \
-            <span class="nb">slice</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">datasec</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">datasec</span><span class="p">[</span><span class="mi">3</span><span class="p">]),</span> \
-            <span class="nb">slice</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">datasec</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">datasec</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="nb">slice</span><span class="p">(</span><span class="n">data_y1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">data_y2</span><span class="p">),</span> \
+            <span class="nb">slice</span><span class="p">(</span><span class="n">data_x1</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">data_x2</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">detslice</span> <span class="o">=</span> \
             <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> \
             <span class="nb">slice</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="kc">None</span> <span class="k">if</span> <span class="p">(</span><span class="n">endy</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">ysign</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span> \
+                <span class="n">det_y1</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="p">(</span><span class="n">endy</span> <span class="o">:=</span> <span class="n">det_y2</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">ysign</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span> \
                     <span class="k">else</span> <span class="n">endy</span><span class="p">,</span>
                 <span class="n">ysign</span>
             <span class="p">),</span> \
             <span class="nb">slice</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="kc">None</span> <span class="k">if</span> <span class="p">(</span><span class="n">endx</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">detsec</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">xsign</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span> \
+                <span class="n">det_x1</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="kc">None</span> <span class="k">if</span> <span class="p">(</span><span class="n">endx</span> <span class="o">:=</span> <span class="n">det_x2</span> <span class="o">-</span> <span class="n">start</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">xsign</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span> \
                     <span class="k">else</span> <span class="n">endx</span><span class="p">,</span>
                 <span class="n">xsign</span>
             <span class="p">)</span>
@@ -378,7 +399,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>User Interface &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>User Interface &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/sphinx_js.css" />
@@ -16,7 +16,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -276,7 +276,7 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>className</strong> (<strong>string</strong>) -- Class name for the radio button.</p></li>
 <li><p><strong>parent</strong> (<strong>object</strong>) -- The parent element.</p></li>
-<li><p><strong>value</strong> -- Value associated with the radio button (e.g., button index or label).</p></li>
+<li><p><strong>value</strong> (<strong>any</strong>) -- Value associated with the radio button (e.g., button index or label).</p></li>
 <li><p><strong>checked</strong> (<strong>boolean</strong>) -- Initial status of the button.</p></li>
 <li><p><strong>title</strong> (<strong>string</strong>) -- Title of the button (for, e.g., display as a tooltip).</p></li>
 <li><p><strong>fn</strong> (<strong>UI~controlCallback</strong>) -- Callback function for when the button is pressed.</p></li>
@@ -420,7 +420,7 @@
 <dt class="field-odd">Arguments<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>element</strong> (<strong>object</strong>) -- Widget element.</p></li>
-<li><p><strong>value</strong> -- New value.</p></li>
+<li><p><strong>value</strong> (<strong>any</strong>) -- New value.</p></li>
 </ul>
 </dd>
 </dl>
@@ -549,7 +549,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">Leaflet</span> <span class="pre">API</span> <span class="pre">reference]{&#64;link</span> <span class="pre">https://leafletjs.com/reference.html#control}</span></code></p></li>
+<li><p><a class="reference external" href="https://leafletjs.com/reference.html#control">Leaflet API reference</a></p></li>
 </ul>
 </div>
 </dd></dl>
@@ -622,7 +622,7 @@
 
 <dl class="js function">
 <dt class="sig sig-object js" id="CatalogUI._loadCatalog">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">CatalogUI</span></span><span class="p"><span class="pre">.</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">_loadCatalog</span></span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templayer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">response</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#CatalogUI._loadCatalog" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">CatalogUI</span></span><span class="p"><span class="pre">.</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">_loadCatalog</span></span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templayer</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">response</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mirror</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jd</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#CatalogUI._loadCatalog" title="Link to this definition"></a></dt>
 <dd><p>Load catalog data and display the overlay layer.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Arguments<span class="colon">:</span></dt>
@@ -630,6 +630,8 @@
 <li><p><strong>catalog</strong> (<strong>Catalog</strong>) -- Catalog.</p></li>
 <li><p><strong>templayer</strong> (<strong>leaflet.Layer</strong>) -- &quot;Dummy&quot; layer to activate a spinner sign.</p></li>
 <li><p><strong>response</strong> (<strong>object</strong>) -- Response object from the fetch() request.</p></li>
+<li><p><strong>mirror</strong> (<strong>string</strong>) -- VizieR mirror selected when the query was made.</p></li>
+<li><p><strong>jd</strong> (<strong>Array.&lt;number&gt;</strong>) -- Julian date interval for the image used in the query.</p></li>
 </ul>
 </dd>
 </dl>
@@ -644,7 +646,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -678,7 +680,7 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>options</strong> (<strong>object</strong>) -- Options.</p></li>
 <li><p><strong>options.title</strong> (<strong>string</strong>) -- Title of the dialog window or panel.</p></li>
-<li><p><strong>options.color</strong> (<strong>'grey'|'jet'|'cool'|'hot'</strong>) -- Default color map in <code class="docutils literal notranslate"><span class="pre">'mono'</span></code> mixing mode.</p></li>
+<li><p><strong>options.color</strong> (<strong>'grey'|'lsb'|'jet'|'cool'|'hot'</strong>) -- Default color map in <code class="docutils literal notranslate"><span class="pre">'mono'</span></code> mixing mode.</p></li>
 <li><p><strong>options.mixingMode</strong> (<strong>'mono'|'color'</strong>) -- Mixing mode: single channel (<code class="docutils literal notranslate"><span class="pre">'mono'</span></code>) or color mix (<code class="docutils literal notranslate"><span class="pre">'color'</span></code>). Defaults to [layer settings]{&#64;link VTileLayer}.</p></li>
 </ul>
 </dd>
@@ -909,7 +911,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -957,7 +959,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">http://stackoverflow.com/a/7704305}.</span></code></p></li>
+<li><p><a class="reference external" href="http://stackoverflow.com/a/7704305">http://stackoverflow.com/a/7704305</a>.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -975,7 +977,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">http://stackoverflow.com/a/7704305}.</span></code></p></li>
+<li><p><a class="reference external" href="http://stackoverflow.com/a/7704305">http://stackoverflow.com/a/7704305</a>.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -987,7 +989,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">http://stackoverflow.com/a/7704305}.</span></code></p></li>
+<li><p><a class="reference external" href="http://stackoverflow.com/a/7704305">http://stackoverflow.com/a/7704305</a>.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1005,7 +1007,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">http://stackoverflow.com/a/7704305}.</span></code></p></li>
+<li><p><a class="reference external" href="http://stackoverflow.com/a/7704305">http://stackoverflow.com/a/7704305</a>.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1024,7 +1026,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">http://stackoverflow.com/a/7704305}.</span></code></p></li>
+<li><p><a class="reference external" href="http://stackoverflow.com/a/7704305">http://stackoverflow.com/a/7704305</a>.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1032,7 +1034,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1109,7 +1111,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1158,7 +1160,7 @@ layer.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1310,8 +1312,8 @@ layer.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">https://www.chartjs.org/chartjs-plugin-zoom/latest/guide/options.html}</span></code></p></li>
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference external" href="https://www.chartjs.org/chartjs-plugin-zoom/latest/guide/options.html">https://www.chartjs.org/chartjs-plugin-zoom/latest/guide/options.html</a></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1414,7 +1416,7 @@ layer.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -1466,7 +1468,7 @@ layer.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <ul class="simple">
-<li><p><code class="xref any docutils literal notranslate"><span class="pre">{&#64;link</span> <span class="pre">UI}</span> <span class="pre">for</span> <span class="pre">additional</span> <span class="pre">control</span> <span class="pre">options.</span></code></p></li>
+<li><p><a class="reference internal" href="#UI" title="UI"><code class="docutils literal notranslate"><span class="pre">UI</span></code></a> for additional control options.</p></li>
 </ul>
 </div>
 </dd></dl>
@@ -2239,7 +2241,7 @@ layer.</p>
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    

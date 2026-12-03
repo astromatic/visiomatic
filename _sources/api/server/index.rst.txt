@@ -11,4 +11,5 @@ Python server
    image
    config
    settings
+   types
 
