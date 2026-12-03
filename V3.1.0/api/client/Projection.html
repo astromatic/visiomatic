@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Class: Projection</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Class: Projection</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        <h2><span class="attribs"><span class="type-signature"></span></span>Projection<span class="signature">(header, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="Projection.html">Projection</a>}</span></h2>
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+
+    
+
+    
+    <h4 class="name" id="Projection"><span class="type-signature"></span>new Projection<span class="signature">(header, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="Projection.html">Projection</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Base class for the WCS (World Coordinate System) projections used in
+astronomy.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>header</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>JSON representation of the image header.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#projParam">projParam</a></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Projection options.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line109">line 109</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Instance of a projection.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="Projection.html">Projection</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+    
+    </div>
+
+    
+        <h3 class="subsection-title">Extends</h3>
+
+        
+
+
+    <ul>
+        <li>leaflet.Projection</li>
+    </ul>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id=".defaultProjParam"><span class="type-signature">(static) </span>defaultProjParam<span class="type-signature"> :<a href="global.html#projParam">projParam</a></span></h4>
+
+
+
+
+<div class="description">
+    <p>Default WCS projection parameters.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type"><a href="global.html#projParam">projParam</a></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line80">line 80</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._cpole"><span class="type-signature">(private, static) </span>_cpole<span class="signature">()</span><span class="type-signature"> &rarr; {leaflet.LatLng}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Set up the celestial pole coordinates of the projection
+(delta_p, alpha_p). projection._natpole() should be called first.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line374">line 374</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Celestial coordinates of the pole.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.LatLng</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._getCenter"><span class="type-signature">(private, static) </span>_getCenter<span class="signature">(proj)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Compute the pixel coordinates of the geometric image center.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>proj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="Projection.html">Projection</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Projection for pixel coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line330">line 330</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Pixel coordinates of the image center.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._invertCD"><span class="type-signature">(private, static) </span>_invertCD<span class="signature">(cd)</span><span class="type-signature"> &rarr; {Array.&lt;Array.&lt;number>>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Invert the <code>CD</code> Jacobian matrix of the linear part of the de-projection.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>cd</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;Array.&lt;number>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p><code>CD</code> Jacobian matrix.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line563">line 563</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Matrix inverse.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array.&lt;Array.&lt;number>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._multiToPix"><span class="type-signature">(private, static) </span>_multiToPix<span class="signature">(pnt)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert sliced (merged) coordinates to pixel coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>pnt</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.Point</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Sliced (merged) coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line544">line 544</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Pixel coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._natpole"><span class="type-signature">(private, static) </span>_natpole<span class="signature">()</span><span class="type-signature"> &rarr; {leaflet.LatLng}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Set up the native pole coordinates of the projection (theta_p, phi_p).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line348">line 348</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Latitude and longitude of the pole.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.LatLng</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._paramUpdate"><span class="type-signature">(private, static) </span>_paramUpdate<span class="signature">(paramSrc)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Update internal projection parameters from external properties.
+The internal projection parameter object is initialized if it does not
+exist.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>paramSrc</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#projParam">projParam</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Input projection parameters.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line153">line 153</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._phiThetaToRADec"><span class="type-signature">(private, static) </span>_phiThetaToRADec<span class="signature">(latlng)</span><span class="type-signature"> &rarr; {leaflet.LatLng}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert native coordinates to celestial coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>latlng</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.LagLng</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Native coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line427">line 427</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Celestial coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.LatLng</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._pixToMulti"><span class="type-signature">(private, static) </span>_pixToMulti<span class="signature">(pnt)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert pixel coordinates to sliced (merged) coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>pnt</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.Point</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pixel coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line525">line 525</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Sliced (merged) coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._pixToRed"><span class="type-signature">(private, static) </span>_pixToRed<span class="signature">(pix)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert pixel coordinates to reduced coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>pix</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.Point</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pixel coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line494">line 494</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Reduced coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._raDecToPhiTheta"><span class="type-signature">(private, static) </span>_raDecToPhiTheta<span class="signature">(latlng)</span><span class="type-signature"> &rarr; {leaflet.LatLng}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert celestial coordinates to native coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>latlng</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.LagLng</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Celestial coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line459">line 459</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Native coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.LatLng</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._readWCS"><span class="type-signature">(private, static) </span>_readWCS<span class="signature">(header)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Update internal projection parameters from an image header.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>header</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>JSON representation of the image header.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line213">line 213</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._redToPix"><span class="type-signature">(private, static) </span>_redToPix<span class="signature">(red)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Convert reduced coordinates to pixel coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>red</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.Point</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Reduced coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line510">line 510</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Pixel coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="._shiftWCS"><span class="type-signature">(private, static) </span>_shiftWCS<span class="signature">(projparam)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Correct projection parameters for data slicing.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>projparam</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#projParam">projParam</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Projection parameters.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line275">line 275</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".project"><span class="type-signature">(static) </span>project<span class="signature">(latlng)</span><span class="type-signature"> &rarr; {leaflet.Point}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Project world coordinates to pixel (image) coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>latlng</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.LatLng</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>World coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line296">line 296</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Pixel (image) coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.Point</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".unproject"><span class="type-signature">(static) </span>unproject<span class="signature">(pnt)</span><span class="type-signature"> &rarr; {leaflet.LatLng}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>De-project pixel (image) coordinates to world coordinates.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>pnt</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">leaflet.Point</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Pixel coordinates.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="crs_Projection.js.html">crs/Projection.js</a>, <a href="crs_Projection.js.html#line311">line 311</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>World coordinates.</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">leaflet.LatLng</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Namespaces</h3><ul><li><a href="VUtil.html">VUtil</a></li><li><a href="catalogs.html">catalogs</a></li></ul><h3>Classes</h3><ul><li><a href="AIT.html">AIT</a></li><li><a href="CAR.html">CAR</a></li><li><a href="CEA.html">CEA</a></li><li><a href="COE.html">COE</a></li><li><a href="Catalog.html">Catalog</a></li><li><a href="CatalogUI.html">CatalogUI</a></li><li><a href="CelSys.html">CelSys</a></li><li><a href="ChannelUI.html">ChannelUI</a></li><li><a href="Conical.html">Conical</a></li><li><a href="Coords.html">Coords</a></li><li><a href="Cylindrical.html">Cylindrical</a></li><li><a href="DocUI.html">DocUI</a></li><li><a href="Ellipse.html">Ellipse</a></li><li><a href="EllipseMarker.html">EllipseMarker</a></li><li><a href="ExtraMap.html">ExtraMap</a></li><li><a href="FlipsSwitch.html">FlipsSwitch</a></li><li><a href="FullScreen.html">FullScreen</a></li><li><a href="ImageUI.html">ImageUI</a></li><li><a href="MER.html">MER</a></li><li><a href="MOL.html">MOL</a></li><li><a href="PIX.html">PIX</a></li><li><a href="PixelValues.html">PixelValues</a></li><li><a href="PreferencesUI.html">PreferencesUI</a></li><li><a href="ProfileUI.html">ProfileUI</a></li><li><a href="Projection.html">Projection</a></li><li><a href="RGB.html">RGB</a></li><li><a href="RegionUI.html">RegionUI</a></li><li><a href="Reticle.html">Reticle</a></li><li><a href="Scale.html">Scale</a></li><li><a href="Sidebar.html">Sidebar</a></li><li><a href="SnapshotUI.html">SnapshotUI</a></li><li><a href="Spinbox.html">Spinbox</a></li><li><a href="TAN.html">TAN</a></li><li><a href="TPV.html">TPV</a></li><li><a href="UI.html">UI</a></li><li><a href="VTileLayer.html">VTileLayer</a></li><li><a href="WCS.html">WCS</a></li><li><a href="ZEA.html">ZEA</a></li><li><a href="Zenithal.html">Zenithal</a></li></ul><h3>Events</h3><ul><li><a href="VTileLayer.html#.event:channelupdate">channelupdate</a></li><li><a href="VTileLayer.html#.event:metaload">metaload</a></li></ul><h3>Global</h3><ul><li><a href="global.html#catalogUI">catalogUI</a></li><li><a href="global.html#channelUI">channelUI</a></li><li><a href="global.html#coords">coords</a></li><li><a href="global.html#docUI">docUI</a></li><li><a href="global.html#ellipse">ellipse</a></li><li><a href="global.html#ellipseMarker">ellipseMarker</a></li><li><a href="global.html#flipSwitch">flipSwitch</a></li><li><a href="global.html#fullScreen">fullScreen</a></li><li><a href="global.html#imageUI">imageUI</a></li><li><a href="global.html#pixelValues">pixelValues</a></li><li><a href="global.html#preferencesUI">preferencesUI</a></li><li><a href="global.html#profileUI">profileUI</a></li><li><a href="global.html#regionUI">regionUI</a></li><li><a href="global.html#reticle">reticle</a></li><li><a href="global.html#rgb">rgb</a></li><li><a href="global.html#scale">scale</a></li><li><a href="global.html#sidebar">sidebar</a></li><li><a href="global.html#skybotAngle">skybotAngle</a></li><li><a href="global.html#snapshotUI">snapshotUI</a></li><li><a href="global.html#spinbox">spinbox</a></li><li><a href="global.html#vTileLayer">vTileLayer</a></li><li><a href="global.html#wcs">wcs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 15:20:27 GMT+0000 (Coordinated Universal Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

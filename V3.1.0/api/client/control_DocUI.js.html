@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: control/DocUI.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: control/DocUI.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ #	This file part of:	VisiOmatic
+ * @file User Interface for the online documentation.
+
+ * @requires util/VUtil.js
+ * @requires control/UI.js
+
+ * @copyright (c) 2015-2023 CNRS/IAP/CFHT/SorbonneU
+ * @author Emmanuel Bertin &lt;bertin@cfht.hawaii.edu>
+*/
+import {
+	DomEvent,
+	DomUtil,
+	Util
+} from 'leaflet';
+
+import {VUtil} from '../util'
+import {UI} from './UI'
+
+
+export const DocUI = UI.extend( /** @lends DocUI */ {
+	options: {
+		title: 'Documentation',
+		pdflink: undefined,
+		collapsed: true,
+		position: 'topleft'
+	},
+
+	/**
+	 * Create a VisiOmatic dialog for the online documentation.
+
+	 * @extends UI
+	 * @memberof module:control/DocUI.js
+	 * @constructs
+	 * @param {string} [url] - Documentation URL.
+	 * @param {object} [options] - Options.
+
+	 * @param {string} [options.title='Documentation']
+	   Title of the dialog window or panel.
+
+	 * @param {string} [options.pdflink=undefined]
+	   URL of the PDF version of the documentation.
+
+	 * @see {@link UI} for additional control options.
+
+	 * @returns {DocUI} Instance of a VisiOmatic documentation user interface.
+	 */
+	initialize: function (url, options) {
+		Util.setOptions(this, options);
+
+		this._className = 'visiomatic-control';
+		this._id = 'visiomatic-doc';
+		this._sideClass = 'doc';
+		this._url = url;
+	},
+
+	/**
+	 * Initialize the documentation dialog.
+	 * @method
+	 * @static
+	 * @private
+	 */
+	_initDialog: function () {
+		const	_this = this,
+			className = this._className,
+			layer = this._layer,
+			frameBox = DomUtil.create(
+				'div',
+				this._className + '-framebox',
+				this._dialog
+		    ),
+			iframe = this._iframe = DomUtil.create(
+				'iframe',
+				this._className + '-doc',
+				frameBox
+			);
+		iframe.src = this._url;
+		iframe.frameborder = 0;
+
+		this._navHistory = [];
+		this._navPos = 1;
+		this._navIgnore = false;
+
+		DomEvent.on(iframe, 'load', this._onloadNav, this);
+
+		const	box = this._addDialogBox('visiomatic-doc-dialog'),
+			line = this._addDialogLine('Navigate:', box),
+			elem = this._addDialogElement(line);
+
+		this._homeButton = this._addButton(
+			className + '-button',
+			elem,
+			'home',
+			'Navigate home',
+			this._homeNav
+		);
+		this._backButton = this._addButton(
+			className + '-button',
+			elem,
+			'back',
+			'Navigate backward',
+			this._backNav
+		);
+		this._forwardButton = this._addButton(
+			className + '-button',
+			elem,
+			'forward',
+			'Navigate forward',
+			this._forwardNav
+		);
+
+		if (this.options.pdflink) {
+			const	pdfButton = this._addButton(
+				className + '-button',
+				elem,
+				'pdf',
+				'Download PDF version'
+			);
+			pdfButton.href = this.options.pdflink;
+		}
+	},
+
+	/**
+	 * Update navigation buttons.
+	 * @see {@link http://stackoverflow.com/a/7704305}.
+	 * @private
+	 * @param {number} newPos - Position in navigation history.
+	 */
+	_updateNav: function (newPos) {
+		if (newPos !== this._navPos) {
+			this._navPos = newPos;
+			this._navIgnore = true;
+			this._iframe.src = this._navHistory[this._navPos - 1];
+			this._disableNav();
+		}
+	},
+
+	/**
+	 * Disable navigation buttons on both sides of history positions.
+	 * @private
+	 */
+	_disableNav: function () {
+		// Enable / disable back button?
+		this._backButton.disabled = (this._navPos === 1);
+		// Enable / disable forward button?
+		this._forwardButton.disabled = (this._navPos >= this._navHistory.length);
+	},
+
+	/**
+	 * Navigate back in the IFrame.
+	 * @see {@link http://stackoverflow.com/a/7704305}.
+	 * @private
+	 */
+	_backNav: function () {
+		if (!this._backButton.disabled) {
+			this._updateNav(Math.max(1, this._navPos - 1));
+		}
+	},
+
+	/**
+	 * Navigate forward in the IFrame.
+	 * @see {@link http://stackoverflow.com/a/7704305}.
+	 * @private
+	 */
+	_forwardNav: function () {
+		if (!this._forwardButton.disabled) {
+			this._updateNav(Math.min(this._navHistory.length, this._navPos + 1));
+		}
+	},
+
+	/**
+	 * Navigate home in the IFrame.
+	 * @see {@link http://stackoverflow.com/a/7704305}.
+	 * @private
+	 */
+	_homeNav: function () {
+		if (!this._backButton.disabled) {
+			this._updateNav(1);
+		}
+	},
+
+	/**
+	 * Triggered on IFrame load.
+	 * @see {@link http://stackoverflow.com/a/7704305}.
+	 * @private
+	 */
+	_onloadNav: function (event) {
+		// Do specific things if the event is a page load
+		if (event.type == 'load') {
+			// Add listener for hashchanges on current page
+			DomEvent.on(this._iframe.contentWindow, 'hashchange', this._onloadNav, this);
+			// Force all external page links to open in new tab/window
+			const	as = this._iframe.contentDocument.getElementsByTagName('a');
+			for (var i = 0; i &lt; as.length; i++) {
+				if (VUtil.isExternal(as[i].href)) {
+					as[i].setAttribute('target', '_blank');
+				}
+			}
+		}
+
+		if (!this._navIgnore) {
+			const	href = this._iframe.contentWindow.location.href;
+			if (href !== this._navHistory[this._navPos - 1]) {
+				this._navHistory.splice(this._navPos, this._navHistory.length - this._navPos);
+				this._navHistory.push(href);
+				this._navPos = this._navHistory.length;
+				this._disableNav();
+			}
+		} else {
+			this._navIgnore = false;
+		}
+	}
+
+});
+
+/**
+ * Instantiate a VisiOmatic dialog for the online documentation.
+ * @function
+ * @param {string} [url] - Documentation URL.
+ * @param {object} [options] - Options: see {@link DocUI}
+ * @returns {DocUI} Instance of a VisiOmatic documentation user interface.
+ */
+export const docUI = function (url, options) {
+	return new DocUI(url, options);
+};
+
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Namespaces</h3><ul><li><a href="VUtil.html">VUtil</a></li><li><a href="catalogs.html">catalogs</a></li></ul><h3>Classes</h3><ul><li><a href="AIT.html">AIT</a></li><li><a href="CAR.html">CAR</a></li><li><a href="CEA.html">CEA</a></li><li><a href="COE.html">COE</a></li><li><a href="Catalog.html">Catalog</a></li><li><a href="CatalogUI.html">CatalogUI</a></li><li><a href="CelSys.html">CelSys</a></li><li><a href="ChannelUI.html">ChannelUI</a></li><li><a href="Conical.html">Conical</a></li><li><a href="Coords.html">Coords</a></li><li><a href="Cylindrical.html">Cylindrical</a></li><li><a href="DocUI.html">DocUI</a></li><li><a href="Ellipse.html">Ellipse</a></li><li><a href="EllipseMarker.html">EllipseMarker</a></li><li><a href="ExtraMap.html">ExtraMap</a></li><li><a href="FlipsSwitch.html">FlipsSwitch</a></li><li><a href="FullScreen.html">FullScreen</a></li><li><a href="ImageUI.html">ImageUI</a></li><li><a href="MER.html">MER</a></li><li><a href="MOL.html">MOL</a></li><li><a href="PIX.html">PIX</a></li><li><a href="PixelValues.html">PixelValues</a></li><li><a href="PreferencesUI.html">PreferencesUI</a></li><li><a href="ProfileUI.html">ProfileUI</a></li><li><a href="Projection.html">Projection</a></li><li><a href="RGB.html">RGB</a></li><li><a href="RegionUI.html">RegionUI</a></li><li><a href="Reticle.html">Reticle</a></li><li><a href="Scale.html">Scale</a></li><li><a href="Sidebar.html">Sidebar</a></li><li><a href="SnapshotUI.html">SnapshotUI</a></li><li><a href="Spinbox.html">Spinbox</a></li><li><a href="TAN.html">TAN</a></li><li><a href="TPV.html">TPV</a></li><li><a href="UI.html">UI</a></li><li><a href="VTileLayer.html">VTileLayer</a></li><li><a href="WCS.html">WCS</a></li><li><a href="ZEA.html">ZEA</a></li><li><a href="Zenithal.html">Zenithal</a></li></ul><h3>Events</h3><ul><li><a href="VTileLayer.html#.event:channelupdate">channelupdate</a></li><li><a href="VTileLayer.html#.event:metaload">metaload</a></li></ul><h3>Global</h3><ul><li><a href="global.html#catalogUI">catalogUI</a></li><li><a href="global.html#channelUI">channelUI</a></li><li><a href="global.html#coords">coords</a></li><li><a href="global.html#docUI">docUI</a></li><li><a href="global.html#ellipse">ellipse</a></li><li><a href="global.html#ellipseMarker">ellipseMarker</a></li><li><a href="global.html#flipSwitch">flipSwitch</a></li><li><a href="global.html#fullScreen">fullScreen</a></li><li><a href="global.html#imageUI">imageUI</a></li><li><a href="global.html#pixelValues">pixelValues</a></li><li><a href="global.html#preferencesUI">preferencesUI</a></li><li><a href="global.html#profileUI">profileUI</a></li><li><a href="global.html#regionUI">regionUI</a></li><li><a href="global.html#reticle">reticle</a></li><li><a href="global.html#rgb">rgb</a></li><li><a href="global.html#scale">scale</a></li><li><a href="global.html#sidebar">sidebar</a></li><li><a href="global.html#skybotAngle">skybotAngle</a></li><li><a href="global.html#snapshotUI">snapshotUI</a></li><li><a href="global.html#spinbox">spinbox</a></li><li><a href="global.html#vTileLayer">vTileLayer</a></li><li><a href="global.html#wcs">wcs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 15:20:27 GMT+0000 (Coordinated Universal Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -1,0 +1,612 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>visiomatic.server.app &mdash; VisiOmatic 3.1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_js.css" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/autodoc_pydantic.css" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/custom.css?v=3ff5e572" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            VisiOmatic
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../intro.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../overview.html">Technical overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../setup.html">Setup</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../interface.html">How to use VisiOmatic</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../references.html">References</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">VisiOmatic</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">visiomatic.server.app</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for visiomatic.server.app</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Application module</span>
+<span class="sd">"""</span>
+<span class="c1"># Copyright CFHT/CNRS/CEA/UParisSaclay</span>
+<span class="c1"># Licensed under the MIT licence</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span><span class="o">,</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">name</span> <span class="k">as</span> <span class="n">os_name</span><span class="p">,</span> <span class="n">path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sys</span><span class="w"> </span><span class="kn">import</span> <span class="n">modules</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">Pattern</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">cv2</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Query</span><span class="p">,</span> <span class="n">Request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">responses</span><span class="p">,</span> <span class="n">HTTPException</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.staticfiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">StaticFiles</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.templating</span><span class="w"> </span><span class="kn">import</span> <span class="n">Jinja2Templates</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.middleware.cors</span><span class="w"> </span><span class="kn">import</span> <span class="n">CORSMiddleware</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.encoders</span><span class="w"> </span><span class="kn">import</span> <span class="n">jsonable_encoder</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BeforeValidator</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">package</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.tiled</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageBuildLimitError</span><span class="p">,</span> <span class="n">colordict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.hdr</span><span class="w"> </span><span class="kn">import</span> <span class="n">HDR_ENCODER_REQUIRED</span><span class="p">,</span> <span class="n">hdr_available</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.transfer</span><span class="w"> </span><span class="kn">import</span> <span class="n">GrayTransfer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageCache</span><span class="p">,</span> <span class="n">ImageCacheError</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">settings</span>
+<span class="n">config_filename</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">config_filename</span>
+
+<span class="c1"># Prepare the RegExps; note that those with non-capturing groups do not</span>
+<span class="c1"># work with Rust</span>
+<span class="c1"># JTL (tile indices)</span>
+<span class="n">reg_jtl</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^(\d+),(\d+)$"</span>
+<span class="n">parse_jtl</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_jtl</span><span class="p">)</span>
+<span class="c1"># MINMAX (intensity range)</span>
+<span class="n">reg_minmax</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^(\d+):([+-]?(?:\d+(?:[.]\d*)?(?:[eE][+-]?\d+)?"</span> \
+    <span class="sa">r</span><span class="s2">"|[.]\d+(?:[eE][+-]?\d+)?)),([+-]?(?:\d+([.]\d*)"</span> \
+    <span class="sa">r</span><span class="s2">"?(?:[eE][+-]?\d+)?|[.]\d+(?:[eE][+-]?\d+)?))$"</span>
+<span class="n">parse_minmax</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_minmax</span><span class="p">)</span>
+<span class="c1"># MIX (mixing matrix)</span>
+<span class="n">reg_mix</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^(\d+):([+-]?\d+\.?\d*),([+-]?\d+\.?\d*),([+-]?\d+\.?\d*)$"</span>
+<span class="n">parse_mix</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_mix</span><span class="p">)</span> 
+<span class="c1"># PFL (image profile(s))</span>
+<span class="n">reg_pfl</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^([+-]?\d+),([+-]?\d+):([+-]?\d+),([+-]?\d+)$"</span>
+<span class="n">parse_pfl</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_pfl</span><span class="p">)</span>
+<span class="c1"># RGN (image region)</span>
+<span class="n">reg_rgn</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^([+-]?\d+),([+-]?\d+):([+-]?\d+),([+-]?\d+)$"</span>
+<span class="n">parse_rgn</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_rgn</span><span class="p">)</span>
+<span class="c1"># VAL (pixel value(s)</span>
+<span class="n">reg_val</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"^([+-]?\d+),([+-]?\d+)$"</span>
+<span class="n">parse_val</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">reg_val</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_pattern</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">pattern</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"string does not match </span><span class="si">{</span><span class="n">pattern</span><span class="si">}</span><span class="s2"> pattern"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span>
+
+
+<div class="viewcode-block" id="create_app">
+<a class="viewcode-back" href="../../../api/server/app.html#visiomatic.server.app.create_app">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_app</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">FastAPI</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Create FASTAPI application</span>
+<span class="sd">    """</span>
+
+    <span class="n">banner_template</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"banner_template"</span><span class="p">]</span>
+    <span class="n">base_template</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"base_template"</span><span class="p">]</span>
+    <span class="n">template_dir</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">settings</span><span class="p">[</span><span class="s2">"template_dir"</span><span class="p">])</span>
+    <span class="n">cache_dir</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">settings</span><span class="p">[</span><span class="s2">"cache_dir"</span><span class="p">])</span>
+    <span class="n">client_dir</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">settings</span><span class="p">[</span><span class="s2">"client_dir"</span><span class="p">])</span>
+    <span class="n">data_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="p">[</span><span class="s2">"data_dir"</span><span class="p">])</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">extra_dir</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">settings</span><span class="p">[</span><span class="s2">"extra_dir"</span><span class="p">])</span>
+    <span class="n">doc_dir</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"doc_dir"</span><span class="p">]</span>
+    <span class="n">doc_path</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"doc_path"</span><span class="p">]</span>
+    <span class="n">userdoc_url</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"userdoc_url"</span><span class="p">]</span>
+    <span class="n">api_path</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"api_path"</span><span class="p">]</span>
+    <span class="n">brightness</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"brightness"</span><span class="p">]</span>
+    <span class="n">contrast</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"contrast"</span><span class="p">]</span>
+    <span class="n">color_saturation</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"color_saturation"</span><span class="p">]</span>
+    <span class="n">gamma</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"gamma"</span><span class="p">]</span>
+    <span class="n">quality</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"quality"</span><span class="p">]</span>
+    <span class="n">tile_size</span> <span class="o">=</span> <span class="n">settings</span><span class="p">[</span><span class="s2">"tile_size"</span><span class="p">]</span>
+    <span class="n">image_argname</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">image_filename</span>
+
+    <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"uvicorn.error"</span><span class="p">)</span>
+
+    <span class="c1"># Provide an endpoint for the user's manual (if it exists)</span>
+    <span class="k">if</span> <span class="n">config_filename</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Configuration read from </span><span class="si">{</span><span class="n">config_filename</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Configuration file not found: </span><span class="si">{</span><span class="n">config_filename</span><span class="si">}</span><span class="s2">!"</span>
+        <span class="p">)</span>
+    <span class="n">cache</span> <span class="o">=</span> <span class="n">ImageCache</span><span class="p">(</span>
+        <span class="n">cache_dir</span><span class="p">,</span>
+        <span class="n">maxsize</span><span class="o">=</span><span class="n">settings</span><span class="p">[</span><span class="s2">"max_cache_image_count"</span><span class="p">],</span>
+        <span class="n">brightness</span><span class="o">=</span><span class="n">brightness</span><span class="p">,</span>
+        <span class="n">contrast</span><span class="o">=</span><span class="n">contrast</span><span class="p">,</span>
+        <span class="n">color_saturation</span><span class="o">=</span><span class="n">color_saturation</span><span class="p">,</span>
+        <span class="n">gamma</span><span class="o">=</span><span class="n">gamma</span><span class="p">,</span>
+        <span class="n">quality</span><span class="o">=</span><span class="n">quality</span><span class="p">,</span>
+        <span class="n">tilesize</span><span class="o">=</span><span class="n">tile_size</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">cache</span><span class="o">.</span><span class="n">prune</span><span class="p">(</span><span class="n">recover</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="nd">@asynccontextmanager</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">yield</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">cache</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
+        <span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">,</span>
+        <span class="n">title</span><span class="o">=</span><span class="n">package</span><span class="o">.</span><span class="n">title</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="n">package</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+        <span class="n">version</span><span class="o">=</span><span class="n">package</span><span class="o">.</span><span class="n">version</span><span class="p">,</span>
+        <span class="n">contact</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span>  <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">contact</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">contact</span><span class="p">[</span><span class="s1">'affiliation'</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="s2">"url"</span><span class="p">:</span>   <span class="n">package</span><span class="o">.</span><span class="n">url</span><span class="p">,</span>
+            <span class="s2">"email"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">contact</span><span class="p">[</span><span class="s1">'email'</span><span class="p">]</span>
+        <span class="p">},</span>
+        <span class="n">license_info</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">license_name</span><span class="p">,</span>
+            <span class="s2">"url"</span><span class="p">:</span>  <span class="n">package</span><span class="o">.</span><span class="n">license_url</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    origins = [</span>
+<span class="sd">        "http://halau.cfht.hawaii.edu",</span>
+<span class="sd">        "https://halau.cfht.hawaii.edu",</span>
+<span class="sd">        "http://halau",</span>
+<span class="sd">        "https://halau"</span>
+<span class="sd">    ]</span>
+
+<span class="sd">    app.add_middleware(</span>
+<span class="sd">        CORSMiddleware,</span>
+<span class="sd">        allow_origins=origins,</span>
+<span class="sd">        allow_credentials=True,</span>
+<span class="sd">        allow_methods=["*"],</span>
+<span class="sd">        allow_headers=["*"],</span>
+<span class="sd">    )</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># Provide a direct endpoint for static files (such as js and css)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span>
+        <span class="s2">"/client"</span><span class="p">,</span>
+        <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">client_dir</span><span class="p">),</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"client"</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Provide a direct endpoint for extra static data files (such as json files)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span>
+        <span class="s2">"/extra"</span><span class="p">,</span>
+        <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">extra_dir</span><span class="p">),</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"extra"</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Provide an endpoint for the user's manual (if it exists)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">doc_dir</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Default documentation found at </span><span class="si">{</span><span class="n">doc_dir</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">mount</span><span class="p">(</span>
+            <span class="n">doc_path</span><span class="p">,</span>
+            <span class="n">StaticFiles</span><span class="p">(</span><span class="n">directory</span><span class="o">=</span><span class="n">doc_dir</span><span class="p">),</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">"manual"</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Default documentation not found in </span><span class="si">{</span><span class="n">doc_dir</span><span class="si">}</span><span class="s2">!"</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Has the HTML documentation been compiled ?"</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"De-activating documentation URL in built-in web client."</span><span class="p">)</span>
+        <span class="n">userdoc_url</span> <span class="o">=</span> <span class="s2">""</span>
+
+    <span class="c1"># Instantiate templates</span>
+    <span class="n">templates</span> <span class="o">=</span> <span class="n">Jinja2Templates</span><span class="p">(</span>
+        <span class="n">directory</span><span class="o">=</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">src_dir</span><span class="p">,</span> <span class="n">template_dir</span><span class="p">)</span>
+    <span class="p">)</span>
+
+
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">api_path</span> <span class="o">+</span> <span class="s2">"/health"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"Web API"</span><span class="p">])</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_health</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        GET endpoint for server health check.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        response:  byte stream</span>
+<span class="sd">            Returns "ok" string if server is alive.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+
+
+    <span class="c1"># Tile endpoint</span>
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">api_path</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"services"</span><span class="p">])</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_visio</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span>
+            <span class="n">FIF</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+                <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">Query</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Image filename"</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">1024</span><span class="p">)</span>
+            <span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">obj</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Get image information instead of a tile"</span>
+                <span class="p">),</span>
+            <span class="n">BIN</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="mi">1</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Pixel Binning size"</span><span class="p">,</span>
+                <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                <span class="n">le</span><span class="o">=</span><span class="mi">65536</span>
+                <span class="p">),</span>
+            <span class="n">CHAN</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Channel index (mono-channel mode) or indices (measurements)"</span>
+                <span class="p">)]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">CMP</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">colordict</span><span class="o">.</span><span class="n">keys</span><span class="p">())]</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span> <span class="c1">#type: ignore</span>
+                <span class="s1">'grey'</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Name of the colormap"</span>
+                <span class="p">),</span>
+            <span class="n">CNT</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="n">contrast</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Relative contrast"</span><span class="p">,</span>
+                <span class="n">ge</span><span class="o">=</span><span class="mf">0.</span><span class="p">,</span>
+                <span class="n">le</span><span class="o">=</span><span class="mf">1000.</span>
+                <span class="p">),</span>
+            <span class="n">GAM</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="n">gamma</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Display gamma"</span><span class="p">,</span>
+                <span class="n">ge</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span>
+                <span class="n">le</span><span class="o">=</span><span class="mf">5.</span>
+                <span class="p">),</span>
+            <span class="n">INFO</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Get advanced image information instead of a tile"</span>
+                <span class="p">),</span>
+            <span class="n">INV</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Invert the colormap"</span>
+                <span class="p">),</span>
+            <span class="n">BRT</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="n">brightness</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Relative brightness"</span><span class="p">,</span>
+                <span class="n">ge</span><span class="o">=-</span><span class="mf">100.</span><span class="p">,</span>
+                <span class="n">le</span><span class="o">=</span><span class="mf">100.</span>
+                <span class="p">),</span>
+            <span class="n">QLT</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="n">quality</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"JPEG quality"</span><span class="p">,</span>
+                <span class="n">ge</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="n">le</span><span class="o">=</span><span class="mi">100</span>
+                <span class="p">),</span>
+            <span class="n">HDR</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">False</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Encode display tiles as Ultra HDR JPEG"</span>
+                <span class="p">),</span>
+            <span class="n">PIVOT</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"lower"</span><span class="p">,</span> <span class="s2">"sky"</span><span class="p">]</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="s2">"lower"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Contrast pivot"</span><span class="p">),</span>
+            <span class="n">TRANSFER</span><span class="p">:</span> <span class="n">GrayTransfer</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Grayscale contrast curve"</span>
+                <span class="p">),</span>
+            <span class="n">JTL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Tile coordinates"</span><span class="p">,</span>
+                <span class="n">min_length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+                <span class="n">max_length</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span>
+                <span class="p">),</span>
+            <span class="n">MINMAX</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+            	<span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="c1"># Trick to use a true Python regexp instead of Rust's</span>
+                <span class="c1"># on a list of strings</span>
+                <span class="n">BeforeValidator</span><span class="p">(</span>
+                    <span class="k">lambda</span> <span class="n">l</span><span class="p">:</span> <span class="p">[</span><span class="n">validate_pattern</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">parse_minmax</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">l</span><span class="p">]),</span>
+                <span class="n">Query</span><span class="p">(</span>
+                    <span class="n">title</span><span class="o">=</span><span class="s2">"Modified minimum and Maximum intensity ranges"</span><span class="p">,</span>
+                    <span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                    <span class="n">max_length</span><span class="o">=</span><span class="mi">100</span>
+                <span class="p">)]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">MIX</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span>
+                <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="c1"># Trick to use a true Python regexp instead of Rust's</span>
+                <span class="c1"># on a list of strings</span>
+                <span class="n">BeforeValidator</span><span class="p">(</span>
+                    <span class="k">lambda</span> <span class="n">l</span><span class="p">:</span> <span class="p">[</span><span class="n">validate_pattern</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">parse_mix</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">l</span><span class="p">]),</span>
+                <span class="n">Query</span><span class="p">(</span>
+                    <span class="n">title</span><span class="o">=</span><span class="s2">"Slice of the mixing matrix"</span><span class="p">,</span>
+                    <span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                    <span class="n">max_length</span><span class="o">=</span><span class="mi">100</span>
+                <span class="p">)]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">PFL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Get image profile(s)"</span><span class="p">,</span> 
+                <span class="n">min_length</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
+                <span class="n">max_length</span><span class="o">=</span><span class="mi">39</span><span class="p">,</span>
+                <span class="n">pattern</span><span class="o">=</span><span class="n">reg_pfl</span>
+                <span class="p">),</span>
+            <span class="n">RGN</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Get image region"</span><span class="p">,</span> 
+                <span class="n">min_length</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span>
+                <span class="n">max_length</span><span class="o">=</span><span class="mi">39</span><span class="p">,</span>
+                <span class="n">pattern</span><span class="o">=</span><span class="n">reg_rgn</span>
+                <span class="p">),</span>
+            <span class="n">VAL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="s2">"Pixel value(s)"</span><span class="p">,</span>
+                <span class="n">min_length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+                <span class="n">max_length</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+                <span class="n">pattern</span><span class="o">=</span><span class="n">reg_val</span>
+                <span class="p">)</span>
+            <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Tile endpoint of the web API: returns a JPEG tile at the requested position.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        response: bytes</span>
+<span class="sd">            Response containing the encoded JPEG image.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">FIF</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+			<span class="c1"># Just return the banner describing the service</span>
+            <span class="k">return</span> <span class="n">templates</span><span class="o">.</span><span class="n">TemplateResponse</span><span class="p">(</span>
+                <span class="n">request</span><span class="p">,</span>
+                <span class="n">banner_template</span><span class="p">,</span>
+                <span class="p">{</span>
+                    <span class="s2">"request"</span><span class="p">:</span> <span class="n">request</span><span class="p">,</span>
+                    <span class="s2">"root_path"</span><span class="p">:</span> <span class="n">request</span><span class="o">.</span><span class="n">scope</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root_path"</span><span class="p">),</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">image_argname</span><span class="p">:</span>
+            <span class="n">image_filename</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">image_argname</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">requested</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">FIF</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">requested</span><span class="o">.</span><span class="n">anchor</span> <span class="ow">or</span> <span class="s2">".."</span> <span class="ow">in</span> <span class="n">requested</span><span class="o">.</span><span class="n">parts</span> <span class="ow">or</span> <span class="p">(</span><span class="n">os_name</span> <span class="o">==</span> <span class="s2">"nt"</span> <span class="ow">and</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">FIF</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">FileNotFoundError</span>
+                <span class="n">candidate</span> <span class="o">=</span> <span class="p">(</span><span class="n">data_dir</span> <span class="o">/</span> <span class="n">requested</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">data_dir</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">candidate</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                    <span class="k">raise</span> <span class="ne">FileNotFoundError</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                    <span class="n">status_code</span><span class="o">=</span><span class="mi">404</span><span class="p">,</span>
+                    <span class="n">detail</span><span class="o">=</span><span class="p">[{</span>
+                        <span class="s2">"loc"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"FIF"</span><span class="p">],</span>
+                        <span class="s2">"msg"</span><span class="p">:</span> <span class="s2">"Image not found"</span><span class="p">,</span>
+                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"value_error.str"</span><span class="p">,</span>
+                    <span class="p">}],</span>
+                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+            <span class="n">image_filename</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">cache</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">image_filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">tiled</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_iipheaderstr</span><span class="p">()</span>
+                    <span class="k">return</span> <span class="n">responses</span><span class="o">.</span><span class="n">PlainTextResponse</span><span class="p">(</span><span class="n">resp</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">INFO</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_model</span><span class="p">()</span>
+                    <span class="k">return</span> <span class="n">responses</span><span class="o">.</span><span class="n">JSONResponse</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">jsonable_encoder</span><span class="p">(</span><span class="n">resp</span><span class="p">))</span>
+                <span class="k">elif</span> <span class="n">PFL</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">parse_pfl</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">PFL</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">resp</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_profiles</span><span class="p">(</span>
+                            <span class="n">CHAN</span><span class="p">,</span>
+                            <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">1</span><span class="p">])),</span>
+                            <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">3</span><span class="p">]))</span>
+                        <span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                            <span class="n">status_code</span><span class="o">=</span><span class="mi">422</span><span class="p">,</span>
+                            <span class="n">detail</span><span class="o">=</span><span class="p">[{</span><span class="s2">"loc"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"PFL"</span><span class="p">],</span> <span class="s2">"msg"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)}],</span>
+                        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+                    <span class="c1"># We use the ORJSON response to properly manage NaNs</span>
+                    <span class="k">return</span> <span class="n">responses</span><span class="o">.</span><span class="n">ORJSONResponse</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">jsonable_encoder</span><span class="p">(</span><span class="n">resp</span><span class="p">))</span>
+                <span class="k">elif</span> <span class="n">VAL</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">parse_val</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">VAL</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_pixel_values</span><span class="p">(</span>
+                        <span class="n">CHAN</span><span class="p">,</span>
+                        <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+                    <span class="p">)</span>
+                    <span class="k">return</span> <span class="n">responses</span><span class="o">.</span><span class="n">JSONResponse</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">jsonable_encoder</span><span class="p">(</span><span class="n">resp</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">JTL</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">RGN</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="c1"># No image data: return</span>
+                    <span class="k">return</span>
+                <span class="c1"># Update intensity cuts only if they correspond to the current channel</span>
+                <span class="n">minmax</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">MINMAX</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="p">[</span><span class="n">parse_minmax</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">m</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">MINMAX</span><span class="p">]</span>
+                    <span class="n">minmax</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+                        <span class="p">(</span>
+                            <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+                        <span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">resp</span>
+                    <span class="p">)</span>
+                <span class="n">mix</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">MIX</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="p">[</span><span class="n">parse_mix</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">m</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">MIX</span><span class="p">]</span>
+                    <span class="n">mix</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+                        <span class="p">(</span>
+                            <span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                            <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+                        <span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">resp</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="n">JTL</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">HDR</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">hdr_available</span><span class="p">():</span>
+                        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                            <span class="n">status_code</span><span class="o">=</span><span class="mi">501</span><span class="p">,</span>
+                            <span class="n">detail</span><span class="o">=</span><span class="n">HDR_ENCODER_REQUIRED</span><span class="p">,</span>
+                        <span class="p">)</span>
+                    <span class="c1"># Regular image tile</span>
+                    <span class="n">resp</span> <span class="o">=</span> <span class="n">parse_jtl</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">JTL</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">tl</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">nlevels</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="n">resp</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+                    <span class="k">if</span> <span class="n">tl</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">tl</span> <span class="o">=</span> <span class="mi">0</span>
+                    <span class="n">ti</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">resp</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+                    <span class="n">pix</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_encoded_tile</span><span class="p">(</span>
+                        <span class="n">tl</span><span class="p">,</span>
+                        <span class="n">ti</span><span class="p">,</span>
+                        <span class="n">channel</span><span class="o">=</span><span class="n">CHAN</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">CHAN</span> <span class="k">else</span> <span class="n">CHAN</span><span class="p">,</span>
+                        <span class="n">minmax</span><span class="o">=</span><span class="n">minmax</span><span class="p">,</span>
+                        <span class="n">mix</span><span class="o">=</span><span class="n">mix</span><span class="p">,</span>
+                        <span class="n">brightness</span><span class="o">=</span><span class="n">BRT</span><span class="p">,</span>
+                        <span class="n">contrast</span><span class="o">=</span><span class="n">CNT</span><span class="p">,</span>
+                        <span class="n">gamma</span><span class="o">=</span><span class="n">GAM</span><span class="p">,</span>
+                        <span class="n">colormap</span><span class="o">=</span><span class="n">CMP</span><span class="p">,</span>
+                        <span class="n">invert</span><span class="o">=</span><span class="p">(</span><span class="n">INV</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">),</span>
+                        <span class="n">quality</span><span class="o">=</span><span class="n">QLT</span><span class="p">,</span>
+                        <span class="n">hdr</span><span class="o">=</span><span class="n">HDR</span><span class="p">,</span>
+                        <span class="n">sky_contrast</span><span class="o">=</span><span class="p">(</span><span class="n">PIVOT</span> <span class="o">==</span> <span class="s2">"sky"</span><span class="p">),</span>
+                        <span class="n">gray_transfer</span><span class="o">=</span><span class="n">TRANSFER</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># has to be an image region</span>
+                    <span class="n">val</span> <span class="o">=</span> <span class="n">parse_pfl</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">RGN</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">pix</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_encoded_region</span><span class="p">(</span>
+                            <span class="p">((</span><span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">1</span><span class="p">])),</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">[</span><span class="mi">3</span><span class="p">]))),</span>
+                            <span class="n">BIN</span><span class="p">,</span>
+                            <span class="n">channel</span><span class="o">=</span><span class="n">CHAN</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">CHAN</span> <span class="k">else</span> <span class="n">CHAN</span><span class="p">,</span>
+                            <span class="n">minmax</span><span class="o">=</span><span class="n">minmax</span><span class="p">,</span>
+                            <span class="n">mix</span><span class="o">=</span><span class="n">mix</span><span class="p">,</span>
+                            <span class="n">brightness</span><span class="o">=</span><span class="n">BRT</span><span class="p">,</span>
+                            <span class="n">contrast</span><span class="o">=</span><span class="n">CNT</span><span class="p">,</span>
+                            <span class="n">gamma</span><span class="o">=</span><span class="n">GAM</span><span class="p">,</span>
+                            <span class="n">colormap</span><span class="o">=</span><span class="n">CMP</span><span class="p">,</span>
+                            <span class="n">invert</span><span class="o">=</span><span class="p">(</span><span class="n">INV</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">),</span>
+                            <span class="n">quality</span><span class="o">=</span><span class="n">QLT</span><span class="p">,</span>
+                            <span class="n">sky_contrast</span><span class="o">=</span><span class="p">(</span><span class="n">PIVOT</span> <span class="o">==</span> <span class="s2">"sky"</span><span class="p">),</span>
+                            <span class="n">gray_transfer</span><span class="o">=</span><span class="n">TRANSFER</span>
+                        <span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                            <span class="n">status_code</span><span class="o">=</span><span class="mi">501</span><span class="p">,</span>
+                            <span class="n">detail</span><span class="o">=</span><span class="p">[{</span>
+                                <span class="s2">"loc"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"RGN"</span><span class="p">],</span>
+                                <span class="s2">"msg"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">err</span><span class="p">)</span>
+                            <span class="p">}]</span>
+                        <span class="p">)</span>
+                <span class="k">return</span> <span class="n">responses</span><span class="o">.</span><span class="n">Response</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="n">pix</span><span class="p">,</span> <span class="n">media_type</span><span class="o">=</span><span class="s2">"image/jpeg"</span> <span class="k">if</span> <span class="n">JTL</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">HDR</span> <span class="k">else</span> <span class="s2">"image/jpg"</span>
+                <span class="p">)</span>
+        <span class="k">except</span> <span class="n">ImageBuildLimitError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                <span class="n">status_code</span><span class="o">=</span><span class="mi">413</span><span class="p">,</span>
+                <span class="n">detail</span><span class="o">=</span><span class="p">[{</span><span class="s2">"loc"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"FIF"</span><span class="p">],</span> <span class="s2">"msg"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)}],</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="k">except</span> <span class="n">ImageCacheError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span>
+                <span class="n">status_code</span><span class="o">=</span><span class="mi">404</span><span class="p">,</span>
+                <span class="n">detail</span><span class="o">=</span><span class="p">[{</span>
+                    <span class="s2">"loc"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"FIF"</span><span class="p">],</span>
+                    <span class="s2">"msg"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">data_dir</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="s2">""</span><span class="p">),</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"value_error.str"</span><span class="p">,</span>
+                <span class="p">}],</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+
+    <span class="c1"># VisiOmatic client endpoint</span>
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"UI"</span><span class="p">],</span> <span class="n">response_class</span><span class="o">=</span><span class="n">responses</span><span class="o">.</span><span class="n">HTMLResponse</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">visiomatic</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span>
+            <span class="n">image</span> <span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"example.fits"</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Main web user interface.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">templates</span><span class="o">.</span><span class="n">TemplateResponse</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span>
+            <span class="n">base_template</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s2">"request"</span><span class="p">:</span> <span class="n">request</span><span class="p">,</span>
+                <span class="s2">"root_path"</span><span class="p">:</span> <span class="n">request</span><span class="o">.</span><span class="n">scope</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"root_path"</span><span class="p">),</span>
+                <span class="s2">"api_path"</span><span class="p">:</span> <span class="n">api_path</span><span class="p">,</span>
+                <span class="s2">"doc_url"</span><span class="p">:</span> <span class="n">userdoc_url</span><span class="p">,</span>
+                <span class="s2">"image"</span><span class="p">:</span> <span class="n">image</span><span class="p">,</span>
+                <span class="s2">"package"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">title</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+        
+
+    <span class="k">return</span> <span class="n">app</span></div>
+
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

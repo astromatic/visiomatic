@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: control/RegionUI.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: control/RegionUI.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ #	This file part of:	VisiOmatic
+ * @file User Interface for region and Point of Interest PoI overlays.
+
+ * @requires util/VUtil.js
+ * @requires control/UI.js
+
+ * @copyright (c) 2014-2024 CNRS/IAP/CFHT/SorbonneU/CEA/AIM/UParisSaclay
+ * @author Emmanuel Bertin &lt;bertin@cfht.hawaii.edu>
+*/
+import {
+	DomEvent,
+	LatLng,
+	LayerGroup,
+	Util,
+	geoJson,
+	latLng,
+	marker
+} from 'leaflet';
+
+import {VUtil} from '../util';
+import {UI} from './UI';
+
+
+// Callback definitions
+/**
+ * Callback for custom drawing of a GeoJSON point feature.
+ * @callback RegionUI~drawCallback
+ * @param {object} feature - GeoJSON feature.
+ * @param {LatLng} latlng - World coordinates of the point.
+ */
+
+export const RegionUI = UI.extend( /** @lends RegionUI */ {
+
+	options: {
+		title: 'Region overlays',
+		color: '#00FFFF',
+		timeOut: 30,	// seconds
+		collapsed: true,
+		position: 'topleft'
+	},
+
+	/**
+	 * Region object.
+	 * @typedef region
+	 * @property {string} url
+	   URL for accessing the GeoJSON data.
+	 * @property {string} name
+	   Name of the region (as it will appear in the selection menu of the
+	   interface).
+	 * @property {string} [description]
+	   Description of the region (as it will appear in a popup marker on the
+	   overlay).
+	 * @property {number} index
+	   Position in the selection menu.
+	 * @property {RGB} [color]
+	   Default color of the region (as it will appear on the overlay).
+	 * @property {RGB} [style]
+	   Path options or the region (as it will appear on the overlay), except
+	   color.
+	 * @property {boolean} load
+	   Is the region loaded yet?
+	 * @property {RegionUI~drawCallback} [drawPoint]
+	   Callback function for custom drawing of a GeoJSON point feature.
+	 */
+
+	/**
+	 * Create a VisiOmatic dialog for overlaying region and Point of Interest
+	   (PoI).
+	 * @extends UI
+	 * @memberof module:control/RegionUI.js
+	 * @constructs
+	 * @param {region[]} [regions] - Regions to overlay.
+	 * @param {object} [options] - Options.
+
+	 * @param {string} [options.title='Region overlays']
+	   Title of the dialog window or panel.
+
+	 * @param {string} [options.color='#00FFFF']
+	   Default region overlay color.
+
+	 * @see {@link UI} for additional control options.
+
+	 * @returns {ProfileUI} Instance of a VisiOmatic profile and spectrum
+	   plotting user interface.
+	 */
+	initialize: function (regions, options) {
+		// Regions is an array of {url, name [, description]} objects
+		Util.setOptions(this, options);
+		this._className = 'visiomatic-control';
+		this._id = 'visiomatic-region';
+		this._layers = {};
+		this._handlingClick = false;
+		this._sideClass = 'region';
+		this._regions =	regions &amp;&amp; regions[0] ? regions : [];
+	},
+
+	/**
+	 * Initialize the region overlay dialog.
+	 * @private
+	 */
+	_initDialog: function () {
+		const	className = this._className,
+			regions = this._regions,
+			box = this._addDialogBox(),
+			line = this._addDialogLine('Regions:', box),
+			elem = this._addDialogElement(line),
+			colpick = this._addColorPicker(
+				className + '-color',
+				elem,
+				'region',
+				this.options.color,
+				'visiomaticRegion',
+				title='Click to set region color'
+			);
+
+		const	select = this._regionSelect = this._addSelectMenu(
+			this._className + '-select',
+			elem,
+			regions.map(function (o) { return o.name; }),
+			regions.map(function (o) { return (o.load ? true : false); }),
+			-1,
+			'Select region'
+		);
+
+		this._addButton(className + '-button',
+			this._addDialogElement(line),
+			'region',
+			'Display region',
+			function () {
+				// Ignore 'Choose region' entry
+				const	index = select.selectedIndex - 1;
+				if (index >= 0) {
+					const	region = this._regions[index];
+					region.color = colpick.value;
+					select.selectedIndex = 0;
+					select.opt[index].disabled = true;
+					this._getRegion(region, this.options.timeOut);
+				}
+			}
+		);
+
+		// Load regions that have the 'load' option set.
+		for (var index = 0; index &lt; regions.length; index++) {
+			var	region = regions[index];
+			region.index = index;
+			if (region.load === true) {
+				if (!region.color) {
+					region.color = this.options.color;
+				}
+				this._getRegion(regions[index], this.options.timeOut);
+			}
+		}
+	},
+
+	/**
+	 * Reset the region query dialog (do nothing actually).
+	 * @private
+	 */
+	_resetDialog: function () {
+	// Do nothing: no need to reset with layer changes
+	},
+
+	/**
+	 * Query a region.
+	 * @private
+	 * @param {region} region
+	   Region.
+	 * @param {number} [timeout]
+	   Query time out delay, in seconds. Defaults to no time out.
+	 */
+	_getRegion: function (region, timeout) {
+		const	_this = this,
+			map = this._map,
+			wcs = map.options.crs,
+		    templayer = new LayerGroup(null);
+
+		// Add a temporary "dummy" layer to activate a spinner sign
+		templayer.notReady = true;
+		this.addLayer(templayer, region.name);
+
+		VUtil.requestURL(region.url, 'loading ' + region.name + ' data',
+			function (context, httpRequest) {
+				_this._loadRegion(region, templayer, context, httpRequest);
+			}, this, this.options.timeOut);
+	},
+
+	/**
+	 * Load region data and display the overlay layer.
+	 * @private
+	 * @param {region} region
+	   Region.
+	 * @param {leaflet.Layer} templayer
+	   "Dummy" layer to activate a spinner sign.
+	 * @param {object} self
+	   Calling control object (``this``).
+	 * @param {object} httpRequest
+	   HTTP request.
+	 */
+	_loadRegion: function (region, templayer, _this, httpRequest) {
+		if (httpRequest.readyState === 4) {
+			if (httpRequest.status === 200) {
+				const	wcs = _this._map.options.crs,
+					response = httpRequest.responseText,
+					geoRegion = geoJson(
+						JSON.parse(response), {
+							onEachFeature: function (feature, layer) {
+								if (feature.properties &amp;&amp; feature.properties.description) {
+									layer.bindPopup(feature.properties.description);
+								} else if (region.description) {
+									layer.bindPopup(region.description);
+								}
+							},
+							coordsToLatLng: function (coords) {
+								return new LatLng(coords[1], coords[0], coords[2]);
+							},
+							style: function (feature) {
+								return region.style?
+								Object.assign(region.style, {color: region.color})
+								: {color: region.color, weight: 2};
+							},
+							pointToLayer: function (feature, latlng) {
+								return region.drawPoint ?
+									region.drawPoint(feature, latlng) : marker(latlng);
+							}
+						}
+					);
+				geoRegion.nameColor = region.color;
+				geoRegion.addTo(_this._map);
+				_this.removeLayer(templayer);
+				_this.addLayer(geoRegion, region.name, region.index);
+				DomEvent.on(geoRegion, 'trash', function (e) {
+					if (e.index || e.index === 0) {
+						_this._regionSelect.opt[e.index].disabled = false;
+					}
+				}, _this);
+			} else {
+				if (httpRequest.status !== 0) {
+					alert('Error ' + httpRequest.status + ' while downloading ' +
+					  region.url + '.');
+				}
+				_this.removeLayer(templayer);
+				_this._regionSelect.opt[region.index].disabled = false;
+			}
+		}
+	}
+
+});
+
+/**
+ * Instantiate a VisiOmatic dialog for region overlays.
+ * @function
+ * @param {region[]} [regions] - Regions to overlay.
+ * @param {object} [options] - Options.
+ * @returns {RegionUI} Instance of a VisiOmatic region interface.
+ */
+export const regionUI = function (regions, options) {
+	return new RegionUI(regions, options);
+};
+
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Namespaces</h3><ul><li><a href="VUtil.html">VUtil</a></li><li><a href="catalogs.html">catalogs</a></li></ul><h3>Classes</h3><ul><li><a href="AIT.html">AIT</a></li><li><a href="CAR.html">CAR</a></li><li><a href="CEA.html">CEA</a></li><li><a href="COE.html">COE</a></li><li><a href="Catalog.html">Catalog</a></li><li><a href="CatalogUI.html">CatalogUI</a></li><li><a href="CelSys.html">CelSys</a></li><li><a href="ChannelUI.html">ChannelUI</a></li><li><a href="Conical.html">Conical</a></li><li><a href="Coords.html">Coords</a></li><li><a href="Cylindrical.html">Cylindrical</a></li><li><a href="DocUI.html">DocUI</a></li><li><a href="Ellipse.html">Ellipse</a></li><li><a href="EllipseMarker.html">EllipseMarker</a></li><li><a href="ExtraMap.html">ExtraMap</a></li><li><a href="FlipsSwitch.html">FlipsSwitch</a></li><li><a href="FullScreen.html">FullScreen</a></li><li><a href="ImageUI.html">ImageUI</a></li><li><a href="MER.html">MER</a></li><li><a href="MOL.html">MOL</a></li><li><a href="PIX.html">PIX</a></li><li><a href="PixelValues.html">PixelValues</a></li><li><a href="PreferencesUI.html">PreferencesUI</a></li><li><a href="ProfileUI.html">ProfileUI</a></li><li><a href="Projection.html">Projection</a></li><li><a href="RGB.html">RGB</a></li><li><a href="RegionUI.html">RegionUI</a></li><li><a href="Reticle.html">Reticle</a></li><li><a href="Scale.html">Scale</a></li><li><a href="Sidebar.html">Sidebar</a></li><li><a href="SnapshotUI.html">SnapshotUI</a></li><li><a href="Spinbox.html">Spinbox</a></li><li><a href="TAN.html">TAN</a></li><li><a href="TPV.html">TPV</a></li><li><a href="UI.html">UI</a></li><li><a href="VTileLayer.html">VTileLayer</a></li><li><a href="WCS.html">WCS</a></li><li><a href="ZEA.html">ZEA</a></li><li><a href="Zenithal.html">Zenithal</a></li></ul><h3>Events</h3><ul><li><a href="VTileLayer.html#.event:channelupdate">channelupdate</a></li><li><a href="VTileLayer.html#.event:metaload">metaload</a></li></ul><h3>Global</h3><ul><li><a href="global.html#catalogUI">catalogUI</a></li><li><a href="global.html#channelUI">channelUI</a></li><li><a href="global.html#coords">coords</a></li><li><a href="global.html#docUI">docUI</a></li><li><a href="global.html#ellipse">ellipse</a></li><li><a href="global.html#ellipseMarker">ellipseMarker</a></li><li><a href="global.html#flipSwitch">flipSwitch</a></li><li><a href="global.html#fullScreen">fullScreen</a></li><li><a href="global.html#imageUI">imageUI</a></li><li><a href="global.html#pixelValues">pixelValues</a></li><li><a href="global.html#preferencesUI">preferencesUI</a></li><li><a href="global.html#profileUI">profileUI</a></li><li><a href="global.html#regionUI">regionUI</a></li><li><a href="global.html#reticle">reticle</a></li><li><a href="global.html#rgb">rgb</a></li><li><a href="global.html#scale">scale</a></li><li><a href="global.html#sidebar">sidebar</a></li><li><a href="global.html#skybotAngle">skybotAngle</a></li><li><a href="global.html#snapshotUI">snapshotUI</a></li><li><a href="global.html#spinbox">spinbox</a></li><li><a href="global.html#vTileLayer">vTileLayer</a></li><li><a href="global.html#wcs">wcs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 15:20:27 GMT+0000 (Coordinated Universal Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
