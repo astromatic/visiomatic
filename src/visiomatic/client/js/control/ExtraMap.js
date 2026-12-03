@@ -165,6 +165,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 		this._extraMap = new Map(this._container, {
 			attributionControl: false,
 			grayTransfer: map.options.grayTransfer,
+			skyContrast: map.options.skyContrast,
 			zoomControl: false,
 			zoomAnimation: this.options.zoomAnimation,
 			autoToggleDisplay: this.options.autoToggleDisplay,
@@ -174,6 +175,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 			boxZoom: !this._isZoomLevelFixed()
 		});
 		this._layer.addTo(this._extraMap);
+		map.on('contrastpivotchange', this._updateContrastPivot, this);
 		map.on('graytransferchange', this._updateGrayTransfer, this);
 
 		// These bools are used to prevent infinite loops of the two maps
@@ -218,12 +220,20 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 	 * @param {leaflet.map} [map] - The parent map.
 	 */
 	onRemove: function (map) {
+		map.off('contrastpivotchange', this._updateContrastPivot, this);
 		map.off('graytransferchange', this._updateGrayTransfer, this);
 		this._mainMap.off('moveend', this._onMainMapMoved, this);
 		this._mainMap.off('move', this._onMainMapMoving, this);
 		this._extraMap.off('moveend', this._onExtraMapMoved, this);
 
 		this._extraMap.removeLayer(this._layer);
+	},
+
+	_updateContrastPivot: function () {
+		this._extraMap.options.skyContrast = this._mainMap.options.skyContrast;
+		if (this._layer.visio?.skyContrastAvailable) {
+			TileLayer.prototype.redraw.call(this._layer);
+		}
 	},
 
 	_updateGrayTransfer: function () {

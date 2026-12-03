@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import glob, math, pickle
 from concurrent.futures import ThreadPoolExecutor
+from functools import cached_property
 from hashlib import sha256
 
 from methodtools import lru_cache #type: ignore
@@ -39,8 +40,21 @@ MAX_PROFILE_VALUES = 262_144
 _PROFILE_COORDINATES = np.iinfo(np.intp)
 
 
+def _lsb_palette() -> np.ndarray:
+    """Map default display levels back to clipped MADs above the sky."""
+    level = np.arange(256) / 255.0
+    above_sky = 402.0 * level ** 2.2 - 2.0
+    dark = -np.expm1(-np.maximum(2.0 - above_sky, 0.0) / 2.7)
+    bright = np.arcsinh(np.maximum(above_sky - 2.0, 0.0) / 5.0) / np.arcsinh(398.0 / 5.0)
+    gray = np.rint(255.0 * (dark + bright)).astype(np.uint8)
+    # Anchor black at the palette entry selected for sky + 2 MAD.
+    gray[31] = 0
+    return np.repeat(gray[:, None, None], 3, axis=2)
+
+
 colordict = {
     'grey': cv2.COLORMAP_BONE, # equivalent to grayscale
+    'lsb': _lsb_palette(),
     'jet': cv2.COLORMAP_JET,
     'cold': cv2.COLORMAP_COOL, # cold actually corresponds to COOL
     'cool': cv2.COLORMAP_COOL,
@@ -51,13 +65,33 @@ colordict = {
 
 # Convert the existing sRGB palettes once for display-linear HDR rendering.
 _linear_palette = np.arange(256, dtype=np.uint8).reshape(256, 1)
+# Linear RGB at maximum headroom, before scaling by highlight intensity.
+_highlight_colors = {
+    'jet': (1.0, 0.85, 0.35),  # dark red through orange to pale yellow
+    'cool': (1.0, 0.55, 1.0),  # magenta to pale pink
+    'lsb': (1.0, 1.0, 1.0),
+    'hot': (1.0, 1.0, 1.0),    # white throughout the highlights
+}
 hdr_colormaps = {}
 for _name, _code in colordict.items():
     if _name == 'grey':
         continue
     _rgb = cv2.applyColorMap(_linear_palette, _code)[:, 0, ::-1].astype(np.float32) / 255.0
-    hdr_colormaps[_name] = srgb_to_linear(_rgb)
+    hdr_colormaps[_name] = np.vstack((
+        srgb_to_linear(_rgb), np.asarray(_highlight_colors['cool' if _name == 'cold' else _name], dtype=np.float32)
+    ))
 
+
+def _hdr_colormap(name: str, tone: np.ndarray, headroom: np.ndarray) -> np.ndarray:
+    """Interpolate the SDR palette and its highlight extension in linear light."""
+    # Indices 0 through 255 are the original colors. The final interval spans
+    # the full HDR range, starting at the same endpoint in either polarity.
+    position = 255.0 * tone + (headroom - 1.0) / (HDR_HEADROOM - 1.0)
+    lower = np.minimum(position.astype(np.intp), 255)
+    fraction = (position - lower).astype(np.float32)[..., None]
+    palette = hdr_colormaps[name]
+    start = palette[lower]
+    return (start + fraction * (palette[lower + 1] - start)) * headroom[..., None]
 
 
 class ImageBuildLimitError(ValueError):
@@ -167,6 +201,7 @@ class TiledModel(BaseModel):
     quality: int
     hdr_available: bool = False
     gray_transfer_available: bool = True
+    sky_contrast_available: bool = True
     header: dict
     images: List[ImageModel]
 
@@ -556,6 +591,13 @@ class Tiled(object):
         return string
 
 
+    @cached_property
+    def _contrast_background(self) -> np.ndarray:
+        """Combine per-detector sky estimates already stored in the image cache."""
+        levels = np.ma.masked_invalid([image.background_level for image in self.images])
+        return np.ma.median(levels, axis=0).filled(np.nan)
+
+
     def convert_tile(
             self,
             tile: np.ndarray,
@@ -568,7 +610,8 @@ class Tiled(object):
             colormap: str = 'grey',
             invert: bool = False,
             hdr: bool = False,
-            gray_transfer: GrayTransfer | None = None) -> np.ndarray:
+            gray_transfer: GrayTransfer | None = None,
+            sky_contrast: bool = False) -> np.ndarray:
         """
         Process the dynamic range of a tile.
         
@@ -589,7 +632,7 @@ class Tiled(object):
         gamma:  float, optional
             Inverse tile display gamma.
         colormap: str, optional
-            Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
+            Colormap: 'grey' (default), 'lsb', 'jet', 'cold', or 'hot'.
         invert: bool, optional
             Invert the colormap.
         hdr: bool, optional
@@ -610,6 +653,8 @@ class Tiled(object):
            gamma = self.gamma
         invgamma = 1./gamma if gamma > 0.01 else 0.01
         gray_mix = False
+        # The legacy lower-cut pivot also scales the brightness offset.
+        offset = 0.01 * brightness * (1.0 if sky_contrast else contrast)
         if channel is not None:
             # Mono mode
             chan = channel - 1
@@ -618,7 +663,10 @@ class Tiled(object):
                 else self.minmax[chan]
             fac = cminmax[1] - cminmax[0]
             fac = contrast / fac if fac > 0. else self.maxfac
-            offset = 0.01 * contrast * brightness
+            if sky_contrast and contrast != 1.0 and cminmax[1] > cminmax[0]:
+                sky = self._contrast_background[chan]
+                if np.isfinite(sky):
+                    offset += (1.0 - contrast) * (sky - cminmax[0]) / (cminmax[1] - cminmax[0])
             ctile = np.nan_to_num(
                 tile[chan] - cminmax[0], nan=0., copy=False
             ) * fac + offset
@@ -630,9 +678,13 @@ class Tiled(object):
                 iminmax = np.array(minmax, dtype=int)[:, 0] - 1
                 cminmax[iminmax] = np.array(minmax, dtype=np.float32)[:, 1:]
             fac = cminmax[:,1] - cminmax[:,0]
+            if sky_contrast and contrast != 1.0:
+                sky = self._contrast_background
+                pivot = np.divide(sky - cminmax[:,0], fac, out=np.zeros_like(fac),
+                                  where=(fac > 0) & np.isfinite(sky))
+                offset = offset + ((1.0 - contrast) * pivot)[:, None, None]
        	    fac[fac <= 0] = self.maxfac
             fac = (contrast / fac).reshape(self.nchannels, 1, 1)
-            offset = 0.01 * contrast * brightness
             ctile = np.nan_to_num(
                 tile - cminmax[:,0].reshape(self.nchannels, 1, 1),
                 nan=0.,
@@ -677,8 +729,7 @@ class Tiled(object):
                     tone = np.power(ctile, invgamma)
                 if channel is not None:
                     if colormap != 'grey':
-                        levels = 255 - (255.49 * tone).astype(np.uint8)
-                        return hdr_colormaps[colormap][levels] * headroom[:, :, np.newaxis]
+                        return _hdr_colormap(colormap, 1.0 - tone, headroom)
                     tone, headroom = tone[:, :, np.newaxis], headroom[:, :, np.newaxis]
                 return srgb_to_linear(1.0 - tone) * headroom
 
@@ -689,9 +740,8 @@ class Tiled(object):
             if channel is not None:
                 if colormap == 'grey':
                     return ctile[:, :, np.newaxis]
-                # Continue above the colormap endpoint at its brightest hue.
-                levels = (255.49 * np.power(np.minimum(ctile, 1.0), 1.0 / 2.2)).astype(np.uint8)
-                return hdr_colormaps[colormap][levels] * np.maximum(ctile[:, :, np.newaxis], 1.0)
+                tone = np.power(np.minimum(ctile, 1.0), 1.0 / 2.2)
+                return _hdr_colormap(colormap, tone, np.maximum(ctile, 1.0))
             return ctile
 
         if gray_transfer is not None and grayscale:
@@ -798,6 +848,7 @@ class Tiled(object):
             invert: bool = False,
             hdr: bool = False,
             gray_transfer: GrayTransfer | None = None,
+            sky_contrast: bool = False,
             **_:  Any) -> np.ndarray:
         """
         Compute a gray-level or color image raster from a tile.
@@ -819,7 +870,7 @@ class Tiled(object):
         gamma:  float, optional
             Inverse tile display gamma.
         colormap: str, optional
-            Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
+            Colormap: 'grey' (default), 'lsb', 'jet', 'cold', or 'hot'.
         invert: bool, optional
             Invert the colormap.
         hdr: bool, optional
@@ -858,7 +909,8 @@ class Tiled(object):
             colormap=colormap,
             invert=invert,
             hdr=hdr,
-            gray_transfer=gray_transfer
+            gray_transfer=gray_transfer,
+            sky_contrast=sky_contrast
         )
 
 
@@ -879,7 +931,7 @@ class Tiled(object):
         channel: int, optional
             Data channel (first channel is 1)
         colormap: str, optional
-            Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
+            Colormap: 'grey' (default), 'lsb', 'jet', 'cold', or 'hot'.
         quality: int, optional
             JPEG quality (0-100)
 
@@ -914,7 +966,7 @@ class Tiled(object):
         channel: int, optional
             Data channel (first channel is 1)
         colormap: str, optional
-            Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
+            Colormap: 'grey' (default), 'lsb', 'jet', 'cold', or 'hot'.
         quality: int, optional
             JPEG quality (0-100)
         hdr: bool, optional
@@ -975,7 +1027,7 @@ class Tiled(object):
         channel: int, optional
             Data channel (first channel is 1)
         colormap: str, optional
-            Colormap: 'grey' (default), 'jet', 'cold', or 'hot'.
+            Colormap: 'grey' (default), 'lsb', 'jet', 'cold', or 'hot'.
         **kwargs:
             Additional get_tile_raster() and encode() keyword arguments.
 

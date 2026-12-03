@@ -220,6 +220,61 @@ def test_hdr_raster_preserves_highlights(tmp_image, tmp_cachedir):
     np.testing.assert_array_equal(hdr[0, :, 0], pixels[0, 0])
 
 
+@pytest.mark.parametrize("channel", [1, None])
+@pytest.mark.parametrize("hdr_mode", [False, True])
+def test_sky_contrast_keeps_each_background_fixed(tmp_path, channel, hdr_mode):
+    path = tmp_path / "bands.fits"
+    pixels = np.array([[[12., 13.]], [[45., 48.]], [[-8., -7.]]], dtype=np.float32)
+    fits.writeto(path, np.tile(pixels, (1, 8, 8)))
+    image = tiled.Tiled(str(path), cache_dir=tmp_path)
+    image.images[0].background_level = pixels[:, 0, 0]
+    image.cmix = np.eye(3, dtype=np.float32)
+    options = dict(channel=channel, minmax=((1, 10., 20.), (2, 40., 60.), (3, -10., 0.)),
+                   gamma=2.2, brightness=5., hdr=hdr_mode)
+    reference = image.convert_tile(pixels, contrast=1., **options)
+    np.testing.assert_array_equal(reference, image.convert_tile(pixels, contrast=1.,
+                                                               sky_contrast=True, **options))
+    result = image.convert_tile(pixels, contrast=2., sky_contrast=True, **options)
+    np.testing.assert_allclose(result[:, 0], reference[:, 0], atol=1e-6)
+    assert np.all(result[:, 1] > reference[:, 1])
+    legacy = image.convert_tile(pixels, contrast=2., **options)
+    assert np.all(legacy[:, 0] > reference[:, 0])
+
+
+def test_lsb_default_cuts(tmp_image, tmp_cachedir):
+    image = tiled.pickledTiled(tmp_image, cache_dir=tmp_cachedir)
+    pixels = np.array([[[-2., 0., 2., 20., 400.]]], dtype=np.float32)
+    rgb = image.convert_tile(pixels, channel=1, minmax=((1, -2., 400.),),
+                             brightness=0, contrast=1, gamma=2.2, colormap='lsb')
+    gray = rgb[0, :, 0]
+    np.testing.assert_array_equal(rgb, np.repeat(gray[None, :, None], 3, axis=2))
+    assert 255 > gray[0] > gray[1] > gray[2] == 0
+    assert 0 < gray[3] < gray[4] == 255
+
+
+@pytest.mark.parametrize("name, peak", [
+    ("lsb", [1., 1., 1.]), ("jet", [1., .85, .35]), ("hot", [1., 1., 1.]),
+    ("cool", [1., .55, 1.]), ("cold", [1., .55, 1.]),
+])
+@pytest.mark.parametrize("invert", [False, True])
+def test_hdr_colormap_interpolation_and_highlights(tmp_image, tmp_cachedir, name, peak, invert):
+    image = tiled.pickledTiled(tmp_image, cache_dir=tmp_cachedir)
+    tone = np.array([100, 100.5, 101, 255], dtype=np.float32) / 255
+    headroom = np.array([1.0001, 2., hdr.HDR_HEADROOM, hdr.HDR_HEADROOM + 1])
+    samples = np.r_[((1 - tone) if invert else tone) ** 2.2,
+                    (1 - headroom) if invert else headroom].astype(np.float32)
+    rgb = image.convert_tile(samples[None, None, :], channel=1, minmax=((1, 0., 1.),),
+                             brightness=0, contrast=1, gamma=2.2, colormap=name,
+                             hdr=True, invert=invert)[0]
+    palette = tiled.hdr_colormaps[name]
+    np.testing.assert_allclose(rgb[[0, 2, 3]], palette[[100, 101, 255]], atol=2e-6)
+    np.testing.assert_allclose(rgb[1], (palette[100] + palette[101]) / 2, atol=2e-6)
+    np.testing.assert_allclose(rgb[4], rgb[3], atol=2e-4)
+    assert np.all(np.diff(rgb[3:7], axis=0) >= 0)
+    np.testing.assert_allclose(rgb[6], np.array(peak) * hdr.HDR_HEADROOM, atol=1e-5)
+    np.testing.assert_array_equal(rgb[7], rgb[6])
+
+
 @pytest.mark.parametrize("curve", [None, "srgb", "bt709", "bt2020"])
 def test_inverted_hdr_preserves_sky_tones(tmp_path, curve):
     if not hdr.hdr_available():

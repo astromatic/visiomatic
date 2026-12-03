@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:cc="http://creativecommons.org/ns#" viewBox="0 0 260 260" width="32px" height="32px">
+    <defs>
+      <linearGradient id="LinearGradient">
+        <stop offset="0.0000" stop-color="#c5c5c5" />
+        <stop offset="0.0471" stop-color="#bababa" />
+        <stop offset="0.0902" stop-color="#848484" />
+        <stop offset="0.1216" stop-color="#000000" />
+        <stop offset="0.1255" stop-color="#020202" />
+        <stop offset="0.2510" stop-color="#5c5c5c" />
+        <stop offset="0.5020" stop-color="#b1b1b1" />
+        <stop offset="0.7529" stop-color="#dfdfdf" />
+        <stop offset="1.0000" stop-color="#ffffff" />
+      </linearGradient>
+    </defs>
+    <rect transform="matrix(0,-1,1,0,0,0)" stroke="black" stroke-width="5" x="-260" y="0" width="260" height="260" fill="url(#LinearGradient)" />
+</svg>

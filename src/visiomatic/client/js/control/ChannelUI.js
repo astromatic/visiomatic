@@ -34,7 +34,7 @@ export const ChannelUI = UI.extend( /** @lends ChannelUI */ {
 	 * @param {string} [options.title='Channel mixing']
 	   Title of the dialog window or panel.
 
-	 * @param {'grey'|'jet'|'cool'|'hot'} [options.color='grey']
+	 * @param {'grey'|'lsb'|'jet'|'cool'|'hot'} [options.color='grey']
 	   Default color map in ``'mono'`` mixing mode.
 
 	 * @param {'mono' | 'color'} [options.mixingMode]
@@ -370,19 +370,20 @@ export const ChannelUI = UI.extend( /** @lends ChannelUI */ {
 
 		const	cmapinput = DomUtil.create('div', className + '-cmaps', elem3),
 			cbutton = [],
-			cmaps = ['grey', 'jet', 'cold', 'hot'],
+			cmaps = ['grey', 'lsb', 'jet', 'cold', 'hot'],
 			_changeMap = function (value) {
 				layer._setAttr('cMap', value);
 			};
 
 		for (let c in cmaps) {
+			const name = cmaps[c];
 			cbutton[c] = this._addRadioButton(
 				'leaflet-cmap',
 				cmapinput,
 				cmaps[c],
 				(cmaps[c] === visio.cMap),
-				'Select "' + cmaps[c].charAt(0).toUpperCase() +
-				    cmaps[c].substr(1) + '" color-map',
+				name === 'lsb' ? 'Select LSB (low surface brightness) color-map' :
+					'Select "' + name.charAt(0).toUpperCase() + name.slice(1) + '" color-map',
 				_changeMap
 			);
 		}

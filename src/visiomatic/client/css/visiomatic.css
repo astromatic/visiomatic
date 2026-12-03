@@ -604,6 +604,8 @@ a#visiomatic-channel-toggle {
 /*---------------------------------- Color map ------------------------------*/
 
 .visiomatic-control-cmaps {
+    display: flex;
+    width: max-content;
     margin: 6px 0px -2px 0px;
     float: left;
 }
@@ -642,6 +644,9 @@ input.leaflet-cmap:checked {
 #leaflet-cmap-grey {
 	background-image: url(../images/icon-grey.svg);
 	border-radius: 4px 0px 0px 4px;
+}
+#leaflet-cmap-lsb {
+	background-image: url(../images/icon-lsb.svg);
 }
 #leaflet-cmap-jet  {
 	background-image: url(../images/icon-jet.svg);

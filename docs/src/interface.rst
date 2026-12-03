@@ -122,7 +122,8 @@ The Channel Mixing panel has two modes, which can be selected using the radio bu
 In Single Channel mode, one can:
 
 * Select an image channel for display
-* Select a color map for the current channel among a selection of four
+* Select a color map for the current channel. **LSB** (low surface brightness), beside grey,
+  shows faint emission dark against the sky and bright cores in white at the default display settings.
 * Set the minimum and maximum channel levels
 * Play forward or backward an animation of the channel sequence at a given framerate
 
@@ -289,10 +290,21 @@ The browser remembers your choices.
    Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
    how much to brighten each pixel. An SDR viewer displays the base image.
 
+   In HDR mode, false-color maps blend smoothly between their usual colors. Beyond the
+   upper display cut, **jet** continues from red through orange toward pale yellow,
+   **cold** shifts from magenta toward pale pink, and **hot** grows brighter while staying
+   white. With the scale inverted, these highlights appear below the lower cut.
+
    The switch is disabled when the server has no Ultra HDR encoder. On Python 3.12 and newer,
    pip installs `imagecodecs <https://pypi.org/project/imagecodecs/>`_ with VisiOmatic.
    Its binary wheels include the encoder. The server can also use a system installation of
    `libultrahdr 1.4 or newer <https://github.com/google/libultrahdr>`_, including on Python 3.10 and 3.11.
+
+**Contrast pivot**
+   This setting chooses the intensity that stays at the same shade when you adjust contrast.
+   **Measured sky** (the default) holds each channel's estimated background fixed, including in
+   color composites. **Lower cut** restores the original contrast behavior. At contrast 1 the
+   two settings give the same image. The browser remembers your choice across images.
 
 **Grayscale**
    The grayscale curve determines which displayed shade of gray corresponds to each image intensity.

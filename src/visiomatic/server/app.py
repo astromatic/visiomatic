@@ -256,6 +256,7 @@ def create_app() -> FastAPI:
                 False,
                 title="Encode display tiles as Ultra HDR JPEG"
                 ),
+            PIVOT: Literal["lower", "sky"] = Query("lower", title="Contrast pivot"),
             TRANSFER: GrayTransfer | None = Query(
                 None,
                 title="Grayscale contrast curve"
@@ -428,6 +429,7 @@ def create_app() -> FastAPI:
                         invert=(INV is not None),
                         quality=QLT,
                         hdr=HDR,
+                        sky_contrast=(PIVOT == "sky"),
                         gray_transfer=TRANSFER
                     )
                 else:
@@ -446,6 +448,7 @@ def create_app() -> FastAPI:
                             colormap=CMP,
                             invert=(INV is not None),
                             quality=QLT,
+                            sky_contrast=(PIVOT == "sky"),
                             gray_transfer=TRANSFER
                         )
                     except Exception as err:

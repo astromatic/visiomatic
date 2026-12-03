@@ -167,7 +167,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 
 	 * @param {string} [options.cMap='grey']
 	   Colormap for single channels or channel combinations. Valid colormaps are
-	   ``'grey'``, ``'jet'``, ``'cold'`` and ``'hot'``.
+	   ``'grey'``, ``'lsb'``, ``'jet'``, ``'cold'`` and ``'hot'``.
 
 	 * @param {boolean} [options.invertCMap=false]
 	   Invert Colormap or color mix (like a negative).
@@ -421,6 +421,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			}
 
 			visio.hdrAvailable = meta.hdr_available === true;
+			visio.skyContrastAvailable = meta.sky_contrast_available === true;
 			visio.grayTransferAvailable = meta.gray_transfer_available === true;
 
 			// Default compression quality
@@ -966,6 +967,9 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 
 		if (visio.gamma !== visioDefault.gamma) {
 			str += '&GAM=' + visio.gamma.toFixed(4);
+		}
+		if (this._map?.options.skyContrast && visio.skyContrastAvailable) {
+			str += '&PIVOT=sky';
 		}
 		const transfer = this._map?.options.grayTransfer;
 		if (transfer && visio.grayTransferAvailable && this.isGrayscale()) {
