@@ -131,7 +131,7 @@
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">gray</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="mi">3</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 
 
-<span class="n">colordict</span> <span class="o">=</span> <span class="p">{</span>
+<span class="n">colordict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s1">'grey'</span><span class="p">:</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLORMAP_BONE</span><span class="p">,</span> <span class="c1"># equivalent to grayscale</span>
     <span class="s1">'lsb'</span><span class="p">:</span> <span class="n">_lsb_palette</span><span class="p">(),</span>
     <span class="s1">'jet'</span><span class="p">:</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLORMAP_JET</span><span class="p">,</span>
