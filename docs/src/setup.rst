@@ -280,7 +280,7 @@ Cache options manage how image data is cached for improved performance.
   The default is :param:`100`.
 
 :param:`max_image_cache_bytes` `integer`
-  Limit the resources used by each new image cache build. The default is 8 GiB (8,589,934,592 bytes).
+  Limit the resources used by each new image cache build. The default is 64 GiB (68,719,476,736 bytes).
   The server compares the limit separately against the estimated decoded FITS data (eight bytes per pixel sample) and the combined size of the float32 mosaic and tile pyramid.
   The output must also fit in the currently available cache disk space.
   Set this budget for the host's available memory and disk space, allowing for concurrent workers and decoder overhead.

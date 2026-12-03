@@ -217,7 +217,7 @@ class CacheSettings(BaseSettings):
         description="Maximum number of images in disk cache"
         )
     max_image_cache_bytes: int = SField(
-        default=8 * 1024**3,
+        default=64 * 1024**3,
         ge=1,
         description="Maximum bytes per image cache build"
         )
