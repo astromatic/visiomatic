@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>VisiOmatic web client: control/CatalogUI.js</title>
+    
+      <link type="text/css" rel="stylesheet" href="styles/vendor/prism-tomorrow-night.css">
+    
+    <link type="text/css" rel="stylesheet" href="styles/styles.css">
+    
+</head>
+<body>
+
+<header class="layout-header">
+  
+  <h1>
+    <a href="./index.html">
+      VisiOmatic web client
+    </a>
+  </h1>
+  <nav class="layout-nav">
+    <ul><li class="nav-heading">Classes</li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="AIT.html">AIT</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="AIT.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="AIT.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="CAR.html">CAR</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CAR.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CAR.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="CEA.html">CEA</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CEA.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CEA.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="COE.html">COE</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="COE.html#._projInit">_projInit</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="COE.html#._rToTheta">_rToTheta</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="COE.html#._thetaToR">_thetaToR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Catalog.html">Catalog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#._csvToGeoJSON">_csvToGeoJSON</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.draw">draw</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.filter">filter</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.popup">popup</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.readProperty">readProperty</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.style">style</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Catalog.html#.toGeoJSON">toGeoJSON</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="CatalogUI.html">CatalogUI</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="CatalogUI.html#.defaultCatalogs">defaultCatalogs</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CatalogUI.html#._getCatalog">_getCatalog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CatalogUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CatalogUI.html#._loadCatalog">_loadCatalog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CatalogUI.html#._resetDialog">_resetDialog</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="CelSys.html">CelSys</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CelSys.html#.ToEq">ToEq</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CelSys.html#._celsysmatInit">_celsysmatInit</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="CelSys.html#.fromEq">fromEq</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="ChannelUI.html">ChannelUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._activateChanElem">_activateChanElem</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._activateTrashElem">_activateTrashElem</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._addMinMax">_addMinMax</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._gotoChannel">_gotoChannel</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._initColorDialog">_initColorDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._initMonoDialog">_initMonoDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._pauseAnimation">_pauseAnimation</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._playAnimation">_playAnimation</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._updateChannel">_updateChannel</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._updateChannelList">_updateChannelList</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._updateChannelMix">_updateChannelMix</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#._updateColPick">_updateColPick</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#.loadSettings">loadSettings</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ChannelUI.html#.saveSettings">saveSettings</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Conical.html">Conical</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Conical.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Conical.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Coords.html">Coords</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#._checkVisiomatic">_checkVisiomatic</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#._getCoordinates">_getCoordinates</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#._onDrag">_onDrag</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#.onRemove">onRemove</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Coords.html#.panTo">panTo</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Cylindrical.html">Cylindrical</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Cylindrical.html#._projInit">_projInit</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Cylindrical.html#._rToTheta">_rToTheta</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Cylindrical.html#._thetaToR">_thetaToR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="DocUI.html">DocUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._backNav">_backNav</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._disableNav">_disableNav</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._forwardNav">_forwardNav</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._homeNav">_homeNav</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._onloadNav">_onloadNav</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="DocUI.html#._updateNav">_updateNav</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Ellipse.html">Ellipse</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Ellipse.html#._project">_project</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Ellipse.html#.getBounds">getBounds</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="EllipseMarker.html">EllipseMarker</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#._containsPoint">_containsPoint</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#._project">_project</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#._update">_update</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#._updateBounds">_updateBounds</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#._updatePath">_updatePath</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#.getLatLng">getLatLng</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#.getParams">getParams</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#.setLatLng">setLatLng</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="EllipseMarker.html#.setParams">setParams</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="ExtraMap.html">ExtraMap</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._addButton">_addButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._addToggleButton">_addToggleButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._decideMinimized">_decideMinimized</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._decideZoom">_decideZoom</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._isDefined">_isDefined</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._isInteger">_isInteger</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._isZoomLevelFixed">_isZoomLevelFixed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._minimize">_minimize</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._onExtraMapMoveStarted">_onExtraMapMoveStarted</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._onExtraMapMoved">_onExtraMapMoved</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._onExtraMapMoving">_onExtraMapMoving</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._onMainMapMoved">_onMainMapMoved</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._onMainMapMoving">_onMainMapMoving</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._restore">_restore</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._setDisplay">_setDisplay</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#._toggleDisplayButtonClicked">_toggleDisplayButtonClicked</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#.changeLayer">changeLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#.onAdd">onAdd</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ExtraMap.html#.onRemove">onRemove</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="FlipsSwitch.html">FlipsSwitch</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="FlipsSwitch.html#.value">value</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="FullScreen.html">FullScreen</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="FullScreen.html#._addButton">_addButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="FullScreen.html#._handleEscKey">_handleEscKey</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="FullScreen.html#.onAdd">onAdd</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="FullScreen.html#.toogleFullScreen">toogleFullScreen</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="ImageUI.html">ImageUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ImageUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ImageUI.html#.loadSettings">loadSettings</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ImageUI.html#.saveSettings">saveSettings</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="MER.html">MER</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="MER.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="MER.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="MOL.html">MOL</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="MOL.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="MOL.html#._redToPhiR">_redToPhiR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="PIX.html">PIX</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PIX.html#._projInit">_projInit</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PIX.html#.project">project</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PIX.html#.unproject">unproject</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="PixelValues.html">PixelValues</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PixelValues.html#._checkVisiomatic">_checkVisiomatic</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PixelValues.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PixelValues.html#._onUpdate">_onUpdate</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PixelValues.html#.onRemove">onRemove</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="PreferencesUI.html">PreferencesUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="PreferencesUI.html#._initDialog">_initDialog</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="ProfileUI.html">ProfileUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._extractAverage">_extractAverage</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._extractProfile">_extractProfile</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._getDistanceString">_getDistanceString</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._plotProfile">_plotProfile</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._plotSpectrum">_plotSpectrum</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._profileEnd">_profileEnd</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ProfileUI.html#._updateLine">_updateLine</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Projection.html">Projection</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="Projection.html#.defaultProjParam">defaultProjParam</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._cpole">_cpole</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._getCenter">_getCenter</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._invertCD">_invertCD</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._multiToPix">_multiToPix</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._natpole">_natpole</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._paramUpdate">_paramUpdate</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._phiThetaToRADec">_phiThetaToRADec</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._pixToMulti">_pixToMulti</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._pixToRed">_pixToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._raDecToPhiTheta">_raDecToPhiTheta</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._readWCS">_readWCS</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._redToPix">_redToPix</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#._shiftWCS">_shiftWCS</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#.project">project</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Projection.html#.unproject">unproject</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="RGB.html">RGB</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RGB.html#.clone">clone</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RGB.html#.isOn">isOn</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RGB.html#.toStr">toStr</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="RegionUI.html">RegionUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RegionUI.html#._getRegion">_getRegion</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RegionUI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RegionUI.html#._loadRegion">_loadRegion</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="RegionUI.html#._resetDialog">_resetDialog</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Reticle.html">Reticle</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Reticle.html#.onRemove">onRemove</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Scale.html">Scale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._addScales">_addScales</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._jacobian">_jacobian</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._update">_update</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._updateCustom">_updateCustom</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._updateDegrees">_updateDegrees</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Scale.html#._updatePixels">_updatePixels</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Sidebar.html">Sidebar</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#._addButton">_addButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#._onClick">_onClick</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#._onCloseClick">_onCloseClick</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.addTab">addTab</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.addTabList">addTabList</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.addTo">addTo</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.close">close</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.open">open</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.removeFrom">removeFrom</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Sidebar.html#.toggle">toggle</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="SnapshotUI.html">SnapshotUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="SnapshotUI.html#._initDialog">_initDialog</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Spinbox.html">Spinbox</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#._offset">_offset</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#._prec">_prec</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#._sboxRun">_sboxRun</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#.disable">disable</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#.enable">enable</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#.step">step</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Spinbox.html#.value">value</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="TAN.html">TAN</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TAN.html#._rToTheta">_rToTheta</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TAN.html#._thetaToR">_thetaToR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="TPV.html">TPV</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TPV.html#._dRedToRed">_dRedToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TPV.html#._pixToRed">_pixToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TPV.html#._redToDRed">_redToDRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="TPV.html#._redToPix">_redToPix</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="UI.html">UI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addButton">_addButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addColorPicker">_addColorPicker</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addDialogBox">_addDialogBox</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addDialogElement">_addDialogElement</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addDialogLine">_addDialogLine</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addLayerItem">_addLayerItem</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addNumericalInput">_addNumericalInput</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addRadioButton">_addRadioButton</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addSelectMenu">_addSelectMenu</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._addSwitchInput">_addSwitchInput</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._checkVisiomatic">_checkVisiomatic</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._collapse">_collapse</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._expand">_expand</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._findActiveBaseLayer">_findActiveBaseLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._initDialog">_initDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._onLayerChange">_onLayerChange</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._resetDialog">_resetDialog</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._spinboxStep">_spinboxStep</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._updateInput">_updateInput</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#._updateLayerList">_updateLayerList</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#.addLayer">addLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#.addTo">addTo</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#.getActiveBaseLayer">getActiveBaseLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#.onAdd">onAdd</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="UI.html#.removeLayer">removeLayer</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="VTileLayer.html">VTileLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="VTileLayer.html#visio">visio</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="VTileLayer.html#.visioDefault">visioDefault</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._addToMap">_addToMap</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._gammaCorr">_gammaCorr</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._initTile">_initTile</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._isValidTile">_isValidTile</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._readVisioKey">_readVisioKey</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._refreshTileUrl">_refreshTileUrl</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#._setAttr">_setAttr</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.addTo">addTo</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.createTile">createTile</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.dispatchChannelColors">dispatchChannelColors</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.getChannelColor">getChannelColor</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.getMetaData">getMetaData</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.getTileSettingsURL">getTileSettingsURL</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.getTileUrl">getTileUrl</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.isGrayscale">isGrayscale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.redraw">redraw</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.rgbToMix">rgbToMix</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.setColor">setColor</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.setMono">setMono</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VTileLayer.html#.updateMix">updateMix</a></span></li><li class="nav-item"><span class="nav-item-type type-event" title="event">E</span><span class="nav-item-name is-event"><a href="VTileLayer.html#.event:channelupdate">channelupdate</a></span></li><li class="nav-item"><span class="nav-item-type type-event" title="event">E</span><span class="nav-item-name is-event"><a href="VTileLayer.html#.event:metaload">metaload</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="WCS.html">WCS</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="WCS.html#.code">code</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#._deltaLng">_deltaLng</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.distance">distance</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.fovToZoom">fovToZoom</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.getProjection">getProjection</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.hmsDMSToLatLng">hmsDMSToLatLng</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.latLngToHMSDMS">latLngToHMSDMS</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiLatLngToIndex">multiLatLngToIndex</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiLatLngToPoint">multiLatLngToPoint</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiPntToIndex">multiPntToIndex</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiPointToLatLng">multiPointToLatLng</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiProject">multiProject</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.multiUnproject">multiUnproject</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.parseCoords">parseCoords</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.pixelScale">pixelScale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.rawPixelScale">rawPixelScale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.scale">scale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.transform">transform</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.untransform">untransform</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.zoom">zoom</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="WCS.html#.zoomToFov">zoomToFov</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="ZEA.html">ZEA</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ZEA.html#._rToTheta">_rToTheta</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="ZEA.html#._thetaToR">_thetaToR</a></span></li><li class="nav-heading"><span class="nav-item-type type-class" title="class">C</span><span class="nav-item-name is-class"><a href="Zenithal.html">Zenithal</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Zenithal.html#._phiRToRed">_phiRToRed</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Zenithal.html#._projInit">_projInit</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="Zenithal.html#._redToPhiR">_redToPhiR</a></span></li></ul><ul><li class="nav-heading">Namespaces</li><li class="nav-heading"><span class="nav-item-type type-namespace" title="namespace">N</span><span class="nav-item-name is-namespace"><a href="VUtil.html">VUtil</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.checkDomain">checkDomain</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.copyToClipboard">copyToClipboard</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.flashElement">flashElement</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.getCookie">getCookie</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.isExternal">isExternal</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.parseURL">parseURL</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.readFITSKey">readFITSKey</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.requestURL">requestURL</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="VUtil.html#.updateURL">updateURL</a></span></li><li class="nav-heading"><span class="nav-item-type type-namespace" title="namespace">N</span><span class="nav-item-name is-namespace"><a href="catalogs.html">catalogs</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.abell">abell</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.allWISE">allWISE</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.first">first</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.gaiaDR3">gaiaDR3</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.galexAIS">galexAIS</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.gleam">gleam</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.nvss">nvss</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.panstarrs1">panstarrs1</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.ppmXL">ppmXL</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.sdss">sdss</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.skybot">skybot</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.tgss">tgss</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.twomass">twomass</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.unWISE">unWISE</a></span></li><li class="nav-item"><span class="nav-item-type type-member" title="member">M</span><span class="nav-item-name is-member"><a href="catalogs.html#.urat1">urat1</a></span></li></ul><li class="nav-heading"><a href="global.html">Globals</a></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#catalogUI">catalogUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#channelUI">channelUI</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#coordinate">coordinate</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#coords">coords</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#docUI">docUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#ellipse">ellipse</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#ellipseMarker">ellipseMarker</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#ellipseShape">ellipseShape</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#flipSwitch">flipSwitch</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#fullScreen">fullScreen</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#image">image</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#imageUI">imageUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#pixelValues">pixelValues</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#preferencesUI">preferencesUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#profileUI">profileUI</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#projParam">projParam</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#rectangleOptions">rectangleOptions</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#region">region</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#regionUI">regionUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#reticle">reticle</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#rgb">rgb</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#scale">scale</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#sidebar">sidebar</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#skybotAngle">skybotAngle</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#snapshotUI">snapshotUI</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#spinbox">spinbox</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#vTileLayer">vTileLayer</a></span></li><li class="nav-item"><span class="nav-item-type type-typedef" title="typedef">T</span><span class="nav-item-name is-typedef"><a href="global.html#valueSettings">valueSettings</a></span></li><li class="nav-item"><span class="nav-item-type type-function" title="function">F</span><span class="nav-item-name is-function"><a href="global.html#wcs">wcs</a></span></li>
+  </nav>
+</header>
+
+
+<main class="layout-main  layout-content--source">
+  <div class="container">
+    <p class="page-kind">source</p>
+    <h1 class="page-title">control/CatalogUI.js</h1>
+    
+
+
+
+    
+
+<section>
+    <article>
+        <pre id="source" class="source-page line-numbers"><code class="language-js">/**
+ #	This file part of:	VisiOmatic
+ * @file User Interface for catalog queries and catalog overlays.
+
+ * @requires util/VUtil.js
+ * @requires control/UI.js
+ * @requires catalog/catalogs.js
+
+ * @copyright (c) 2014-2024 CNRS/IAP/CFHT/SorbonneU/CEA/AIM/UParisSaclay
+ * @author Emmanuel Bertin &lt;bertin@cfht.hawaii.edu>
+*/
+import {
+	DomEvent,
+	DomUtil,
+	LayerGroup,
+	Util,
+	geoJson,
+	point
+} from 'leaflet';
+
+import {VUtil} from '../util';
+import {getServiceMirror, useVizierMirror} from '../util/ServiceMirrors';
+import {commonObservers, loadObserverDirectory, normalizeObserverCode} from '../catalog/ObserverDirectory';
+import {VizierCatalog, searchVizier} from '../catalog/VizierCatalog';
+import {UI} from './UI';
+import {
+	gaiaDR3,
+	panstarrs1,
+	skybot,
+	sdss,
+	twomass,
+	unWISE
+} from '../catalog/catalogs';
+
+
+const vizierIdentifier = /^[\w.+&amp;()-]+(?:\/[\w.+&amp;()-]+)+$/;
+
+export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
+
+	/**
+	   Default array of catalogs.
+	 * @type {Catalog[]}
+	 * @default
+	 */
+	defaultCatalogs: [
+		gaiaDR3,
+		twomass,
+		sdss,
+		panstarrs1,
+		unWISE,
+		skybot
+	],
+
+	options: {
+		title: 'Catalog overlays',
+		color: '#FFFF00',
+		timeOut: 30,	// seconds
+		authenticate: false, // Force authentication
+		collapsed: true,
+		position: 'topleft'
+	},
+
+	/**
+	 * Create a VisiOmatic dialog for catalog queries and catalog overlays.
+
+	 * @extends UI
+	 * @memberof module:control/CatalogUI.js
+	 * @constructs
+	 * @param {Catalog[]} catalogs - Array of catalogs
+	 * @param {object} [options] - Options.
+
+	 * @param {string} [options.title='Catalog overlays']
+	   Title of the dialog window or panel.
+
+	 * @param {string} [options.color='#FFFF00']
+	   Default catalog overlay color.
+
+	 * @param {number} [options.timeOut=30]
+	   Time out delay for catalog queries, in seconds.
+
+	 * @param {boolean} [options.authenticate=false]
+	   Force authentication for querying catalogs?
+
+	 * @see {@link UI} for additional control options.
+
+	 * @returns {CatalogUI} VisiOmatic CatalogUI instance.
+	 */
+	initialize: function (catalogs, options) {
+		Util.setOptions(this, options);
+		this._className = 'visiomatic-control';
+		this._id = 'visiomatic-catalog';
+		this._layers = {};
+		this._handlingClick = false;
+		this._configuredCatalogs = catalogs || this.defaultCatalogs;
+		this._menuKey = 'visiomatic:catalog-menu:' + JSON.stringify(this._configuredCatalogs.map(c => c.name));
+		this._catalogs = this._configuredCatalogs.slice();
+		this._colors = new Map();
+		try {
+			const menu = JSON.parse(localStorage.getItem(this._menuKey));
+			if (Array.isArray(menu?.removed) &amp;&amp; Array.isArray(menu.added)) {
+				for (const [name, color] of Object.entries(menu.colors || {})) {
+					if (typeof color === 'string' &amp;&amp; CSS.supports('color', color)) {
+						this._colors.set(name, color);
+					}
+				}
+				this._catalogs = this._catalogs.filter(c => !menu.removed.includes(c.name));
+				for (const name of menu.added) {
+					if (typeof name === 'string' &amp;&amp; vizierIdentifier.test(name) &amp;&amp;
+						!this._catalogs.some(c => c.name === name)) {
+						this._catalogs.push(new VizierCatalog(name, this.options.color, menu.attributions?.[name]));
+					}
+				}
+			}
+		} catch {
+			// Use the configured menu when preferences are unavailable.
+		}
+		this._observerOverrides = new Map();
+	},
+
+	_checkVisiomatic: function (event) {
+		UI.prototype._checkVisiomatic.call(this, event);
+		if (event.layer === this._layer) {
+			this._updateObserver();
+		}
+	},
+
+	/**
+	 * Initialize the catalog query dialog.
+	 * @private
+	 */
+	_initDialog: function () {
+		const	className = this._className,
+			catalogs = this._catalogs,
+			box = this._addDialogBox(),
+			line = this._addDialogLine('', box),
+			elem = this._addDialogElement(line),
+			colpick = this._addColorPicker(
+				className + '-color',
+				elem,
+				'catalog',
+				this.options.color,
+				'visiomaticCatalog',
+				'Click to set catalog color',
+				color => {
+					const catalog = catalogs[select.selectedIndex - 1];
+					if (catalog &amp;&amp; color) {
+						this._colors.set(catalog.name, color);
+						this._saveCatalogMenu();
+					}
+				}
+			);
+
+		const select = this._catalogSelect = this._addSelectMenu(className + '-select',
+			elem, [], undefined, -1, 'Select Catalog');
+		line.style.display = 'flex';
+		line.style.padding = '0';
+		line.firstElementChild.hidden = true;
+		elem.style.flex = '1';
+		elem.style.minWidth = '0';
+		select.parentElement.style.minWidth = '0';
+		select.style.minWidth = '0';
+		select.style.maxWidth = '100%';
+
+		const actions = this._addDialogElement(line);
+		actions.style.display = 'flex';
+		actions.style.alignItems = 'center';
+		const removalRow = DomUtil.create('div');
+		removalRow.style.marginTop = '10px';
+		const removalLabel = DomUtil.create('label', '', removalRow);
+		removalLabel.textContent = 'Catalog to remove';
+		const removalMenu = DomUtil.create('select', className + '-select', removalLabel);
+
+		const updateSelection = () => {
+			const catalog = catalogs[select.selectedIndex - 1];
+			const searching = select.value === 'other';
+			removalRow.remove();
+			if (select.value === 'remove') {
+				box.appendChild(removalRow);
+				const prompt = new Option('Choose a catalog to remove');
+				prompt.disabled = true;
+				removalMenu.replaceChildren(prompt, ...catalogs.map((c, i) => new Option(c.name, i)));
+				removalMenu.selectedIndex = 0;
+				removalMenu.focus();
+			}
+			select.title = catalog ? catalog.attribution || catalog.name : 'Select Catalog';
+			DomUtil.setClass(select, className + '-select ' +
+				(catalog?.className || (searching ? 'logo-catalog-vizier' : '')));
+			colpick.setColor(catalog ? this._colors.get(catalog.name) || catalog.color : this.options.color);
+			this._vizierRow.hidden = !searching;
+			this._vizierInput.value = '';
+			this._vizierInput.dispatchEvent(new Event('input'));
+			if (searching) {
+				this._vizierInput.focus();
+			}
+			this._updateObserver();
+		};
+		const refreshMenu = selected => {
+			const options = catalogs.map((catalog, i) => new Option(catalog.name, i));
+			const remove = new Option('Remove catalog', 'remove');
+			remove.disabled = !catalogs.length;
+			select.replaceChildren(select.options[0], ...options, document.createElement('hr'),
+				new Option('Add VizieR catalog', 'other'), remove, new Option('Reset catalog list', 'reset'));
+			select.selectedIndex = catalogs.indexOf(selected) + 1;
+			updateSelection();
+		};
+		const addCatalog = (name, attribution) => {
+			if (!this._configuredCatalogs.some(c => c.name === name) &amp;&amp; !vizierIdentifier.test(name)) {
+				this._vizierInput.setCustomValidity('Choose a suggestion or enter a VizieR table ID.');
+				this._vizierInput.reportValidity();
+				return;
+			}
+			let catalog = catalogs.find(c => c.name === name);
+			if (!catalog) {
+				catalog = this._configuredCatalogs.find(c => c.name === name);
+				if (!catalog) {
+					catalog = new VizierCatalog(name, this.options.color, attribution);
+					this._colors.set(name, colpick.value);
+				}
+				catalogs.push(catalog);
+				this._saveCatalogMenu();
+			} else if (catalog instanceof VizierCatalog &amp;&amp; attribution &amp;&amp; catalog.attribution !== attribution) {
+				catalog.attribution = attribution;
+				this._saveCatalogMenu();
+			}
+			refreshMenu(catalog);
+			select.focus();
+			return catalog;
+		};
+		this._initVizier(box, addCatalog);
+		if (this._configuredCatalogs.includes(skybot)) {
+			this._initObserver(box);
+		}
+		select.addEventListener('change', () => {
+			if (select.value !== 'reset') {
+				updateSelection();
+				return;
+			}
+			if (window.confirm('Restore the default catalog list and colors?')) {
+				this._colors.clear();
+				catalogs.splice(0, catalogs.length, ...this._configuredCatalogs);
+				this._saveCatalogMenu();
+			}
+			refreshMenu();
+		});
+		removalMenu.addEventListener('change', () => {
+			const [removed] = catalogs.splice(removalMenu.selectedIndex - 1, 1);
+			this._colors.delete(removed.name);
+			this._saveCatalogMenu();
+			refreshMenu();
+			select.focus();
+		});
+		refreshMenu();
+
+		this._addButton(className + '-button', actions, 'catalog', 'Query catalog', () => {
+			const catalog = select.value === 'other' ? addCatalog(this._vizierInput.value.trim()) :
+				catalogs[select.selectedIndex - 1];
+			if (!catalog) {
+				return;
+			}
+			if (catalog instanceof VizierCatalog &amp;&amp; this._map.options.crs.pixelFlag) {
+				alert('VizieR requires celestial WCS coordinates.');
+				return;
+			}
+			if (catalog === skybot &amp;&amp; !this._saveObserver()) {
+				this._observerInput.reportValidity();
+				return;
+			}
+			select.selectedIndex = 0;
+			updateSelection();
+			this._getCatalog(catalog, this.options.timeOut);
+		});
+	},
+
+	_saveCatalogMenu: function () {
+		const removed = this._configuredCatalogs.filter(c => !this._catalogs.includes(c));
+		const added = this._catalogs.filter(c => !this._configuredCatalogs.includes(c));
+		try {
+			if (!removed.length &amp;&amp; !added.length &amp;&amp; !this._colors.size) {
+				localStorage.removeItem(this._menuKey);
+				return;
+			}
+			localStorage.setItem(this._menuKey, JSON.stringify({
+				removed: removed.map(c => c.name), added: added.map(c => c.name),
+				attributions: Object.fromEntries(added.map(c => [c.name, c.attribution])),
+				colors: Object.fromEntries(this._colors)
+			}));
+		} catch {
+			// Keep the menu available for this session.
+		}
+	},
+
+	_initVizier: function (box, addCatalog) {
+		const row = this._vizierRow = DomUtil.create('div', '', box);
+		row.style.position = 'relative';
+		row.style.marginTop = '10px';
+		if (this._sidebar) {
+			this._dialog.style.display = 'block';
+		}
+		const input = this._vizierInput = DomUtil.create('input', 'leaflet-spinbox-input', row);
+		input.type = 'text';
+		input.setAttribute('aria-label', 'VizieR catalog');
+		input.placeholder = 'Search catalogs or enter table ID';
+		input.autocomplete = 'off';
+		input.spellcheck = false;
+		const panel = row.closest('.sidebar-content') || this._map.getContainer();
+		const popup = DomUtil.create('div', '', row);
+		Object.assign(popup.style, {
+			position: 'absolute', top: '100%', left: '0', right: '0', zIndex: '2',
+			background: 'var(--dialog-background-color)', boxShadow: '0 2px 4px var(--shadow-color)'
+		});
+		const scroller = DomUtil.create('div', '', popup);
+		Object.assign(scroller.style, {overflowY: 'auto', scrollbarWidth: 'none', overscrollBehavior: 'contain'});
+		DomEvent.disableScrollPropagation(scroller);
+		const list = DomUtil.create('div', '', scroller);
+		const track = DomUtil.create('div', '', popup);
+		Object.assign(track.style, {
+			position: 'absolute', right: '0', top: '0', bottom: '0', width: '10px',
+			touchAction: 'none', userSelect: 'none'
+		});
+		const thumb = DomUtil.create('div', '', track);
+		Object.assign(thumb.style, {
+			position: 'absolute', right: '2px', width: '4px', borderRadius: '2px',
+			background: 'var(--button-color)', cursor: 'grab', transition: 'opacity 120ms'
+		});
+		const updateThumbVisibility = () => {
+			const visible = !window.matchMedia('(hover: hover)').matches || popup.matches(':hover') ||
+				popup.contains(document.activeElement) || dragPointer !== -1;
+			thumb.style.opacity = visible ? '0.55' : '0';
+		};
+		let dragPointer = -1;
+		popup.addEventListener('pointerenter', updateThumbVisibility);
+		popup.addEventListener('pointerleave', updateThumbVisibility);
+		popup.addEventListener('focusin', updateThumbVisibility);
+		popup.addEventListener('focusout', () => queueMicrotask(updateThumbVisibility));
+		track.addEventListener('lostpointercapture', () => {
+			dragPointer = -1;
+			updateThumbVisibility();
+		});
+		scroller.tabIndex = 0;
+		scroller.setAttribute('aria-label', 'Catalog suggestions');
+		scroller.setAttribute('role', 'region');
+		const updateThumb = () => {
+			const height = scroller.clientHeight;
+			const overflow = scroller.scrollHeight - height;
+			track.hidden = overflow &lt;= 0;
+			if (overflow > 0) {
+				const size = Math.min(height, Math.max(28, height * height / scroller.scrollHeight));
+				thumb.style.height = size + 'px';
+				thumb.style.top = (height - size) * scroller.scrollTop / overflow + 'px';
+			}
+		};
+		const fitPopup = () => {
+			const bottom = Math.min(panel.getBoundingClientRect().bottom, window.innerHeight);
+			scroller.style.maxHeight = Math.max(0, bottom - popup.getBoundingClientRect().top - 4) + 'px';
+			updateThumb();
+		};
+		const resize = new ResizeObserver(fitPopup);
+		scroller.addEventListener('scroll', updateThumb);
+		let grabOffset = 0;
+		const drag = event => {
+			const travel = track.clientHeight - thumb.offsetHeight;
+			if (travel > 0) {
+				scroller.scrollTop = (event.clientY - track.getBoundingClientRect().top - grabOffset) /
+					travel * (scroller.scrollHeight - scroller.clientHeight);
+			}
+		};
+		track.addEventListener('pointerdown', event => {
+			if (event.button !== 0 || !event.isPrimary) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			const offset = event.clientY - thumb.getBoundingClientRect().top;
+			grabOffset = offset >= 0 &amp;&amp; offset &lt;= thumb.offsetHeight ? offset : thumb.offsetHeight / 2;
+			dragPointer = event.pointerId;
+			track.setPointerCapture(dragPointer);
+			updateThumbVisibility();
+			drag(event);
+		});
+		track.addEventListener('pointermove', event => {
+			if (track.hasPointerCapture(event.pointerId)) {
+				drag(event);
+			}
+		});
+		const status = DomUtil.create('small', '', row);
+		status.setAttribute('role', 'status');
+		let timer, request, listening = false;
+		const dismissOutside = event => {
+			if (!row.contains(event.target)) {
+				setOpen(false);
+			}
+		};
+		const setOpen = open => {
+			popup.hidden = !open || !list.childElementCount;
+			if (open === listening) {
+				return;
+			}
+			listening = open;
+			if (open) {
+				resize.observe(panel);
+				resize.observe(list);
+				window.addEventListener('resize', fitPopup);
+			} else {
+				resize.disconnect();
+				window.removeEventListener('resize', fitPopup);
+			}
+			for (const type of ['pointerdown', 'focusin']) {
+				if (open) {
+					document.addEventListener(type, dismissOutside, true);
+				} else {
+					document.removeEventListener(type, dismissOutside, true);
+				}
+			}
+		};
+		const display = choices => {
+			list.replaceChildren();
+			for (const {name, title, attribution, citation, bibcode, sourceCount, previews} of choices) {
+				const item = DomUtil.create('div', 'visiomatic-bookmark-action', list);
+				item.title = 'Choose this catalog';
+				item.addEventListener('pointerenter', () => {
+					item.style.backgroundColor = 'var(--button-background-color-hover)';
+					item.style.color = 'var(--button-color-hover)';
+				});
+				item.addEventListener('pointerleave', () => {
+					item.style.backgroundColor = '';
+					item.style.color = '';
+				});
+				Object.assign(item.style, {textAlign: 'left', overflowWrap: 'anywhere'});
+				const button = DomUtil.create('button', '', item);
+				button.type = 'button';
+				Object.assign(button.style, {
+					display: 'block', background: 'transparent', border: '0', padding: '0',
+					color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer'
+				});
+				DomUtil.create('strong', '', button).textContent = name;
+				if (title &amp;&amp; title !== name || citation) {
+					const description = DomUtil.create('em', '', item);
+					description.textContent = title;
+					if (citation) {
+						description.append(' (');
+						const link = DomUtil.create('a', '', description);
+						link.href = 'https://ui.adsabs.harvard.edu/abs/' + encodeURIComponent(bibcode) + '/abstract';
+						link.target = '_blank';
+						link.title = 'Open citation in ADS';
+						link.rel = 'noopener noreferrer';
+						link.style.color = 'inherit';
+						link.textContent = citation;
+						description.append(')');
+					}
+				}
+				if (previews?.length) {
+					const details = DomUtil.create('div', '', item);
+					Object.assign(details.style, {display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px'});
+					if (sourceCount !== undefined) {
+						DomUtil.create('strong', '', details).textContent = sourceCount.toLocaleString() +
+							(sourceCount === 1 ? ' source' : ' sources');
+					}
+					const image = DomUtil.create('img', '', details);
+					image.loading = 'lazy';
+					image.width = 64;
+					image.height = 32;
+					image.style.objectFit = 'contain';
+					image.style.marginLeft = 'auto';
+					image.alt = 'Catalog sky coverage';
+					const remaining = previews.values();
+					const loadPreview = () => {
+						const {value: url, done} = remaining.next();
+						if (done) {
+							image.remove();
+							if (!details.childElementCount) {
+								details.remove();
+							}
+						} else {
+							image.src = url;
+						}
+					};
+					image.addEventListener('error', loadPreview);
+					loadPreview();
+				}
+				item.addEventListener('click', event => {
+					if (!event.target.closest('a')) {
+						addCatalog(name, attribution);
+					}
+				});
+			}
+			popup.hidden = !listening || !choices.length;
+			if (!popup.hidden) {
+				updateThumbVisibility();
+				fitPopup();
+			}
+		};
+		// Native scrollbar drags can blur the input without focusing another element.
+		// Dismiss on an outside press or focus instead of treating blur as dismissal.
+		input.addEventListener('focus', () => setOpen(true));
+		row.addEventListener('keydown', event => {
+			const current = document.activeElement;
+			if (event.key === 'Escape') {
+				input.focus();
+				setOpen(false);
+			} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				if (!list.childElementCount) {
+					return;
+				}
+				setOpen(true);
+				const item = current.closest('.visiomatic-bookmark-action');
+				const next = current === input ? list.firstElementChild :
+					(event.key === 'ArrowDown' ? item?.nextElementSibling : item?.previousElementSibling);
+				(next?.querySelector('button') || input).focus();
+			} else if (event.key === 'Enter' &amp;&amp; current === input) {
+				addCatalog(input.value.trim());
+			} else {
+				return;
+			}
+			event.preventDefault();
+		});
+		input.addEventListener('input', () => {
+			clearTimeout(timer);
+			request?.abort();
+			input.setCustomValidity('');
+			status.textContent = '';
+			setOpen(!row.hidden &amp;&amp; row.contains(document.activeElement));
+			const term = input.value.trim();
+			const local = this._configuredCatalogs.filter(c => !this._catalogs.includes(c) &amp;&amp;
+				c.name.toLowerCase().includes(term.toLowerCase()));
+			display(local);
+			if (term.length &lt; 2 || row.hidden) {
+				return;
+			}
+			const controller = request = new AbortController();
+			timer = setTimeout(async () => {
+				try {
+					const choices = await searchVizier(term, controller.signal);
+					if (!controller.signal.aborted) {
+						display([...local, ...choices]);
+						status.textContent = list.childElementCount ? '' : 'No suggestions. You can enter a table ID.';
+					}
+				} catch {
+					if (!controller.signal.aborted) {
+						status.textContent = 'Directory unavailable. You can enter a table ID.';
+					}
+				}
+			}, 300);
+		});
+	},
+
+	_initObserver: function (box) {
+		const row = this._observerRow = DomUtil.create('div', 'visiomatic-skybot-observer', box);
+		row.hidden = true;
+		const label = DomUtil.create('label', '', row);
+		label.textContent = 'Observer';
+		const input = this._observerInput = DomUtil.create('input', '', row);
+		label.htmlFor = input.id = this._id + '-observer-' + Util.stamp(this);
+		input.type = 'search';
+		input.autocomplete = 'off';
+		input.spellcheck = false;
+		input.title = 'Search by observatory name or enter a code. Clear for Auto.';
+		const list = this._observerList = DomUtil.create('datalist', '', row);
+		list.id = input.id + '-choices';
+		input.setAttribute('list', list.id);
+		this._setObserverChoices(new Map());
+		input.addEventListener('focus', async () => {
+			if (this._observerDirectoryLoaded) {
+				return;
+			}
+			try {
+				this._setObserverChoices(await loadObserverDirectory());
+				this._observerDirectoryLoaded = true;
+				input.title = 'Search by observatory name or enter a code. Clear for Auto.';
+			} catch {
+				input.title = 'MPC directory unavailable. Enter a code or clear for Auto.';
+			}
+		});
+		input.addEventListener('input', () => input.setCustomValidity(''));
+		input.addEventListener('change', () => this._saveObserver());
+	},
+
+	_setObserverChoices: function (directory) {
+		this._observerLabels = new Map();
+		this._observerCodes = new Map();
+		const choices = [new Option('Auto', 'Auto')];
+		for (const [code, name] of new Map([...commonObservers, ...directory])) {
+			const label = (commonObservers.get(code) ?? name) + ' (' + code + ')';
+			this._observerLabels.set(code, label);
+			this._observerCodes.set(label, code);
+			choices.push(new Option(label, label));
+		}
+		this._observerList.replaceChildren(...choices);
+	},
+
+	_observerKey: function () {
+		const layer = this._layer;
+		if (!layer || layer.wcs !== this._map.options.crs) {
+			return undefined;
+		}
+		const url = new URL(layer._url, document.baseURI);
+		const identity = layer.visio.imageId || [url.searchParams.get('FIF'), layer.visio.imageName];
+		return 'visiomatic:skybot-observer:' + JSON.stringify([url.origin + url.pathname, identity]);
+	},
+
+	_observerOverride: function (key) {
+		if (!key) {
+			return '';
+		}
+		if (!this._observerOverrides.has(key)) {
+			let code = '';
+			try {
+				code = normalizeObserverCode(localStorage.getItem(key));
+			} catch {
+				// The override can still be set for this session.
+			}
+			this._observerOverrides.set(key, code);
+		}
+		return this._observerOverrides.get(key);
+	},
+
+	_updateObserver: function () {
+		if (!this._observerRow) {
+			return;
+		}
+		const selected = this._catalogs[this._catalogSelect.selectedIndex - 1];
+		this._observerRow.hidden = selected !== skybot;
+		if (this._observerRow.hidden) {
+			return;
+		}
+		const key = this._observerKey();
+		const code = this._observerOverride(key);
+		this._observerInput.disabled = !key;
+		this._observerInput.value = this._observerLabels.get(code) ?? code;
+		this._observerInput.placeholder = 'Auto (' + skybot.getObserver(this._map.options.crs) + ')';
+		this._observerInput.setCustomValidity('');
+	},
+
+	_saveObserver: function () {
+		const key = this._observerKey();
+		if (!key || this._observerRow.hidden) {
+			return true;
+		}
+		const input = this._observerInput;
+		const text = input.value.trim();
+		const automatic = !text || text.toLowerCase() === 'auto';
+		const code = automatic ? '' : this._observerCodes.get(text) ?? normalizeObserverCode(text);
+		if (!automatic &amp;&amp; !code) {
+			input.setCustomValidity('Choose an observatory from the list, or enter its code.');
+			return false;
+		}
+		input.setCustomValidity('');
+		input.value = this._observerLabels.get(code) ?? code;
+		if (this._observerOverride(key) !== code) {
+			this._observerOverrides.set(key, code);
+			try {
+				if (code) {
+					localStorage.setItem(key, code);
+				} else {
+					localStorage.removeItem(key);
+				}
+			} catch {
+				// Keep the override in memory while this viewer is open.
+			}
+		}
+		return true;
+	},
+
+	/**
+	 * Reset the catalog query dialog.
+	 * @private
+	 */
+	_resetDialog: function () {
+	// Do nothing: no need to reset with layer changes
+	},
+
+	/**
+	 * Query catalog.
+	 * @private
+	 * @param {Catalog} catalog
+	   Catalog.
+	 * @param {number} [timeout]
+	   Query time out delay, in seconds. Defaults to no time out.
+	 */
+	_getCatalog: async function (catalog, timeout) {
+		const	map = this._map,
+			wcs = map.options.crs,
+		    jd = wcs.jd,
+		    jdmean = (jd[0] + jd[1]) / 2,
+		    center = map.getCenter(),
+		    b = map.getPixelBounds(),
+		    z = map.getZoom(),
+		    mirror = getServiceMirror();
+
+		if (catalog.requiresObservation &amp;&amp; (wcs.pixelFlag || !(jd[0] > 0) || !Number.isFinite(jdmean))) {
+			alert(catalog.name + ' requires celestial WCS coordinates and an observation date.');
+			return;
+		}
+
+		const url = useVizierMirror(catalog.url, mirror);
+		const overlayCatalog = Object.create(catalog);
+		overlayCatalog.color = this._colors.get(catalog.name) || catalog.color;
+
+		// Add a temporary "dummy" layer to activate a spinner sign
+		const templayer = new LayerGroup(null);
+		templayer.notReady = true;
+		this.addLayer(templayer, catalog.name);
+
+		if (catalog.authenticate) {
+			this.options.authenticate = catalog.authenticate;
+		} else {
+			this.options.authenticate = false;
+		}
+
+		// Compute the search cone
+		const	lngfac = Math.abs(Math.cos(center.lat * Math.PI / 180.0)),
+			c = [
+				map.unproject(b.min, z),
+				map.unproject(point(b.min.x, b.max.y), z),
+				map.unproject(b.max, z),
+				map.unproject(point(b.max.x, b.min.y), z)
+			];
+		let region;
+
+		const override = catalog === skybot ? this._observerOverride(this._observerKey()) : '';
+		const observer = override || catalog.getObserver?.(wcs) || '500';
+		const longitudeDeg = catalog.requiresObservation ? (center.lng % 360 + 360) % 360 : center.lng;
+
+		if (catalog.regionType === 'box') {
+			// CDS box search
+			let	dlng = (Math.max(wcs._deltaLng(c[0], center),
+				                   wcs._deltaLng(c[1], center),
+				                   wcs._deltaLng(c[2], center),
+				                   wcs._deltaLng(c[3], center)) -
+			            Math.min(wcs._deltaLng(c[0], center),
+				                   wcs._deltaLng(c[1], center),
+				                   wcs._deltaLng(c[2], center),
+				                   wcs._deltaLng(c[3], center))) * lngfac,
+		       dlat = Math.max(c[0].lat, c[1].lat, c[2].lat, c[3].lat) -
+		              Math.min(c[0].lat, c[1].lat, c[2].lat, c[3].lat);
+			if (dlat &lt; 0.0001) {
+				dlat = 0.0001;
+			}
+			if (dlng &lt; 0.0001) {
+				dlng = 0.0001;
+			}
+
+			region = {dlng: dlng.toFixed(4), dlat: dlat.toFixed(4), maglim: catalog.maglim};
+		} else {
+			// Regular cone search
+			const	dr = Math.max(wcs.distance(c[0], center),
+				                wcs.distance(c[0], center),
+				                wcs.distance(c[0], center),
+				                wcs.distance(c[0], center));
+			region = {dr: dr.toFixed(4), drm: (dr * 60.0).toFixed(4)};
+		}
+
+		let response;
+		try {
+			response = await fetch(Util.template(url, {
+				sys: 'J2000.0',
+				jd: jdmean,
+				observer: encodeURIComponent(observer),
+				lng: longitudeDeg.toFixed(6),
+				lat: center.lat.toFixed(6),
+				nmax: catalog.nmax + 1,
+				...region
+			}));
+		} catch {
+			this.removeLayer(templayer);
+			alert('Could not reach the service for ' + catalog.name + '.');
+			return;
+		}
+		try {
+			if (!response.ok) {
+				const payload = catalog.format === 'json' ? await response.json().catch(() => null) : null;
+				const message = typeof payload?.message === 'string' ? payload.message.split('\n', 1)[0].trim() : '';
+				throw new Error('HTTP ' + response.status + (message ? ' — ' + message : ''));
+			}
+			await this._loadCatalog(overlayCatalog, templayer, response, mirror, jd);
+		} catch (error) {
+			this.removeLayer(templayer);
+			alert('Could not load ' + catalog.name + ': ' + error.message);
+		}
+	},
+
+	/**
+	 * Load catalog data and display the overlay layer.
+	 * @private
+	 * @param {Catalog} catalog
+	   Catalog.
+	 * @param {leaflet.Layer} templayer
+	   "Dummy" layer to activate a spinner sign.
+	 * @param {object} response
+	   Response object from the fetch() request.
+	 * @param {string} mirror
+	   VizieR mirror selected when the query was made.
+	 * @param {number[]} jd
+	   Julian date interval for the image used in the query.
+	 */
+	_loadCatalog: async function (catalog, templayer, response, mirror, jd) {
+		const data = catalog.format === 'json' ?
+			(response.status === 204 ? [] : await response.json()) : await response.text();
+		// Motion trails use the exposure interval of the image that made the query.
+		catalog.jd = jd;
+
+		const geo = catalog.toGeoJSON(data);
+		const excessflag = geo.features.length > catalog.nmax;
+		if (excessflag) {
+			geo.features.length = catalog.nmax;
+		}
+		const geocatalog = geoJson(geo, {
+			onEachFeature: function (feature, layer) {
+				if (feature.properties &amp;&amp; feature.properties.items) {
+					layer.bindPopup(catalog.popup(feature, mirror));
+				}
+			},
+			coordsToLatLng: function (coords) {
+				return new L.LatLng(coords[1],coords[0],coords[2]);
+			},
+			filter: function (feature) {
+				return catalog.filter(feature);
+			},
+			pointToLayer: function (feature, latlng) {
+				return catalog.draw(feature, latlng);
+			},
+			style: function (feature) {
+				return catalog.style(feature);
+			}
+		});
+
+		geocatalog.nameColor = catalog.color;
+		geocatalog.addTo(this._map);
+		this.removeLayer(templayer);
+		this.addLayer(geocatalog, catalog.name +
+			' (' + geo.features.length.toString() +
+			(excessflag ? '+ entries)' : ' entries)'));
+		if (excessflag) {
+			alert(
+				'Selected area is too large: ' + catalog.name +
+				' sample has been truncated to ' +
+				catalog.nmax + ' sources.'
+			);
+		}
+	}
+});
+
+
+/**
+ * Instantiate a VisiOmatic dialog for catalog queries and catalog overlays.
+ * @function
+ * @param {Catalog[]} catalogs - Array of catalogs
+ * @param {object} [options] - Options: see {@link CatalogUI}
+ * @returns {CatalogUI} Instance of a VisiOmatic catalog interface.
+ */
+export const catalogUI = function (catalogs, options) {
+	return new CatalogUI(catalogs, options);
+};
+
+</code></pre>
+    </article>
+</section>
+
+
+
+
+  </div>
+</main>
+
+<footer class="layout-footer">
+  <div class="container">
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Dec 03 2026 14:29:19 GMT+0000 (Coordinated Universal Time)
+  </div>
+</footer>
+
+
+
+<script src="scripts/prism.dev.js"></script>
+</body>
+</html>
