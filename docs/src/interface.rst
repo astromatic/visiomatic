@@ -39,26 +39,15 @@ The scale, as measured at the center of the main window, is displayed in the low
 The Coordinates Pane 
 ====================
 
-The Coordinates Pane allows the user to:
+The Coordinates pane shows the position at the center of the image and lets you navigate to another position, object, or detector.
 
-1. check the central coordinates and the current |FITS| extension (for mosaics of detectors) of the current field of view.
-2. pan to the given coordinates or to a given object
-3. pan to a given detector for mosaic images stored as |MEF| files.
+1. Check the central coordinates and the current |FITS| extension (for mosaics of detectors) of the current field of view.
+2. Pan to the given coordinates or to a given object.
+3. Pan to a given detector for mosaic images stored as |MEF| files.
 
 To move to specific coordinates or objects, simply click in the coordinates pane, and enter the desired coordinates or object name.
-|VisiOmatic| uses `Simbad <http://simbad.u-strasbg.fr/simbad/sim-fid>`_ to parse the input coordinates and object names.
-According to the `Simbad Query-by-Coordinates webpage <http://simbad.u-strasbg.fr/simbad/sim-fcoo>`_, the following coordinates writings are allowed:
-
-* ``20 54 05.689 +37 01 17.38``
-* ``10:12:45.3-45:17:50``
-* ``15h17m-11d10m``
-* ``15h17+89d15``
-* ``275d11m15.6954s+17d59m59.876s``
-* ``12.34567h-17.87654d``
-* ``350.123456d-17.33333d``
-* ``350.123456 -17.33333``
-
-while the dictionary of nomenclature for object identifiers can be found `at CDS <http://cds.u-strasbg.fr/cgi-bin/Dic-Simbad>`_.
+For sky images, enter a coordinate pair in decimal degrees (for example, ``350.123456 -17.33333``) or in sexagesimal notation (``10:12:45.3-45:17:50``).
+The viewer parses coordinates locally. For an object name such as ``M 42``, it queries the CDS Sesame resolver using the mirror selected in **Preferences**.
 
 
 The Pixel Value Pane 
@@ -93,7 +82,7 @@ The Navigation Pane can be minimized by clicking on the pair of arrows that appe
 Server status
 =============
 
-The small disk below the zoom controls turns green when the server responds to a health check and red when it fails.
+The small disk beside the logo in the lower right turns green when the server reports a successful health check and red when the check fails.
 The viewer checks the server when it opens and every ten seconds after that.
 
 .. _chap_advanced:
@@ -105,7 +94,7 @@ The Advanced Settings menu button gives access to a taskbar with the following t
 
 * |equalizer2| Channel Mixing, which allows the user to choose which image channels to use for display, color compositing, or animation.
 * |contrast| Image Preferences, which gives the user control over the image brightness, contrast, color saturation, gamma correction and JPEG compression level. There is also a switch for inverting the color map.
-* Bookmarks, for saving and restoring the image center and zoom.
+* |bookmark| Bookmarks, for saving and restoring the image center and zoom.
 * |make-group| Catalog Overlays for superimposing multiple catalogs in vector form, e.g., the 2MASS Point Source Catalog :cite:`2003yCat.2246....0C` or the SDSS Photometric Catalog :cite:`2009ApJS..182..543A`.
 * |location| Region Overlays, for overlaying Points Of Interest (such as local catalogs) or any local vector data sets in `GeoJSON <http://geojson.org/>`_ format.
 * |plot| Profile Overlays, for plotting image profiles and (pseudo-)spectral energy distributions from the full precision pixel values stored on the server.
@@ -155,7 +144,7 @@ Colors are linearly interpolated between the selected channels.
 Image Preferences |contrast|
 ----------------------------
 
-The Image Preference dialog gives access to global image display settings:
+The Image Preferences panel controls how pixel values are displayed, including brightness, contrast, and color.
 
 * Color map inversion (negative mode)
 * Brightness (additive factor)
@@ -175,23 +164,8 @@ The Image Preference dialog gives access to global image display settings:
 
 .. note:: Users with a low bandwidth can improve the reactivity of the display by setting a lower JPEG quality percentage. 
 
-HDR display
------------
+For brighter highlights on HDR displays, see :ref:`Preferences <viewer-preferences>`.
 
-Open the gear tab (**Preferences**) and turn on **HDR** to show
-brighter image highlights on compatible browser and display combinations.
-The preference is off by default and is saved in the browser. The JPEG
-includes an SDR preview for other displays.
-
-On Python 3.12 and newer, pip installs
-`imagecodecs <https://pypi.org/project/imagecodecs/>`_ with VisiOmatic.
-Its binary wheels include the Ultra HDR encoder.
-
-The server can also use a system installation of
-`libultrahdr 1.4 or newer <https://github.com/google/libultrahdr>`_, including
-on Python 3.10 and 3.11. The toggle is disabled when neither encoder is available.
-
-  
 .. #figure:: figures/contrast.jpg
    :alt: Example of contrast adjustments
    :align: center
@@ -212,8 +186,10 @@ on Python 3.10 and 3.11. The toggle is disabled when neither encoder is availabl
    Examples of gamma adjustments. A gamma of 1.0 is set in the left image and of 2.0 in the right image, and all other settings are equal in both images. The brightness is strongly affected.
 
 	   
-Bookmarks
----------
+Bookmarks |bookmark|
+--------------------
+
+The Bookmarks panel saves positions and zoom levels so you can revisit them or play through a sequence of views.
 
 Click **Save current view** to add a bookmark for the current image center and zoom.
 Edit the name in the list and click the location icon to its left to fly to the saved view.
@@ -228,13 +204,18 @@ Click the active play button to pause.
 Catalog Overlays |make-group|
 -----------------------------
 
-The Catalog Overlay dialog allows the user to download and overlay catalogs in the current field of view.
-The available list of catalogs and the rendering of catalog sources (marker, cross, circle with magnitude-dependent radius, ellipse, etc.) depends on client settings.
-In the current default interface all catalogs are queried from the |VizieR|_ service at |CDS|_ :cite:`2000A&AS..143...23O`.
+The Catalog Overlays panel plots catalog sources over the current field of view so you can identify objects and compare catalogs.
 
-To query a catalog, move the map and adjust the zoom level to the desired field of view; choose the catalog from the drop-down catalog selector and an overlay color from the color selector, then click the "GO" button.
-After a few seconds a new overlay with the chosen color should appear, as well as a new entry in the active catalog list below the drop down selector.
-Each overlay may be turned off or on by clicking on the check-mark in the corresponding entry of the active catalog list, or simply discarded by clicking on the trashcan button.
+Pan and zoom to the field you want to search, select a catalog and an overlay color, then click **GO**.
+The default menu offers Gaia DR3, 2MASS, SDSS, Pan-STARRS1 and unWISE through |VizieR|_ at |CDS|_ :cite:`2000A&AS..143...23O`.
+SkyBoT searches for Solar System objects at the image's observation time.
+
+Choose **Add VizieR catalog** to search by title or enter a table identifier such as ``II/246/out``.
+Selecting a suggestion adds the table to the menu. Click **GO** to plot its sources using the **CDS mirror** selected in **Preferences**.
+The browser remembers the menu and catalog colors across images. **Remove catalog** removes one entry from the menu.
+**Reset catalog list** restores the configured entries and their original colors.
+
+Each query creates an overlay. Use its checkbox to hide or show it, click its name to bring it to the front, or click its trash icon to delete the overlay.
 
 .. figure:: figures/catalog_overlays.png
    :alt: Catalog Overlays
@@ -242,17 +223,18 @@ Each overlay may be turned off or on by clicking on the check-mark in the corres
 
    Snapshot of the Catalog Overlay panel.
 
-Depending on the implementation in the client, sources may be clickable and have pop-up information windows attached.
-When several catalogs are displayed on screen, it may happen that symbols for a single source overlap, making it difficult to bring up the measurement for the chosen catalog.
-This problem can be solved by clicking on the chosen entry in the list of active catalogs, which will bring the symbols of the corresponding catalog to the front.
+Click a source to inspect its fields. For added VizieR tables that declare an identifier,
+click the identifier in the popup to open a 0.1 arcsecond radius search around the source in that table.
 
 
 Region Overlays |location|
 --------------------------
 
-The Region Overlay dialog allows the user to overlay Points/Regions Of Interest, such as local catalogs, detector footprints, etc. These POIs/ROIs may be clickable and have information attached for display in pop-up windows.
+The Region Overlays panel displays configured points and regions of interest, such as local catalog sources and detector footprints, on the image.
 
-The Region Overlay selection mechanism is exactly the same as that of Catalog Overlays.
+Some overlays provide additional information in a popup when you click a point or region.
+
+Choose a configured region and a color, then click **GO** to display it.
 
 .. #figure:: figures/Advanced_Menu_Regions.jpg
    :alt: Region Overlays
@@ -283,6 +265,60 @@ The spectrum option, as its name implied extracts pixel data along the channel a
    :align: center
 
    Snapshot of the Profile Overlay panel with a "spectrum" plot.
+
+.. _hdr-display:
+.. _viewer-preferences:
+
+Preferences |cog|
+-----------------
+
+The Preferences panel sets the viewer theme, display options, and CDS mirror for use across images.
+
+The browser remembers your choices.
+
+**Theme**
+   The theme sets the colors of the viewer's menus and controls.
+
+   **Auto** follows the system's light or dark appearance. Choose **Light**, **Dark** or **CFHT** for a fixed theme.
+
+**HDR**
+   `High dynamic range (HDR) <https://en.wikipedia.org/wiki/High-dynamic-range_television>`_ lets a compatible browser and display show brighter image highlights.
+
+   HDR is off by default. When enabled, VisiOmatic currently sends image tiles in the
+   `Ultra HDR JPEG format <https://developer.android.com/media/platform/hdr-image-format>`_.
+   Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
+   how much to brighten each pixel. An SDR viewer displays the base image.
+
+   The switch is disabled when the server has no Ultra HDR encoder. On Python 3.12 and newer,
+   pip installs `imagecodecs <https://pypi.org/project/imagecodecs/>`_ with VisiOmatic.
+   Its binary wheels include the encoder. The server can also use a system installation of
+   `libultrahdr 1.4 or newer <https://github.com/google/libultrahdr>`_, including on Python 3.10 and 3.11.
+
+**Grayscale**
+   The grayscale curve determines which displayed shade of gray corresponds to each image intensity.
+
+   **Default** uses the viewer's usual gamma adjustment. The other choices apply standard brightness curves:
+
+   * `sRGB <https://en.wikipedia.org/wiki/SRGB>`_ is commonly used for web images and was designed for
+     `desktop viewing at home or in an office <https://www.w3.org/Graphics/Color/sRGB>`_.
+     Its curve gives dark tones more shades of gray than the same intensity range receives near white.
+   * `BT.709 <https://en.wikipedia.org/wiki/Rec._709>`_ is the high-definition television standard.
+     Programs are typically mastered for `dim surroundings <https://www.itu.int/rec/R-REC-BT.2035/en>`_,
+     much like a living room in the evening. Its curve renders shadows darker than sRGB at the same input intensity.
+   * `BT.2020 <https://en.wikipedia.org/wiki/Rec._2020>`_ is the ultra-high-definition television standard.
+     Standard dynamic range programs using BT.2020 are also typically mastered for a dim room.
+     VisiOmatic uses its 12-bit curve coefficients, which give a grayscale image almost the same appearance as BT.709.
+
+   With a named curve, a gamma of 2.2 in **Image Preferences** applies the curve as defined.
+   The selector is disabled if the server does not support grayscale curves.
+
+**CDS mirror**
+   This setting chooses which CDS service site answers VizieR catalog queries and Sesame object-name lookups.
+
+   The default is `CDS (Strasbourg) <https://vizier.cds.unistra.fr/viz-bin/VizieR>`__.
+   If a site is slow or unavailable, you can switch to `CfA (Harvard) <https://vizier.cfa.harvard.edu/viz-bin/VizieR>`__
+   or `IDIA (South Africa) <https://vizier.idia.ac.za/viz-bin/VizieR>`__.
+
 
 Documentation panel |info| 
 --------------------------

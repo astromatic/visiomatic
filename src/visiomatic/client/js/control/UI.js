@@ -349,7 +349,7 @@ export const UI = Control.extend( /** @lends UI */ {
 	   Class name for the radio button.
 	 * @param {object} parent
 	   The parent element.
-	 * @param {*} value 
+	 * @param {any} value
 	   Value associated with the radio button (e.g., button index or label).
 	 * @param {boolean} checked 
 	   Initial status of the button.
@@ -665,7 +665,7 @@ export const UI = Control.extend( /** @lends UI */ {
 	 * @private
 	 * @param {object} element
 	   Widget element.
-	 * @param {*} value
+	 * @param {any} value
 	   New value.
 	 */
 	_updateInput:	function (elem, value) {

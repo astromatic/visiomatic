@@ -714,7 +714,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 * @param {string} str - Input string.
 	 * @param {string} keyword - Input keyword.
 	 * @param {string} regexp - Regular expression for decoding the value.
-	 * @return {*} Decoded output.
+	 * @return {RegExpExecArray|null} Match result.
 	 */
 	_readVisioKey: function (str, keyword, regexp) {
 		const reg = new RegExp(keyword + ':' + regexp);
@@ -726,7 +726,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 * @private
 	 * @param {string} attr
 	   Name of the (numerical) layer attribute to be updated.
-	 * @param {*} value
+	 * @param {any} value
 	   New value.
 	 * @param {UI~layerCallback} [fn]
 	   Optional additional callback function.
