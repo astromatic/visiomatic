@@ -30,13 +30,17 @@ jobs:
         with:
           python-version: '3.12' 
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
       - name: Install dependencies
         run: |
           pip install --upgrade pip
           pip install .[doc]
-          npm install -g jsdoc
           cd src/visiomatic/client
-          npm install tidy-jsdoc
+          npm ci
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Build server doc
         run: |

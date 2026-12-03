@@ -3,8 +3,7 @@
 		"destination": "doc",
 		"pedantic": true,
 		"private": true,
-		"recurse": true,
-		"template": "./node_modules/tidy-jsdoc"
+		"recurse": true
 	},
 	"templates": {
 		"cleverLinks": true,
