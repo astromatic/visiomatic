@@ -52,7 +52,7 @@ def _lsb_palette() -> np.ndarray:
     return np.repeat(gray[:, None, None], 3, axis=2)
 
 
-colordict = {
+colordict: dict[str, int | np.ndarray] = {
     'grey': cv2.COLORMAP_BONE, # equivalent to grayscale
     'lsb': _lsb_palette(),
     'jet': cv2.COLORMAP_JET,

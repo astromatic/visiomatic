@@ -345,7 +345,8 @@ test('pixel-only mosaics keep the zoom anchor and accept detector-local coordina
 	await page.locator('#leaflet-ext-select').selectOption('1');
 	await page.waitForFunction(() => {
 		const {lat, lng} = map.getCenter();
-		return Math.hypot(lng - 816.5, lat - 806.5) <= 1;
+		// The pan keeps updating the input until the animation finishes.
+		return !map._panAnim?._inProgress && Math.hypot(lng - 816.5, lat - 806.5) <= 1;
 	});
 	const input = page.locator('.leaflet-control-coords-input');
 	await input.fill('250, 300');
