@@ -775,7 +775,7 @@ test('search a VizieR table and display its columns from the selected mirror', a
 		assert.equal(params.get('-source'), source);
 		assert.ok(params.get('-c.bd'));
 		return route.fulfill({headers: cors, contentType: 'application/xml', body:
-			'<VOTABLE><RESOURCE><TABLE name="stars"><FIELD name="Object"/>' +
+			'<VOTABLE><RESOURCE><TABLE name="J/A+A/123/45/stars"><FIELD name="Object" ucd="meta.id;meta.main"/>' +
 			'<FIELD name="_DEJ2000"/><FIELD name="_RAJ2000"/><DATA><TABLEDATA>' +
 			'<TR><TD>Star &lt;A&gt;</TD><TD>-5.39111</TD><TD>83.82208</TD></TR>' +
 			'<TR><TD>Missing position</TD><TD></TD><TD></TD></TR>' +
@@ -859,7 +859,16 @@ test('search a VizieR table and display its columns from the selected mirror', a
 			layer.openPopup();
 		}
 	}));
-	await page.locator('.leaflet-popup').getByText('Star <A>', {exact: true}).waitFor();
+	const popup = page.locator('.leaflet-popup');
+	const identifier = popup.getByRole('link', {name: 'Star <A>', exact: true});
+	await identifier.waitFor();
+	assert.equal(await popup.locator('caption').count(), 0);
+	assert.equal(await identifier.getAttribute('target'), '_blank');
+	const lookup = new URL(await identifier.getAttribute('href'));
+	assert.equal(lookup.origin + lookup.pathname, 'https://vizier.cfa.harvard.edu/viz-bin/VizieR-5');
+	assert.equal(lookup.searchParams.get('-source'), source);
+	assert.equal(lookup.searchParams.get('-c'), '83.82208,-5.39111,eq=J2000');
+	assert.equal(lookup.searchParams.get('-c.rs'), '0.1');
 	await page.reload();
 	await page.locator('.leaflet-control-zoom-sidebar').click();
 	await page.locator('#visiomatic-catalog-toggle').click();

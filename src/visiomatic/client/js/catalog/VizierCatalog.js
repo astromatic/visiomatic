@@ -1,5 +1,5 @@
 import {circleMarker} from 'leaflet';
-import {getServiceMirror, serviceMirrors} from '../util/ServiceMirrors';
+import {getServiceMirror, serviceMirrors, useVizierMirror} from '../util/ServiceMirrors';
 import {Catalog} from './Catalog';
 
 export async function searchVizier(term, signal) {
@@ -77,6 +77,12 @@ export const VizierCatalog = Catalog.extend({
 				continue;
 			}
 			positioned = true;
+			const ucds = fields.map(field => (field.getAttribute('ucd') || '').toLowerCase().trim());
+			let idIndex = ucds.findIndex(ucd => ucd === 'id_main' ||
+				(ucd.startsWith('meta.id;') && ucd.split(';').includes('meta.main')));
+			if (idIndex < 0) {
+				idIndex = ucds.indexOf('meta.id');
+			}
 			const labels = fields.map((field, i) => field.hasAttribute('unit') ?
 				names[i] + ' (' + field.getAttribute('unit') + ')' : names[i]);
 			for (const row of table.querySelectorAll('TABLEDATA > TR')) {
@@ -90,7 +96,7 @@ export const VizierCatalog = Catalog.extend({
 				}
 				features.push({
 					type: 'Feature', geometry: {type: 'Point', coordinates},
-					properties: {table: table.getAttribute('name'), labels, items}
+					properties: {table: table.getAttribute('name') || this.name, idIndex, labels, items}
 				});
 				if (features.length > this.nmax) {
 					break;
@@ -110,15 +116,27 @@ export const VizierCatalog = Catalog.extend({
 		return circleMarker(latlng, {radius: 5});
 	},
 
-	popup: function (feature) {
+	popup: function (feature, mirror) {
 		return () => {
-			const {table, labels, items} = feature.properties;
+			const {table, idIndex, labels, items} = feature.properties;
 			const content = document.createElement('table');
-			content.createCaption().textContent = table;
 			for (const [i, label] of labels.entries()) {
 				const row = content.insertRow();
 				row.insertCell().textContent = label;
-				row.insertCell().textContent = items[i] || '—';
+				const cell = row.insertCell();
+				cell.textContent = items[i] || '—';
+				if (i === idIndex && items[i]) {
+					const url = new URL(useVizierMirror(this.serviceURL + '/VizieR-5', mirror));
+					url.searchParams.set('-source', table);
+					url.searchParams.set('-c', feature.geometry.coordinates.join(',') + ',eq=J2000');
+					url.searchParams.set('-c.rs', '0.1');
+					const link = document.createElement('a');
+					link.href = url.href;
+					link.target = '_blank';
+					link.rel = 'noopener noreferrer';
+					link.textContent = items[i];
+					cell.replaceChildren(link);
+				}
 			}
 			return content;
 		};
