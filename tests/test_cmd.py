@@ -4,27 +4,21 @@ Tests for the "visiomatic" command script
 # Copyright CFHT/CNRS/CEA/UParisSaclay
 # Licensed under the MIT licence
 
+import os
 import subprocess
-import pytest
 
 
 def test_cmd():
     """
     Test command output (very basic right now).
     """
-    # Version output
-    out = subprocess.Popen(
-        ["visiomatic", "--version"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT
-    )
-    assert "VisiOmatic" in str(out.stdout.read())
+    env = os.environ.copy()
+    for name in ("PYTEST_CURRENT_TEST", "COVERAGE_RUN", "COVERAGE_PROCESS_START"):
+        env.pop(name, None)
 
-    # Help output
-    out = subprocess.Popen(
-        ["visiomatic", "--help"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT
-    )
-    assert "FITS image filename" in str(out.stdout.read())
-
+    for flag, expected in (("--version", "VisiOmatic"), ("--help", "FITS image filename")):
+        result = subprocess.run(
+            ["visiomatic", flag], env=env, capture_output=True,
+            text=True, check=True, timeout=15,
+        )
+        assert expected in result.stdout

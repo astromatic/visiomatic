@@ -11,20 +11,28 @@
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
 import os
+import re
 import sys
+from importlib.metadata import version as package_version
+
+from docutils import nodes
+from sphinx import addnodes
 sys.path.insert(0, os.path.abspath('.'))
 sys.path.insert(1, os.path.abspath('../../src'))
 import sphinx_rtd_theme
 import adsarxiv
 
+# Autodoc imports server modules in the Sphinx process.
+os.environ['IN_SPHINX_BUILD'] = '1'
+
 # -- Project information -----------------------------------------------------
 
 project = 'VisiOmatic'
-copyright = '2024 CEA/CFHT/CNRS/UParisSaclay'
+copyright = '2024-2026 CEA/CFHT/CNRS/UParisSaclay'
 author = 'Emmanuel Bertin, Hervé Bouy'
 
 # The full version, including alpha/beta/rc tags
-release = '3.0.5'
+release = package_version('visiomatic')
 
 
 # -- General configuration ---------------------------------------------------
@@ -73,9 +81,30 @@ html_theme = 'sphinx_rtd_theme'
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ['../theme']
 
-# Trick for having ReadTheDocs read custom theme changes
+def resolve_jsdoc_links(app, doctree):
+    """Expand JSDoc @see links before Sphinx resolves its cross-references."""
+    for ref in doctree.findall(addnodes.pending_xref):
+        if ref.get('reftype') != 'any':
+            continue
+        match = re.fullmatch(r'(.*?)\{@link ([^}]+)\}(.*)', ref['reftarget'])
+        if not match:
+            continue
+        prefix, target, suffix = match.groups()
+        if target.startswith(('https://', 'http://')):
+            label = prefix.strip(' []') or target
+            link = nodes.reference('', label, refuri=target)
+        else:
+            link = ref.deepcopy()
+            link['reftarget'] = target
+            link.children[:] = []
+            link += nodes.literal('', target)
+        ref.replace_self([link, nodes.Text(suffix)])
+
+
+# Apply the theme stylesheet and resolve links emitted by sphinx-js.
 def setup(app):
     app.add_css_file("css/custom.css")
+    app.connect("doctree-read", resolve_jsdoc_links)
 
 # If true, "Created using Sphinx" is shown in the HTML footer. Default is True.
 #

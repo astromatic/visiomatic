@@ -4,9 +4,9 @@ Start script (renamed as :program:`visiomatic`).
 """
 # Copyright CFHT/CNRS/SorbonneU
 # Licensed under the MIT licence
-from glob import glob
-from os import makedirs, path, remove
-from sys import exit
+from contextlib import closing
+from pathlib import Path
+import sys
 from threading import Thread
 from time import sleep
 from urllib.request import urlopen
@@ -15,11 +15,10 @@ import webbrowser
 
 from uvicorn import run
 
-from visiomatic import package
 from visiomatic.server import config
 
-if package.isonlinux:
-    from resource import getrlimit, setrlimit, RLIMIT_NOFILE
+if sys.platform == "linux":
+    from resource import setrlimit, RLIMIT_NOFILE
 
 def start_server(
         app: str="visiomatic.server.app:create_app",
@@ -105,51 +104,45 @@ def main() -> int:
     Set up configuration and start the VisiOmatic server.
     """
     # Set maximum number of descriptors (only possible on Linux and BSD)
-    if package.isonlinux:
+    if sys.platform == "linux":
         max_open_files = config.settings["max_open_files"]
         setrlimit(RLIMIT_NOFILE, (max_open_files, max_open_files))
 
-    # Cache management
-    cache_dir = config.settings["cache_dir"]
-    # Create cache dir if it does not exist
-    makedirs(cache_dir, exist_ok=True)
-    # Clear cache if requested
-    if config.settings["clear_cache"]:
-        files = glob(path.join(cache_dir, '*.pkl')) \
-            + glob(path.join(cache_dir, '*.np'))
-        for file in files:
-            remove(file)
+    from visiomatic.server.cache import ImageCache, prepare_cache_directory
 
-    # Local browsing use case
+    cache_dir = config.settings["cache_dir"]
+    try:
+        if config.settings["clear_cache"]:
+            with closing(ImageCache(cache_dir, config.settings["max_cache_image_count"])) as cache:
+                cache.prune(clear=True)
+        else:
+            prepare_cache_directory(Path(cache_dir))
+    except OSError as error:
+        print(f"VisiOmatic cache: {error}", file=sys.stderr)
+        return 1
+
     if config.image_filename and not config.settings["no_browser"]:
-        # Start watcher thread to open browser when server is ready
         Thread(
             target=open_browser_when_ready,
             args=(
                 config.settings["host"],
                 config.settings["port"],
                 config.settings["root_path"],
-                config.settings["api_path"]
+                config.settings["api_path"],
             ),
             daemon=True,
         ).start()
-   
-    # Force number of workers to be 1 if not on Linux (because of missing libs)
-    if not package.isonlinux \
-        and config.settings["workers"] > 1 and not config.settings["reload"]:
-        config.settings["workers"] = 1
 
-    # Start the server itself
     start_server(
         host=config.settings["host"],
         port=config.settings["port"],
         root_path=config.settings["root_path"],
         access_log=config.settings["access_log"],
         reload=config.settings["reload"],
-        workers=config.settings["workers"]
+        workers=config.settings["workers"],
     )
     return 0
 
 if __name__ == "__main__":
-    exit(main())
+    sys.exit(main())
 

@@ -102,10 +102,14 @@ export const WCS = CRSclass.extend( /** @lends WCS */ {
 				this.projections[i] = proj;
 			}
 
-			this.latLngToPoint = this.multiLatLngToPoint
-			this.pointToLatLng = this.multiPointToLatLng
-			this.project = this.multiProject;
-			this.unproject = this.multiUnproject;
+			// Pixel-only images use the mosaic as the map coordinate system.
+			// Keep the detector projections available for local coordinate readout.
+			if (!merged_proj.projparam._pixelFlag) {
+				this.latLngToPoint = this.multiLatLngToPoint;
+				this.pointToLatLng = this.multiPointToLatLng;
+				this.project = this.multiProject;
+				this.unproject = this.multiUnproject;
+			}
 		}
 
 		// Propagate some projection properties.
@@ -128,6 +132,9 @@ export const WCS = CRSclass.extend( /** @lends WCS */ {
 		this.infinite = merged_proj.projparam._infinite;
 		this.jd = merged_proj.projparam.jd;
 		this.obslatlng = merged_proj.projparam.obslatlng;
+		this.observatory = header.OBSERVAT;
+		this.telescope = header.TELESCOP;
+		this.observatoryCode = header['MPC-CODE'] ?? header.MPCCODE;
 	},
 
 	/**

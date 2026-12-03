@@ -63,7 +63,7 @@ class HostSettings(BaseSettings):
         )
     workers: int = SField(
         short='w',
-        default=4 if package.isonlinux else 1,
+        default=4,
         ge=1,
         description="Number of workers"
         )
@@ -152,8 +152,8 @@ class ServerSettings(BaseSettings):
         description="Endpoint URL for the root of the HTML documentation"
         )
     extra_dir: str = SField(
-        default=".",
-        description="Extra data root directory"
+        default=path.join(package.src_dir, "extra"),
+        description="Public extra data root directory"
         )
     max_region_tile_count: int = SField(
         default=1024,
@@ -188,7 +188,7 @@ ncpu = cpu_count()
 class EngineSettings(BaseSettings):
     thread_count: int = SField(
         short='t',
-        default = ncpu // 2 if ncpu is not None else 4,
+        default = max(1, ncpu // 2) if ncpu is not None else 4,
         ge=1,
         le=1024,
         description="Number of engine threads"
@@ -216,6 +216,11 @@ class CacheSettings(BaseSettings):
         ge=1,
         description="Maximum number of images in disk cache"
         )
+    max_image_cache_bytes: int = SField(
+        default=64 * 1024**3,
+        ge=1,
+        description="Maximum bytes per image cache build"
+        )
     max_cache_tile_count: int = SField(
         default=1000,
         ge=1,
@@ -226,10 +231,6 @@ class CacheSettings(BaseSettings):
         ge=100,
         le=1000000,
         description="Maximum number of open files"
-        )
-    ultradict_cache_file : str = SField(
-        default="/dev/shm/visiomatic_cache_dict.pkl",
-        description="Name of the pickled cache dictionary shared across processes"
         )
 
     model_config = SettingsConfigDict(

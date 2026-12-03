@@ -195,6 +195,7 @@
 	--button-background-color-checked: rgba(222, 232, 237, 1);
 	--button-color-checked: rgba(64, 87, 106, 1);
 	--button-color-on: rgba(30, 143, 230, 1);
+	--button-color-on-text: #111;
 	--input-background-color: rgba(240, 240, 240, 1);
 	--input-color: rgba(50, 50, 50, 1);
 	--input-background-color-hover: rgba(255, 255, 255, 1);

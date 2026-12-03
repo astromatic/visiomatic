@@ -36,6 +36,7 @@ import {
 	LatLngBounds,
 	Map,
 	Point,
+	TileLayer,
 	Util,
 	polygon
 } from 'leaflet';
@@ -163,6 +164,8 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 
 		this._extraMap = new Map(this._container, {
 			attributionControl: false,
+			grayTransfer: map.options.grayTransfer,
+			skyContrast: map.options.skyContrast,
 			zoomControl: false,
 			zoomAnimation: this.options.zoomAnimation,
 			autoToggleDisplay: this.options.autoToggleDisplay,
@@ -172,6 +175,8 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 			boxZoom: !this._isZoomLevelFixed()
 		});
 		this._layer.addTo(this._extraMap);
+		map.on('contrastpivotchange', this._updateContrastPivot, this);
+		map.on('graytransferchange', this._updateGrayTransfer, this);
 
 		// These bools are used to prevent infinite loops of the two maps
 		// notifying each other that they've moved.
@@ -202,11 +207,7 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 				);
 				this._extraMap.on('move', this._onExtraMapMoving, this);
 				this._extraMap.on('moveend', this._onExtraMapMoved, this);
-				this._extraMap.setView(
-					this._mainMap.getCenter(),
-					this._decideZoom(true)
-				);
-				this._setDisplay(this._decideMinimized());
+				this._onMainMapMoved();
 			}, this));
 		}, this));
 
@@ -219,11 +220,27 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 	 * @param {leaflet.map} [map] - The parent map.
 	 */
 	onRemove: function (map) {
+		map.off('contrastpivotchange', this._updateContrastPivot, this);
+		map.off('graytransferchange', this._updateGrayTransfer, this);
 		this._mainMap.off('moveend', this._onMainMapMoved, this);
 		this._mainMap.off('move', this._onMainMapMoving, this);
 		this._extraMap.off('moveend', this._onExtraMapMoved, this);
 
 		this._extraMap.removeLayer(this._layer);
+	},
+
+	_updateContrastPivot: function () {
+		this._extraMap.options.skyContrast = this._mainMap.options.skyContrast;
+		if (this._layer.visio?.skyContrastAvailable) {
+			TileLayer.prototype.redraw.call(this._layer);
+		}
+	},
+
+	_updateGrayTransfer: function () {
+		this._extraMap.options.grayTransfer = this._mainMap.options.grayTransfer;
+		if (this._layer.visio?.grayTransferAvailable && this._layer.isGrayscale()) {
+			TileLayer.prototype.redraw.call(this._layer);
+		}
 	},
 
 	/**
@@ -373,10 +390,14 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 	_onMainMapMoved: function (e) {
 		if (!this._extraMapMoving) {
 			this._mainMapMoving = true;
-			this._extraMap.setView(
-				this._mainMap.getCenter(),
-				this._decideZoom(true)
-			);
+			try {
+				// Finish mirroring synchronously so a delayed minimap moveend
+				// cannot send the previous center back during a main-map flight.
+				this._extraMap.setView(this._mainMap.getCenter(), this._decideZoom(true),
+					{reset: true, animate: false});
+			} finally {
+				this._mainMapMoving = false;
+			}
 			this._setDisplay(this._decideMinimized());
 		} else {
 			this._extraMapMoving = false;
@@ -433,8 +454,6 @@ export const ExtraMap = Control.extend( /** @lends ExtraMap */ {
 				this._decideZoom(false)
 			);
 			this._shadowRect.setStyle({opacity: 0, fillOpacity: 0});
-		} else {
-			this._mainMapMoving = false;
 		}
 	},
 

@@ -8,9 +8,10 @@
  * @copyright (c) 2023 CNRS/IAP/CFHT/SorbonneU
  * @author Emmanuel Bertin <bertin@cfht.hawaii.edu>
 */
-import {extend, polyline} from 'leaflet';
+import {circleMarker, extend, polyline} from 'leaflet';
 
 import {Catalog} from './Catalog';
+import {normalizeObserverCode} from './ObserverDirectory';
 import {ellipse} from '../vector';
 
 /**
@@ -380,13 +381,26 @@ export const urat1 = new Catalog({
 
 
 /**
- * SkyBot database.
+ * Parse the sexagesimal component strings in a SkyBoT JSON response.
+ */
+function skybotAngle(value) {
+	const parts = typeof value === 'string' &&
+		/^([+-]?)(\d+)[\s:]+(\d+)[\s:]+(\d+(?:\.\d+)?)$/.exec(value.trim());
+	if (!parts) {
+		throw new Error('SkyBoT returned invalid coordinates.');
+	}
+	const [, sign, degrees, minutes, seconds] = parts;
+	return (sign === '-' ? -1 : 1) * (Number(degrees) + minutes / 60 + seconds / 3600);
+}
+
+/**
+ * SkyBoT database.
  * @name skybot
  * @type {Catalog}
  * @memberof catalogs
  */
 export const skybot = new Catalog({
-	service: 'SkyBot@IMCCE',
+	service: 'SkyBoT@IMCCE',
 	name: 'SkyBot',
 	className: 'logo-catalog-imcce',
 	attribution: 'SkyBoT: a VO service to identify Solar System objects (Berthier et al. 2006)',
@@ -394,14 +408,31 @@ export const skybot = new Catalog({
 	magLim: 30.0,
 	magIndex: 1,
 	regionType: 'box',
-	serviceURL: 'https://vo.imcce.fr/webservices/skybot/',
-	catalogURL: 'skybotconesearch_query.php?-mime=text&-from=VisiOmatic&' +
+	requiresObservation: true,
+	serviceURL: 'https://ssp.imcce.fr/webservices/skybot/api/',
+	catalogURL: 'conesearch.php?-mime=json&-from=VisiOmatic&' +
 	 '-output=basic&-objFilter=111&-refsys=EQJ2000&' +
-	 '-ep={jd}&-loc={observer}&-ra={lng}&-dec={lat}&-bd={dlng}x{dlat}',
+	 '-ep={jd}&-observer={observer}&-ra={lng}&-dec={lat}&-bd={dlng}x{dlat}',
 	properties: ['Class', 'V', 'Position uncertainty', '&#956;<sub>&#593;</sub> cos &#948;', '&#956;<sub>&#948;</sub>', 'Geocentric distance', 'Heliocentric distance'],
 	units: ['', '', '&#8243;', '&#8243;/h', '&#8243;/h', 'au', 'au'],
 	objectURL: 'https://vizier.unistra.fr/viz-bin/VizieR-5?-source=B/astorb/astorb&Name==={id}',
-	format: 'text',
+	format: 'json',
+	getObserver: function (wcs) {
+		const code = normalizeObserverCode(wcs.observatoryCode);
+		if (code) {
+			return code;
+		}
+
+		const facility = [wcs.observatory, wcs.telescope].join(' ');
+		if (/\b(?:CFHT|Canada[- ]France[- ]Hawaii)\b/i.test(facility)) {
+			return '568';
+		}
+		if (/\bEuclid\b/i.test(facility)) {
+			return '@euclid';
+		}
+		// The current API rejects geographic coordinates. Use its geocentric default.
+		return '500';
+	},
 	draw: function (feature, latlng) {
 		const	prop = feature.properties.items,
 			djd =  (this.jd[1] - this.jd[0]) * 24.0,
@@ -410,6 +441,9 @@ export const skybot = new Catalog({
 			dlng = invclat * djd * prop[3] / 7200.,
 			dlat = djd * prop[4] / 7200.;
 
+		if (!Number.isFinite(dlng) || !Number.isFinite(dlat) || (!dlng && !dlat)) {
+			return circleMarker(latlng, {radius: 4});
+		}
 		return polyline([
 			[latlng.lat - dlat, latlng.lng - dlng],
 			[latlng.lat + dlat, latlng.lng + dlng]
@@ -418,55 +452,30 @@ export const skybot = new Catalog({
 	style: function (feature) {
 		return {color: this.color, weight: 8};
 	},
-	toGeoJSON: function (str) {
-		// Check to see if the delimiter is defined. If not, then default to comma.
-		const	badreg = /#|No\s|^$/,
-			sexare = /^([-+]?)(\d+)\s(\d+)\s(\d+\.?\d*)/,
-			lines = str.split('\n'),
-			geo = {type: 'FeatureCollection', features: []};
-
-		for (var i in lines) {
-			var line = lines[i];
-			if (badreg.test(line) === false) {
-				var feature = {
-						type: 'Feature',
-						id: '',
-						properties: {
-							items: []
-						},
-						geometry: {
-							type: 'Point',
-							coordinates: [0.0, 0.0]
-						}
-					},
-					geometry = feature.geometry,
-					properties = feature.properties;
-
-				const	cell = line.split(' | ');
-				feature.id = cell[1];
-				ra = sexare.exec(cell[2]);
-				dec = sexare.exec(cell[3]);
-				geometry.coordinates = [
-					Number(ra[2]) * 15.0 +
-					Number(ra[3]) / 4.0 +
-					Number(ra[4]) / 240.0,
-					Number(dec[1] + '1') * (
-						Number(dec[2]) +
-						Number(dec[3]) / 60.0 +
-						Number(dec[4]) / 3600.0
-					)
-				];
-				properties.items.push(cell[4]);
-				properties.items.push(this.readProperty(cell[5]));
-				properties.items.push(this.readProperty(cell[6]));
-				const	items = cell.slice(8);
-				for (var j in items) {
-					properties.items.push(this.readProperty(items[j]));
-				}
-				geo.features.push(feature);
-			}
+	toGeoJSON: function (rows) {
+		if (!Array.isArray(rows)) {
+			const message = typeof rows?.message === 'string' ? rows.message.split('\n', 1)[0].trim() : '';
+			throw new Error(message || 'Invalid SkyBoT response.');
 		}
-		return geo;
+		const fields = ['VMag (mag)', 'Err (arcsec)', 'dRA (arcsec/h)',
+			'dDEC (arcsec/h)', 'dg (ua)', 'dh (ua)'];
+		return {
+			type: 'FeatureCollection',
+			features: rows.map(row => ({
+				type: 'Feature',
+				id: row.Name,
+				properties: {
+					items: [row.Class ?? '--', ...fields.map(key => this.readProperty(row[key]))]
+				},
+				geometry: {
+					type: 'Point',
+					coordinates: [
+						15 * skybotAngle(row['RA (hms)'] ?? row['RA (hour)']),
+						skybotAngle(row['DEC (dms)'] ?? row['DEC (deg)'])
+					]
+				}
+			}))
+		};
 	}
 
 });

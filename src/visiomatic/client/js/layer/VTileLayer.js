@@ -18,6 +18,7 @@ import {
 
 import {VUtil} from '../util';
 import {rgb as rgbin} from '../util';
+import {cdsSesameURL, sesameRequestURL} from '../util/ServiceMirrors';
 import {WCS} from '../crs';
 
 export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
@@ -46,7 +47,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		minMaxValues: [],
 		defaultChannel: 0,
 		framerate: null,
-		sesameURL: 'https://cdsweb.u-strasbg.fr/cgi-bin/nph-sesame',
+		sesameURL: cdsSesameURL,
 		credentials: null
 
 		/*
@@ -166,7 +167,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 
 	 * @param {string} [options.cMap='grey']
 	   Colormap for single channels or channel combinations. Valid colormaps are
-	   ``'grey'``, ``'jet'``, ``'cold'`` and ``'hot'``.
+	   ``'grey'``, ``'lsb'``, ``'jet'``, ``'cold'`` and ``'hot'``.
 
 	 * @param {boolean} [options.invertCMap=false]
 	   Invert Colormap or color mix (like a negative).
@@ -419,6 +420,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 				visio.gamma = visioDefault.gamma;
 			}
 
+			visio.hdrAvailable = meta.hdr_available === true;
+			visio.skyContrastAvailable = meta.sky_contrast_available === true;
+			visio.grayTransferAvailable = meta.gray_transfer_available === true;
+
 			// Default compression quality
 			if (meta.quality) {
 				visioDefault.quality = meta.quality;
@@ -435,7 +440,8 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 				visio.framerate = visioDefault.framerate;
 			}
 
-			// Image filename
+			// Image identity and filename
+			visio.imageId = meta.image_id;
 			if (meta.image_name) {
 				visio.imageName = meta.image_name;
 			}
@@ -509,16 +515,13 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			    units = visio.channelUnits,
 				key = VUtil.readFITSKey;
 
-			let label = 'Channel';
-			if (nchannel === 1 && (filter = images[0].header['FILTER'])) {
-				label = filter;
-			}
+			const filter = nchannel === 1 ? images[0].header['FILTER'] : null;
 			for (let c = 0; c < nchannel; c++) {
 				if (c < ninlabel) {
 					labels[c] = inlabels[c];
 				} else {
 					labels[c] = nchannel > 1 ? 'Channel #' + (c + 1).toString()
-						: filter;
+						: filter || 'Channel';
 				}
 			}
 
@@ -712,7 +715,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 * @param {string} str - Input string.
 	 * @param {string} keyword - Input keyword.
 	 * @param {string} regexp - Regular expression for decoding the value.
-	 * @return {*} Decoded output.
+	 * @return {RegExpExecArray|null} Match result.
 	 */
 	_readVisioKey: function (str, keyword, regexp) {
 		const reg = new RegExp(keyword + ':' + regexp);
@@ -724,7 +727,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 * @private
 	 * @param {string} attr
 	   Name of the (numerical) layer attribute to be updated.
-	 * @param {*} value
+	 * @param {any} value
 	   New value.
 	 * @param {UI~layerCallback} [fn]
 	   Optional additional callback function.
@@ -784,7 +787,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			curcrs = map.options.crs,
 			prevcrs = map._prevcrs,
 			maploadedflag = map._loaded;
-		var	zoom,
+		var	zoom = map.getZoom() ?? this.options.minZoom,
 			center;
 
 		if (maploadedflag) {
@@ -812,19 +815,18 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			zoom = newcrs._prevZoom;
 		} else if (this.options.center) {
 			// Default center coordinates and zoom
-			const	latlng = (typeof this.options.center === 'string') ?
-				newcrs.parseCoords(decodeURI(this.options.center)) :
-				this.options.center;
+			const	target = typeof this.options.center === 'string' ?
+					decodeURIComponent(this.options.center) : this.options.center,
+				latlng = typeof target === 'string' ? newcrs.parseCoords(target) : target;
 			if (latlng) {
 				if (this.options.fov) {
 					zoom = newcrs.fovToZoom(map, this.options.fov, latlng);
 				}
 				map.setView(latlng, zoom, {reset: true, animate: false});
 			} else {
-				// If not, ask Sesame@CDS!
 				VUtil.requestURL(
-					this.options.sesameURL + '/-oI/A?' + this.options.center,
-					'getting coordinates for ' + this.options.center,
+					sesameRequestURL(this.options.sesameURL, target),
+					'getting coordinates for ' + target,
 					function (_this, httpRequest) {
 						if (httpRequest.readyState === 4) {
 							if (httpRequest.status === 200) {
@@ -845,7 +847,7 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 									);
 								} else {
 									map.setView(
-										newcrs.crval,
+										newcrs.centerLatLng,
 										zoom,
 										{reset: true, animate: false}
 									);
@@ -853,11 +855,11 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 								}
 							} else {
 								map.setView(
-									newcrs.crval,
+									newcrs.centerLatLng,
 									zoom,
 									{reset: true, animate: false}
 								);
-								alert('Error with Sesame query at CDS');
+								alert('Error querying the selected Sesame service');
 							}
 						}
 					}, this, 10
@@ -928,6 +930,19 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	},
 
 	/**
+	 * Whether the current channel settings produce grayscale tiles.
+	 * @returns {boolean}
+	 */
+	isGrayscale: function () {
+		const {mixingMode, mix, cMap} = this.visio;
+		if (mixingMode !== 'color') {
+			return cMap === 'grey';
+		}
+		// Compare the values as rounded for the MIX query parameter.
+		return mix.every(([r, g, b]) => r.toFixed(3) === g.toFixed(3) && r.toFixed(3) === b.toFixed(3));
+	},
+
+	/**
 	 * Generate the settings part of a tile query URL based on current settings.
 	 * @return {string} The tile settings URL.
 	 */
@@ -953,6 +968,13 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 		if (visio.gamma !== visioDefault.gamma) {
 			str += '&GAM=' + visio.gamma.toFixed(4);
 		}
+		if (this._map?.options.skyContrast && visio.skyContrastAvailable) {
+			str += '&PIVOT=sky';
+		}
+		const transfer = this._map?.options.grayTransfer;
+		if (transfer && visio.grayTransferAvailable && this.isGrayscale()) {
+			str += '&TRANSFER=' + transfer;
+		}
 
 		const nchannel = visio.nChannel,
 		    mix = visio.mix;
@@ -975,7 +997,6 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			}
 		} else {
 			const	chan = visio.channel;
-
 			let	chanp1 = chan + 1;
 
 			if (chanp1 > nchannel) {
@@ -1005,10 +1026,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 */
 	getTileUrl: function (coords) {
 		const	visio = this.visio,
-			visioDefault = this.visioDefault,
-			z = this._getZoomForUrl();
+			z = this._getZoomForUrl(),
+			hdr = this._map.options.hdr && visio.hdrAvailable ? '&HDR=1' : '';
 
-		return this.getTileSettingsURL() + '&JTL=' + z.toString() + ',' +
+		return this.getTileSettingsURL() + hdr + '&JTL=' + z.toString() + ',' +
 		 (coords.x + visio.gridSize[z].x * coords.y).toString();
 	},
 

@@ -6,10 +6,10 @@ Application module
 
 from __future__ import annotations
 
-import io, logging, pickle, re
-from glob import glob
-from os import getpid, getppid, kill, path
-from signal import SIGTERM
+from contextlib import asynccontextmanager
+import logging, re
+from os import name as os_name, path
+from pathlib import Path
 from sys import modules
 from typing import Annotated, List, Literal, Pattern
 
@@ -26,28 +26,17 @@ from pydantic import BeforeValidator
 from .. import package
 from . import config
 
-from .tiled import (
-    colordict,
-    delTiled,
-    get_image_filename,
-    pickledTiled,
-    ProfileModel,
-    Tiled
-)
-from .cache import LRUCache, LRUSharedRWCache
+from .tiled import ImageBuildLimitError, colordict
+from .hdr import HDR_ENCODER_REQUIRED, hdr_available
+from .transfer import GrayTransfer
+from .cache import ImageCache, ImageCacheError
 
 settings = config.settings
 config_filename = config.config_filename
 
-# True with multiple workers (multiprocessing).
-shared = settings["workers"] > 1 and not settings["reload"]
-
 # Prepare the RegExps; note that those with non-capturing groups do not
 # work with Rust
-# FIF (image filenames): discard filenames with ..
 # JTL (tile indices)
-reg_fif = r"(?!\.\.)(^.*$)"
-parse_fif = re.compile(reg_fif)
 reg_jtl = r"^(\d+),(\d+)$"
 parse_jtl = re.compile(reg_jtl)
 # MINMAX (intensity range)
@@ -79,17 +68,12 @@ def create_app() -> FastAPI:
     Create FASTAPI application
     """
 
-    # Get process ID
-    worker_id = getpid()
-    # True if VisiOmatic is used for local use.
-    local = config.image_filename and not settings["no_browser"]
-
     banner_template = settings["banner_template"]
     base_template = settings["base_template"]
     template_dir = path.abspath(settings["template_dir"])
     cache_dir = path.abspath(settings["cache_dir"])
     client_dir = path.abspath(settings["client_dir"])
-    data_dir = path.abspath(settings["data_dir"])
+    data_dir = Path(settings["data_dir"]).resolve()
     extra_dir = path.abspath(settings["extra_dir"])
     doc_dir = settings["doc_dir"]
     doc_path = settings["doc_path"]
@@ -112,24 +96,27 @@ def create_app() -> FastAPI:
         logger.warning(
             f"Configuration file not found: {config_filename}!"
         )
-    # Get shared lock dictionary if processing in parallel
-    cache = LRUSharedRWCache(
-        pickledTiled,
-        name=f"{package.title}.{getppid()}",
+    cache = ImageCache(
+        cache_dir,
         maxsize=settings["max_cache_image_count"],
-        removecall=delTiled,
-        shared=shared,
-        logger=logger
+        brightness=brightness,
+        contrast=contrast,
+        color_saturation=color_saturation,
+        gamma=gamma,
+        quality=quality,
+        tilesize=tile_size,
     )
-    # Scan and register images cached during previous sessions
-    for filename in glob(path.join(cache_dir, "*" + ".pkl")):
-        tiled, msg, lock = cache(
-            get_image_filename(path.splitext(filename)[0])
-        )
-        if lock:
-            lock.release_read()
+    cache.prune(recover=True)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        try:
+            yield
+        finally:
+            cache.close()
 
     app = FastAPI(
+        lifespan=lifespan,
         title=package.title,
         description=package.description,
         version=package.version,
@@ -214,13 +201,8 @@ def create_app() -> FastAPI:
             request: Request,
             FIF: Annotated[
                 str | None,
-                # Trick to use a true Python regexp instead of Rust's
-                BeforeValidator(lambda s: validate_pattern(s, parse_fif)),
-                Query(
-                    title="Image filename",
-                    min_length=1,
-                     max_length=1024
-                )] = None,
+                Query(title="Image filename", min_length=1, max_length=1024)
+            ] = None,
             obj: str = Query(
                 None,
                 title="Get image information instead of a tile"
@@ -269,6 +251,15 @@ def create_app() -> FastAPI:
                 title="JPEG quality",
                 ge=0,
                 le=100
+                ),
+            HDR: bool = Query(
+                False,
+                title="Encode display tiles as Ultra HDR JPEG"
+                ),
+            PIVOT: Literal["lower", "sky"] = Query("lower", title="Contrast pivot"),
+            TRANSFER: GrayTransfer | None = Query(
+                None,
+                title="Grayscale contrast curve"
                 ),
             JTL: str = Query(
                 None,
@@ -325,9 +316,8 @@ def create_app() -> FastAPI:
 
         Returns
         -------
-        response: byte stream
-            [Streaming response](https://fastapi.tiangolo.com/advanced/custom-response/#streamingresponse>)
-            containing the JPEG image.
+        response: bytes
+            Response containing the encoded JPEG image.
         """
         if FIF is None:
 			# Just return the banner describing the service
@@ -339,153 +329,153 @@ def create_app() -> FastAPI:
                     "root_path": request.scope.get("root_path"),
                 }
             )
-        image_filename = path.abspath(
-            image_argname if image_argname \
-               else path.join(data_dir, FIF)
-        )
-        tiled, msg, lock = cache(
-            image_filename,
-            brightness=brightness,
-            contrast=contrast,
-            color_saturation=color_saturation,
-            gamma=gamma,
-            quality=quality,
-            tilesize=tile_size
-        )
-        # Manage image file open error
-        if tiled is None:
-            if lock:
-                lock.release_read()
-            # Return 404 error with data_dir removed for security
+        if image_argname:
+            image_filename = path.abspath(image_argname)
+        else:
+            try:
+                requested = Path(FIF)
+                if requested.anchor or ".." in requested.parts or (os_name == "nt" and ":" in FIF):
+                    raise FileNotFoundError
+                candidate = (data_dir / requested).resolve(strict=True)
+                if not candidate.is_relative_to(data_dir) or not candidate.is_file():
+                    raise FileNotFoundError
+            except (OSError, RuntimeError, ValueError):
+                raise HTTPException(
+                    status_code=404,
+                    detail=[{
+                        "loc": ["query", "FIF"],
+                        "msg": "Image not found",
+                        "type": "value_error.str",
+                    }],
+                ) from None
+            image_filename = str(candidate)
+        try:
+            with cache.open(image_filename) as tiled:
+                if obj is not None:
+                    resp = tiled.get_iipheaderstr()
+                    return responses.PlainTextResponse(resp)
+                elif INFO is not None:
+                    resp = tiled.get_model()
+                    return responses.JSONResponse(content=jsonable_encoder(resp))
+                elif PFL is not None:
+                    val = parse_pfl.findall(PFL)[0]
+                    try:
+                        resp = tiled.get_profiles(
+                            CHAN,
+                            (int(val[0]), int(val[1])),
+                            (int(val[2]), int(val[3]))
+                        )
+                    except ValueError as error:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=[{"loc": ["query", "PFL"], "msg": str(error)}],
+                        ) from error
+                    # We use the ORJSON response to properly manage NaNs
+                    return responses.ORJSONResponse(content=jsonable_encoder(resp))
+                elif VAL is not None:
+                    val = parse_val.findall(VAL)[0]
+                    resp = tiled.get_pixel_values(
+                        CHAN,
+                        (int(val[0]), int(val[1]))
+                    )
+                    return responses.JSONResponse(content=jsonable_encoder(resp))
+                if JTL is None and RGN is None:
+                    # No image data: return
+                    return
+                # Update intensity cuts only if they correspond to the current channel
+                minmax = None
+                if MINMAX is not None:
+                    resp = [parse_minmax.findall(m)[0] for m in MINMAX]
+                    minmax = tuple(
+                        (
+                            int(r[0]),
+                            float(r[1]),
+                            float(r[2])
+                        ) for r in resp
+                    )
+                mix = None
+                if MIX is not None:
+                    resp = [parse_mix.findall(m)[0] for m in MIX]
+                    mix = tuple(
+                        (
+                            int(r[0]),
+                            float(r[1]),
+                            float(r[2]),
+                            float(r[3])
+                        ) for r in resp
+                    )
+                if JTL is not None:
+                    if HDR and not hdr_available():
+                        raise HTTPException(
+                            status_code=501,
+                            detail=HDR_ENCODER_REQUIRED,
+                        )
+                    # Regular image tile
+                    resp = parse_jtl.findall(JTL)[0]
+                    tl = tiled.nlevels - 1 - int(resp[0])
+                    if tl < 0:
+                        tl = 0
+                    ti = int(resp[1])
+                    pix = tiled.get_encoded_tile(
+                        tl,
+                        ti,
+                        channel=CHAN[0] if CHAN else CHAN,
+                        minmax=minmax,
+                        mix=mix,
+                        brightness=BRT,
+                        contrast=CNT,
+                        gamma=GAM,
+                        colormap=CMP,
+                        invert=(INV is not None),
+                        quality=QLT,
+                        hdr=HDR,
+                        sky_contrast=(PIVOT == "sky"),
+                        gray_transfer=TRANSFER
+                    )
+                else:
+                    # has to be an image region
+                    val = parse_pfl.findall(RGN)[0]
+                    try:
+                        pix = tiled.get_encoded_region(
+                            ((int(val[0]), int(val[1])), (int(val[2]), int(val[3]))),
+                            BIN,
+                            channel=CHAN[0] if CHAN else CHAN,
+                            minmax=minmax,
+                            mix=mix,
+                            brightness=BRT,
+                            contrast=CNT,
+                            gamma=GAM,
+                            colormap=CMP,
+                            invert=(INV is not None),
+                            quality=QLT,
+                            sky_contrast=(PIVOT == "sky"),
+                            gray_transfer=TRANSFER
+                        )
+                    except Exception as err:
+                        raise HTTPException(
+                            status_code=501,
+                            detail=[{
+                                "loc": ["query", "RGN"],
+                                "msg": str(err)
+                            }]
+                        )
+                return responses.Response(
+                    content=pix, media_type="image/jpeg" if JTL is not None and HDR else "image/jpg"
+                )
+        except ImageBuildLimitError as error:
+            raise HTTPException(
+                status_code=413,
+                detail=[{"loc": ["query", "FIF"], "msg": str(error)}],
+            ) from error
+        except ImageCacheError as error:
             raise HTTPException(
                 status_code=404,
                 detail=[{
                     "loc": ["query", "FIF"],
-                    "msg": msg.replace(path.join(data_dir,""), ""),
-                    "type": "value_error.str"
-                }]
-            )
-        if obj is not None:
-            resp = tiled.get_iipheaderstr()
-            if lock:
-                lock.release_read()
-            return responses.PlainTextResponse(resp)
-        elif INFO is not None:
-            resp = tiled.get_model()
-            if lock:
-                lock.release_read()
-            return responses.JSONResponse(content=jsonable_encoder(resp))
-        elif PFL is not None:
-            val = parse_pfl.findall(PFL)[0]
-            resp = tiled.get_profiles(
-                CHAN,
-                [int(val[0]), int(val[1])],
-                [int(val[2]), int(val[3])]
-            )
-            if lock:
-                lock.release_read()
-            # We use the ORJSON response to properly manage NaNs
-            return responses.ORJSONResponse(content=jsonable_encoder(resp))
-        elif VAL is not None:
-            val = parse_val.findall(VAL)[0]
-            resp = tiled.get_pixel_values(
-                CHAN,
-                (int(val[0]), int(val[1]))
-            )
-            if lock:
-                lock.release_read()
-            return responses.JSONResponse(content=jsonable_encoder(resp))
-        if JTL is None and RGN is None:
-            # No image data: return
-            if lock:
-                lock.release_read()
-            return
-        # Update intensity cuts only if they correspond to the current channel
-        minmax = None
-        if MINMAX is not None:
-            resp = [parse_minmax.findall(m)[0] for m in MINMAX]
-            minmax = tuple(
-                (
-                    int(r[0]),
-                    float(r[1]),
-                    float(r[2])
-                ) for r in resp
-            )
-        mix = None
-        if MIX is not None:
-            resp = [parse_mix.findall(m)[0] for m in MIX]
-            mix = tuple(
-                (
-                    int(r[0]),
-                    float(r[1]),
-                    float(r[2]),
-                    float(r[3])
-                ) for r in resp
-            )
-        if JTL is not None:
-            # Regular image tile
-            resp = parse_jtl.findall(JTL)[0]
-            tl = tiled.nlevels - 1 - int(resp[0])
-            if tl < 0:
-                tl = 0
-            ti = int(resp[1])
-            pix = tiled.get_encoded_tile(
-                tl,
-                ti,
-                channel=CHAN[0] if CHAN else CHAN,
-                minmax=minmax,
-                mix=mix,
-                brightness=BRT,
-                contrast=CNT,
-                gamma=GAM,
-                colormap=CMP,
-                invert=(INV is not None),
-                quality=QLT
-            )
-            if lock:
-                lock.release_read()
-        else:
-            # has to be an image region
-            val = parse_pfl.findall(RGN)[0]
-            try:
-                pix = tiled.get_encoded_region(
-                    ((int(val[0]), int(val[1])), (int(val[2]), int(val[3]))),
-                    BIN,
-                    channel=CHAN[0] if CHAN else CHAN,
-                    minmax=minmax,
-                    mix=mix,
-                    brightness=BRT,
-                    contrast=CNT,
-                    gamma=GAM,
-                    colormap=CMP,
-                    invert=(INV is not None),
-                   quality=QLT
-               )
-            except Exception as err:
-                raise HTTPException(
-                    status_code=501,
-                    detail=[{
-                        "loc": ["query", "RGN"],
-                        "msg": str(err)
-                    }]
-                )
-            finally:
-                if lock:
-                    lock.release_read()
-        return responses.StreamingResponse(
-            io.BytesIO(pix),
-            media_type="image/jpg"
-        )
-
-    # Kill server option (only in local mode)
-    @app.get("/kill", tags=["local"])
-    async def kill_server(request: Request):
-        """
-        Kill server (active only in local mode).
-        """
-        if local:
-            kill(getppid(), SIGTERM)
-
+                    "msg": str(error).replace(path.join(data_dir, ""), ""),
+                    "type": "value_error.str",
+                }],
+            ) from error
 
     # VisiOmatic client endpoint
     @app.get("/", tags=["UI"], response_class=responses.HTMLResponse)

@@ -61,6 +61,8 @@
 .. |GAIA_DR1| replace:: ``'GAIA_DR1'``
 .. _GAIA_DR1: http://cdsarc.u-strasbg.fr/viz-bin/Cat?I/337
 
+.. |bookmark| image:: figures/icon-bookmark.*
+  :width: 14pt
 .. |camera| image:: figures/icon-camera.*
   :width: 14pt
 .. |cog| image:: figures/icon-cog.*

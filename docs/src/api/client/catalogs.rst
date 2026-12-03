@@ -31,9 +31,13 @@ Built-in catalogs
 
 .. js:autoattribute:: sdss
 
+.. js:autoattribute:: skybot
+
 .. js:autoattribute:: tgss
 
 .. js:autoattribute:: twomass
+
+.. js:autoattribute:: unWISE
 
 .. js:autoattribute:: urat1
 
