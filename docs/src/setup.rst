@@ -229,7 +229,7 @@ Server options configure various aspects of the web server and its endpoints.
 
 :param:`doc_dir` `directory`
   Specify the directory where HTML documentation is built and stored.
-  The default is :param:`<install_dir>/doc/build/html`.
+  The default is :param:`<install_dir>/doc/html`.
 
 :param:`doc_path` `path`
   Set the endpoint URL for accessing HTML documentation.
@@ -237,7 +237,7 @@ Server options configure various aspects of the web server and its endpoints.
 
 :param:`extra_dir` `directory`
   Serve public static assets from this directory under :param:`/extra`.
-  The default is the bundled :param:`<install_dir>/extra` directory, which ships without assets.
+  The default is the bundled :param:`<install_dir>/extra` directory, which ships without assets. See :ref:`Section_ExtraAssets` for an example.
 
 :param:`max_region_tile_count` `integer`
   Set the maximum number of image tiles per snapshot.
@@ -349,6 +349,23 @@ For information, here is a possible example of a reverse-proxy configuration for
 The HTTPS certificate is obtained from the `LetsEncrypt <https://letsencrypt.org>`_ authority.
 In this example, the URL of the |VisiOmatic| client is ``https://myserver.com/vis/``, which means that |VisiOmatic| 's :param:`root_path` option should be set to :param:`/vis`.
 
+.. _Section_ExtraAssets:
+
+Serving public files under /extra/
+----------------------------------
+
+Use :param:`extra_dir` to publish files alongside the viewer, for example a survey logo
+referenced by a custom HTML template. Start the server with the directory containing the files:
+
+.. code-block:: console
+
+   $ visiomatic --extra_dir /srv/survey/public
+
+A file named ``images/logo.svg`` in that directory is then available at
+``http://localhost:8009/extra/images/logo.svg``. With the reverse proxy configuration above,
+its public URL is ``https://myserver.com/vis/extra/images/logo.svg``.
+Files placed here are public. Keep FITS images intended for the tile API in :param:`data_dir`.
+
 Tuning for performance
 ----------------------
 
@@ -412,8 +429,21 @@ The server generates cache data on demand and reads it through `memory-mapped fi
 Workers share the disk cache and can build different images concurrently. If several workers request the same uncached image, one worker builds it and the others reuse the result.
 Workers keep recently accessed arrays mapped in memory. When a cache entry is evicted or rebuilt, workers release the old mappings after their current reads finish.
 Workers check for changes to a source FITS file and update the disk cache's last-access timestamp at most about once per second per image.
-By default, up to 100 image files can be cached on disk.
-This limit may be increased or decreased using the :param:`max_cache_image_count` option.
+Two settings determine which images the disk cache can hold:
+
+* :param:`max_cache_image_count` sets how many images the cache retains (100 by default).
+* :param:`max_image_cache_bytes` sets the build limit for each individual image
+  (64 GiB by default). Both the estimated decoded FITS data and the combined size of the
+  mosaic and tile pyramid must fit separately within this limit. A compressed FITS file
+  can exceed it after decoding. The cache filesystem also needs room for the mosaic and pyramid.
+
+If an image request returns HTTP 413, the response identifies the failed size check.
+For example, on a host with sufficient memory and disk space, the following raises the
+per-image budget to 128 GiB:
+
+.. code-block:: console
+
+   $ visiomatic --max_image_cache_bytes 137438953472
 
 The directory path where the cached data are written and read can be specified with the :param:`cache_dir` option. The default path depends on the platform; on Linux, it is :param:`~/.cache/visiomatic`.
 

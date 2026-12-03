@@ -122,10 +122,20 @@ The Channel Mixing panel has two modes, which can be selected using the radio bu
 In Single Channel mode, one can:
 
 * Select an image channel for display
-* Select a color map for the current channel. **LSB** (low surface brightness), beside grey,
-  shows faint emission dark against the sky and bright cores in white at the default display settings.
+* Select a color map for the current channel using the LUT (lookup table) buttons
 * Set the minimum and maximum channel levels
 * Play forward or backward an animation of the channel sequence at a given framerate
+
+The five color maps appear from left to right in the following order:
+
+* **Grey** (default) goes from black at low intensities to white at high intensities.
+* **LSB** (low surface brightness) shows faint emission as dark structure against the sky
+  while bright cores appear white at the default display settings.
+  A photographic precedent for this contrast reversal is Malin’s superposition of
+  positive and negative images of Centaurus A :cite:`Malin1981`.
+* **Jet** runs from dark blue through cyan, yellow, and red, making intensity ranges easy to distinguish.
+* **Cold** runs from cyan through blue-violet to magenta.
+* **Hot** runs from black through red and yellow to white.
 
 In Multi-Channel mode, one can:
 
