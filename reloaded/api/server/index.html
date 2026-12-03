@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Python server &mdash; VisiOmatic 3.0.5 documentation</title>
+  <title>Python server &mdash; VisiOmatic 3.1.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/sphinx_js.css" />
@@ -16,7 +16,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=f4ced14b"></script>
+      <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
@@ -60,6 +60,7 @@
 <li class="toctree-l3"><a class="reference internal" href="image.html">Image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="config.html">Config</a></li>
 <li class="toctree-l3"><a class="reference internal" href="settings.html">Settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="types.html">Types</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../client/index.html">JS client</a></li>
@@ -97,13 +98,34 @@
 <h1>Python server<a class="headerlink" href="#python-server" title="Link to this heading"></a></h1>
 <div class="toctree-wrapper compound">
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="app.html">Web API</a></li>
-<li class="toctree-l1"><a class="reference internal" href="cache.html">Cache</a></li>
-<li class="toctree-l1"><a class="reference internal" href="cmd.html">cmd</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="cmd.html#start">start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="app.html">Web API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="app.html#visiomatic.server.app.create_app"><code class="docutils literal notranslate"><span class="pre">create_app()</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="tiled.html">Tiled</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cache.html">Cache</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="cache.html#visiomatic.server.cache.ImageCacheError"><code class="docutils literal notranslate"><span class="pre">ImageCacheError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cache.html#visiomatic.server.cache.prepare_cache_directory"><code class="docutils literal notranslate"><span class="pre">prepare_cache_directory()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cache.html#visiomatic.server.cache.ImageCache"><code class="docutils literal notranslate"><span class="pre">ImageCache</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cmd.html">cmd</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="cmd.html#module-visiomatic.cmd.start">start</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="tiled.html">Tiled</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.ImageBuildLimitError"><code class="docutils literal notranslate"><span class="pre">ImageBuildLimitError</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.PixelValueModel"><code class="docutils literal notranslate"><span class="pre">PixelValueModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.PixelModel"><code class="docutils literal notranslate"><span class="pre">PixelModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.ProfileModel"><code class="docutils literal notranslate"><span class="pre">ProfileModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.TiledModel"><code class="docutils literal notranslate"><span class="pre">TiledModel</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.Tiled"><code class="docutils literal notranslate"><span class="pre">Tiled</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.pickledTiled"><code class="docutils literal notranslate"><span class="pre">pickledTiled()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.get_object_filename"><code class="docutils literal notranslate"><span class="pre">get_object_filename()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.get_data_filename"><code class="docutils literal notranslate"><span class="pre">get_data_filename()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.get_tiles_filename"><code class="docutils literal notranslate"><span class="pre">get_tiles_filename()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="tiled.html#visiomatic.server.tiled.get_image_filename"><code class="docutils literal notranslate"><span class="pre">get_image_filename()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="image.html">Image</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="image.html#visiomatic.server.image.ImageModel"><code class="docutils literal notranslate"><span class="pre">ImageModel</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="image.html#visiomatic.server.image.Image"><code class="docutils literal notranslate"><span class="pre">Image</span></code></a></li>
@@ -112,6 +134,7 @@
 <li class="toctree-l1"><a class="reference internal" href="config.html">Config</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="config.html#visiomatic.server.config.config.Config"><code class="docutils literal notranslate"><span class="pre">Config</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="config.html#visiomatic.server.config.fields.SField"><code class="docutils literal notranslate"><span class="pre">SField()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="config.html#visiomatic.server.config.override"><code class="docutils literal notranslate"><span class="pre">override()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="settings.html">Settings</a><ul>
@@ -121,6 +144,14 @@
 <li class="toctree-l2"><a class="reference internal" href="settings.html#visiomatic.server.config.settings.EngineSettings"><code class="docutils literal notranslate"><span class="pre">EngineSettings</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="settings.html#visiomatic.server.config.settings.CacheSettings"><code class="docutils literal notranslate"><span class="pre">CacheSettings</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="settings.html#visiomatic.server.config.settings.AppSettings"><code class="docutils literal notranslate"><span class="pre">AppSettings</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="types.html">Types</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="types.html#visiomatic.server.types.quantity.QuantityAnnotation"><code class="docutils literal notranslate"><span class="pre">QuantityAnnotation</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="types.html#visiomatic.server.types.quantity.AnnotatedQuantity"><code class="docutils literal notranslate"><span class="pre">AnnotatedQuantity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="types.html#visiomatic.server.types.quantity.str_to_quantity_array"><code class="docutils literal notranslate"><span class="pre">str_to_quantity_array()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="types.html#visiomatic.server.types.string.StrAnnotation"><code class="docutils literal notranslate"><span class="pre">StrAnnotation</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="types.html#visiomatic.server.types.string.AnnotatedStr"><code class="docutils literal notranslate"><span class="pre">AnnotatedStr()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -138,7 +169,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2024 CEA/CFHT/CNRS/UParisSaclay.</p>
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
   </div>
 
    
