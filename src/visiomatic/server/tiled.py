@@ -27,7 +27,6 @@ from joblib import Parallel, delayed, effective_n_jobs  #type: ignore
 from pydantic import BaseModel
 from simplejpeg import encode_jpeg  #type: ignore
 from skimage.draw import line
-from tiler import Merger, Tiler #type: ignore
 
 from .. import package
 from .image import Image, ImageModel
@@ -920,6 +919,9 @@ class Tiled(object):
             channel: int | None = None,
             colormap: str = 'grey',
             quality: int | None = None,
+            hdr: bool = False,
+            gray_transfer: GrayTransfer | None = None,
+            invert: bool = False,
             **_: Any) -> bytes:
         """
         Generate a JPEG bytestream from an image raster (e.g., a tile).
@@ -940,6 +942,11 @@ class Tiled(object):
         tile: bytes
             JPEG bytestream of the tile.
         """
+        if hdr:
+            return encode_hdr_jpeg(
+                raster, self.quality if quality is None else quality,
+                None if invert else gray_transfer, preserve_sdr=invert,
+            )
         return encode_jpeg(
             raster,
             quality=self.quality if quality is None else quality,
@@ -992,17 +999,13 @@ class Tiled(object):
         raster = self.get_tile_raster(  #type: ignore
             *args, channel=channel, colormap=colormap, hdr=hdr, gray_transfer=gray_transfer, **kwargs
         )
-        if hdr:
-            inverted = kwargs.get('invert', False)
-            return encode_hdr_jpeg(
-                raster, self.quality if quality is None else quality,
-                None if inverted else gray_transfer, preserve_sdr=inverted,
-            )
         return self.encode(
             raster,
             channel=channel,
             colormap=colormap,
             quality=quality,
+            hdr=hdr,
+            gray_transfer=gray_transfer,
             **kwargs
         )
 
@@ -1046,46 +1049,19 @@ class Tiled(object):
         """
         if channel and channel > self.nchannels:
             channel = 1
-        color = not (colormap=='grey' and channel)
         level = binning.bit_length() - 1
-        # Compute sub-tile margins to be trimmed around the tiled region
-        xmin = (bounds[0][0] - 1) >> level
-        if (txmin := xmin // self.tile_shape[2]) < 0:
-             txmin = 0
-             rxmin = 0
-        else:
-             rxmin = xmin % self.tile_shape[2]
-        ymin = (bounds[0][1] - 1) >> level
-        if (tymin := ymin // self.tile_shape[1]) < 0:
-             tymin = 0
-             rymin = 0
-        else:
-             rymin = ymin % self.tile_shape[1]
-        xmax = (bounds[1][0] - 1) >> level
-        if (txmax := xmax // self.tile_shape[2] + 1) > self.shapes[level][2]:
-            txmax = self.shapes[level][2]
-            rxmax = self.tile_shape[2] - self.border_shapes[level][2]
-        elif txmax == self.shapes[level][2]:
-            rxmax = self.tile_shape[2] - \
-                min(xmax % self.tile_shape[2], self.border_shapes[level][2])
-        else:
-            rxmax = self.tile_shape[2] - (xmax % self.tile_shape[2])
-        ymax = (bounds[1][1] - 1) >> level
-        if (tymax := ymax // self.tile_shape[1] + 1) > self.shapes[level][1]:
-            tymax = self.shapes[level][1]
-            rymax = self.tile_shape[1] - self.border_shapes[level][1]
-        elif tymax == self.shapes[level][1]:
-            rymax = self.tile_shape[1] - \
-                min(ymax % self.tile_shape[1], self.border_shapes[level][1])
-        else:
-            rymax = self.tile_shape[1] - (ymax % self.tile_shape[1])
+        # Clip the requested span to the pyramid level before allocating.
+        height, width = self.tile_shape[1:]
+        xmin = max(0, (bounds[0][0] - 1) >> level)
+        ymin = max(0, (bounds[0][1] - 1) >> level)
+        xmax = min(((self.shape[2] - 1) >> level) + 1, (bounds[1][0] - 1) >> level)
+        ymax = min(((self.shape[1] - 1) >> level) + 1, (bounds[1][1] - 1) >> level)
+        if xmax <= xmin or ymax <= ymin:
+            raise IndexError("Inconsistent region bounding box coordinates")
 
-        rows = int(tymax) - int(tymin)
-        cols = int(txmax) - int(txmin)
-        if rows <= 0 or cols <= 0:
-            raise IndexError(
-                "Inconsistent region bounding box coordinates"
-            )
+        txmin, tymin = xmin // width, ymin // height
+        cols = (xmax - 1) // width + 1 - txmin
+        rows = (ymax - 1) // height + 1 - tymin
         if rows * cols > self.max_region_tile_count:
             raise IndexError(
                 "The requested image size exceeds the server limit of "
@@ -1093,39 +1069,22 @@ class Tiled(object):
                 f"{'s' if self.max_region_tile_count > 1 else ''}. "
                 "Please zoom in or increase image binning"
             )
-        tile_grid = np.mgrid[tymin:tymax, txmin:txmax]
-        merger = Merger(
-            Tiler(
-                data_shape = (
-                    rows * self.tile_shape[1],
-                    cols * self.tile_shape[2],
-                    3 if color else 1
-                ),
-                tile_shape = (
-                    self.tile_shape[1],
-                    self.tile_shape[2],
-                    3 if color else 1
-                ),
-                mode='irregular',
-                channel_dimension=2
-            )
-        )
-        tile_ids = tile_grid[0].ravel() * self.shapes[level][2] + tile_grid[1].ravel()
-        for tile_id_rel, tile_id in enumerate(tile_ids):
-            merger.add(
-                tile_id_rel,
-                self.get_tile_raster(
-                    level,
-                    tile_id,
-                    channel=channel,
-                    colormap=colormap,
-                    **kwargs
+        # Tiles do not overlap. Keep their native precision and channel count
+        # until the entire region can be encoded with a single gain map.
+        for ty in range(tymin, tymin + rows):
+            for tx in range(txmin, txmin + cols):
+                tile_id = ty * self.shapes[level][2] + tx
+                tile = self.get_tile_raster(
+                    level, tile_id, channel=channel, colormap=colormap, **kwargs
                 )
-            )
+                if ty == tymin and tx == txmin:
+                    raster = np.empty((ymax - ymin, xmax - xmin, tile.shape[2]), dtype=tile.dtype)
+                x, y = tx * width, ty * height
+                x0, x1 = max(x, xmin), min(x + width, xmax)
+                y0, y1 = max(y, ymin), min(y + height, ymax)
+                raster[y0-ymin:y1-ymin, x0-xmin:x1-xmin] = tile[y0-y:y1-y, x0-x:x1-x]
         return self.encode(
-            np.ascontiguousarray(
-                merger.merge().astype(np.uint8)[rymin:-rymax, rxmin:-rxmax, :]
-            ),
+            raster,
             channel=channel,
             colormap=colormap,
             **kwargs

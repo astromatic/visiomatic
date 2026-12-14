@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {readFile} = require('node:fs/promises');
 const {spawn} = require('node:child_process');
 const {createRequire} = require('node:module');
 const {join, resolve} = require('node:path');
@@ -643,6 +644,37 @@ test('grayscale curve is marked unavailable when the server lacks support', asyn
 		.searchParams.has('TRANSFER')), false);
 });
 
+test('screen snapshots include map tiles and overlays in PNG and JPEG', async t => {
+	const page = await newPage(t);
+	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
+	await page.locator('#map img.leaflet-tile-loaded').first().waitFor();
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-snapshot-toggle').click();
+	await page.evaluate(() => {
+		map.panBy([30, 20], {animate: false});
+		L.circleMarker(map.getCenter(), {radius: 20, color: 'red', fillOpacity: 1}).addTo(map);
+	});
+	const format = page.locator('#visiomatic-snapshot select').last();
+	for (const [label, ext] of [['PNG', 'png'], ['JPEG', 'jpg']]) {
+		await format.selectOption({label});
+		const pending = page.waitForEvent('download', {timeout: 5000});
+		await page.locator('#visiomatic-control-button-snapscreen').click();
+		const file = await pending;
+		assert.ok(file.suggestedFilename().endsWith('.' + ext));
+		const data = await readFile(await file.path());
+		assert.equal(data.readUInt16BE(), ext === 'png' ? 0x8950 : 0xffd8);
+		const pixels = await page.evaluate(async bytes => {
+			const image = await createImageBitmap(new Blob([bytes]));
+			const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+			ctx.drawImage(image, 0, 0);
+			const pixel = x => [...ctx.getImageData(x, 400, 1, 1).data];
+			return [pixel(550), pixel(650)];
+		}, new Uint8Array(data));
+		assert.ok(pixels[0][0] > 240 && pixels[0][1] < 15, JSON.stringify(pixels));
+		assert.ok(pixels[1][0] > 0, JSON.stringify(pixels));
+	}
+});
+
 test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending', async t => {
 	const meta = await fetch(viewerUrl + '/tiles?FIF=field-a/sky.fits&INFO');
 	if (!(await meta.json()).hdr_available) {
@@ -667,6 +699,14 @@ test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending',
 	await hdrToggle.click();
 	assert.equal((await response).headers()['content-type'], 'image/jpeg');
 	assert.equal(await getBlendMode(hdrTile), 'normal');
+
+	await page.locator('#visiomatic-snapshot-toggle').click();
+	const pending = page.waitForEvent('download', {timeout: 5000});
+	await page.locator('#visiomatic-control-button-snapimage').click();
+	const file = await pending;
+	const jpeg = await readFile(await file.path());
+	assert.ok(jpeg.includes(Buffer.from('MPF\x00')));
+	await page.locator('#visiomatic-preferences-toggle').click();
 
 	await hdrToggle.click();
 	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');

@@ -1015,6 +1015,9 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			str += '&QLT=' + visio.quality.toString();
 		}
 
+		if (this._map.options.hdr && visio.hdrAvailable) {
+			str += '&HDR=1';
+		}
 		return str;
 	},
 
@@ -1026,10 +1029,9 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 	 */
 	getTileUrl: function (coords) {
 		const	visio = this.visio,
-			z = this._getZoomForUrl(),
-			hdr = this._map.options.hdr && visio.hdrAvailable ? '&HDR=1' : '';
+			z = this._getZoomForUrl();
 
-		return this.getTileSettingsURL() + hdr + '&JTL=' + z.toString() + ',' +
+		return this.getTileSettingsURL() + '&JTL=' + z.toString() + ',' +
 		 (coords.x + visio.gridSize[z].x * coords.y).toString();
 	},
 

@@ -28,7 +28,6 @@ dependencies = [
     "scikit-image >= 0.22.0",
     "setuptools",
     "simplejpeg >= 1.6",
-    "tiler >= 0.5",
     "uvicorn[standard] >= 0.30"
 ]
 requires-python = ">=3.10"
