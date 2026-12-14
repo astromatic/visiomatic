@@ -1,8 +1,6 @@
 name: macOS tests
 
 on:
-  schedule:
-    - cron: '17 5 * * 1'
   push:
     tags: ['v[0-9]*', 'V[0-9]*']
   workflow_dispatch:
