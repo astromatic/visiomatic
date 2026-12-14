@@ -1,0 +1,43 @@
+name: macOS tests
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  push:
+    tags: ['v[0-9]*', 'V[0-9]*']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Python 3.12 API on macos-latest
+    runs-on: macos-latest
+    outputs:
+      started: ${{ steps.runner.outputs.started }}
+    steps:
+      - name: Record runner assignment
+        id: runner
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install '.[test]'
+      - name: Run tests and collect coverage
+        run: |
+          mypy -p visiomatic
+          coverage run
+
+  report-runner:
+    name: Report missing macOS runner on ubuntu-latest
+    needs: test
+    if: >-
+      ${{ !cancelled() && needs.test.result == 'cancelled' &&
+          needs.test.outputs.started != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::warning::The macOS job was cancelled before tests could start. Check runner availability and rerun macOS tests."
