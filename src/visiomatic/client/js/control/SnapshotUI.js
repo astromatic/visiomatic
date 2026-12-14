@@ -150,6 +150,8 @@ export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
 					name = filename() + (jpeg ? '.jpg' : '.png');
 				try {
 					const canvas = await html2canvas(container, {
+						// Keep adjacent tile edges on whole pixels at fractional display scales.
+						scale: Math.ceil(window.devicePixelRatio),
 						backgroundColor: '#000000',
 						ignoreElements: element => element === controls,
 						// html2canvas can apply nested Leaflet translations twice.
