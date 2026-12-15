@@ -6,17 +6,18 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How to use VisiOmatic &mdash; VisiOmatic 3.1.0 documentation</title>
+  <title>How to use VisiOmatic &mdash; VisiOmatic 3.1.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/sphinx_js.css" />
       <link rel="stylesheet" type="text/css" href="_static/autodoc_pydantic.css" />
       <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=3ff5e572" />
+      <link id="visiomatic-doc-dark" media="screen and (prefers-color-scheme: dark)" rel="stylesheet" type="text/css" href="_static/css/dark.css?v=3ca977e8" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="_static/documentation_options.js?v=796a81b5"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script>window.MathJax = {"tex": {"macros": {"trans": ["{#1}^\\intercal", 1], "vec": ["\\boldsymbol{#1}", 1], "oper": ["\\mathbf{#1}", 1], "dvol": ["{\\rm d}^{#1}\\hspace{-2pt}#2", 2], "sinc": ["\\mbox{sinc}"], "esp": ["\\mbox{E}\\left\\{#1\\right\\}", 1]}}}</script>
@@ -134,7 +135,7 @@ Depending on the configuration, a drop-down list allows the user to switch betwe
 </ol>
 <p>To move to specific coordinates or objects, simply click in the coordinates pane, and enter the desired coordinates or object name.
 For sky images, enter a coordinate pair in decimal degrees (for example, <code class="docutils literal notranslate"><span class="pre">350.123456</span> <span class="pre">-17.33333</span></code>) or in sexagesimal notation (<code class="docutils literal notranslate"><span class="pre">10:12:45.3-45:17:50</span></code>).
-The viewer parses coordinates locally. For an object name such as <code class="docutils literal notranslate"><span class="pre">M</span> <span class="pre">42</span></code>, it queries the CDS Sesame resolver using the mirror selected in <strong>Preferences</strong>.</p>
+The viewer parses coordinates locally. For an object name such as <code class="docutils literal notranslate"><span class="pre">M</span> <span class="pre">42</span></code>, it queries the CDS Sesame resolver using the <strong>CDS mirror</strong> selected in <a class="reference internal" href="#catalog-overlays"><span class="std std-ref">Catalog Overlays</span></a>.</p>
 </section>
 <section id="the-pixel-value-pane">
 <h2>The Pixel Value Pane<a class="headerlink" href="#the-pixel-value-pane" title="Link to this heading"></a></h2>
@@ -163,7 +164,8 @@ The Navigation Pane can be minimized by clicking on the pair of arrows that appe
 </section>
 <section id="server-status">
 <h2>Server status<a class="headerlink" href="#server-status" title="Link to this heading"></a></h2>
-<p>The small disk beside the logo in the lower right turns green when the server reports a successful health check and red when the check fails.
+<p>The lower right corner shows the <strong class="program">VisiOmatic</strong> logo, the package version and the server status disk.
+Click the logo to visit the project website. The disk turns green when the server reports a successful health check and red when the check fails.
 The viewer checks the server when it opens and every ten seconds after that.</p>
 </section>
 <section id="advanced-settings">
@@ -171,13 +173,13 @@ The viewer checks the server when it opens and every ten seconds after that.</p>
 <p>The Advanced Settings menu button gives access to a taskbar with the following tabs, from top to bottom. See <a class="reference internal" href="#advanced-menu"><span class="std std-numref">Fig. 4</span></a> for an example.</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="_images/icon-equalizer2.svg"><img alt="equalizer2" src="_images/icon-equalizer2.svg" style="width: 14pt;" /></a> Channel Mixing, which allows the user to choose which image channels to use for display, color compositing, or animation.</p></li>
-<li><p><a class="reference internal" href="_images/icon-contrast.svg"><img alt="contrast" src="_images/icon-contrast.svg" style="width: 14pt;" /></a> Image Preferences, which gives the user control over the image brightness, contrast, color saturation, gamma correction and JPEG compression level. There is also a switch for inverting the color map.</p></li>
+<li><p><a class="reference internal" href="_images/icon-contrast.svg"><img alt="contrast" src="_images/icon-contrast.svg" style="width: 14pt;" /></a> Image Preferences, for adjusting the image and choosing JPEG quality, HDR, contrast pivot and grayscale settings.</p></li>
 <li><p><a class="reference internal" href="_images/icon-bookmark.svg"><img alt="bookmark" src="_images/icon-bookmark.svg" style="width: 14pt;" /></a> Bookmarks, for saving and restoring the image center and zoom.</p></li>
 <li><p><a class="reference internal" href="_images/icon-make-group.svg"><img alt="make-group" src="_images/icon-make-group.svg" style="width: 14pt;" /></a> Catalog Overlays for superimposing multiple catalogs in vector form, e.g., the 2MASS Point Source Catalog <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id5" title="R. M. Cutri, M. F. Skrutskie, S. van Dyk, C. A. Beichman, J. M. Carpenter, T. Chester, L. Cambresy, T. Evans, J. Fowler, J. Gizis, E. Howard, J. Huchra, T. Jarrett, E. L. Kopan, J. D. Kirkpatrick, R. M. Light, K. A. Marsh, H. McCallon, S. Schneider, R. Stiening, M. Sykes, M. Weinberg, W. A. Wheaton, S. Wheelock, and N. Zacarias, 2003. VizieR Online Data Catalog: 2MASS All-Sky Catalog of Point Sources (Cutri+ 2003). VizieR Online Data Catalog, 2246:0.">4</a>]</span> or the SDSS Photometric Catalog <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id2" title="K. N. Abazajian, J. K. Adelman-McCarthy, M. A. Agüeros, S. S. Allam, C. Allende Prieto, D. An, K. S. J. Anderson, S. F. Anderson, J. Annis, N. A. Bahcall, and et al., 2009. The Seventh Data Release of the Sloan Digital Sky Survey. ApJS, 182:543-558.">5</a>]</span>.</p></li>
 <li><p><a class="reference internal" href="_images/icon-location.svg"><img alt="location" src="_images/icon-location.svg" style="width: 14pt;" /></a> Region Overlays, for overlaying Points Of Interest (such as local catalogs) or any local vector data sets in <a class="reference external" href="http://geojson.org/">GeoJSON</a> format.</p></li>
 <li><p><a class="reference internal" href="_images/icon-plot.svg"><img alt="plot" src="_images/icon-plot.svg" style="width: 14pt;" /></a> Profile Overlays, for plotting image profiles and (pseudo-)spectral energy distributions from the full precision pixel values stored on the server.</p></li>
 <li><p><a class="reference internal" href="_images/icon-camera.svg"><img alt="camera" src="_images/icon-camera.svg" style="width: 14pt;" /></a> Snapshots, for capturing snapshots of the current display or of the whole image.</p></li>
-<li><p><a class="reference internal" href="_images/icon-cog.svg"><img alt="cog" src="_images/icon-cog.svg" style="width: 14pt;" /></a> Preferences, for setting global <strong class="program">VisiOmatic</strong> parameters.</p></li>
+<li><p><a class="reference internal" href="_images/icon-cog.svg"><img alt="cog" src="_images/icon-cog.svg" style="width: 14pt;" /></a> Preferences, for choosing the viewer theme.</p></li>
 <li><p><a class="reference internal" href="_images/icon-info.svg"><img alt="info" src="_images/icon-info.svg" style="width: 14pt;" /></a> Documentation, which opens a panel where any web page can be embedded, e.g., an online-manual.</p></li>
 </ul>
 <figure class="align-center" id="id7">
@@ -226,7 +228,7 @@ positive and negative images of Centaurus A <span class="bibtex-citation" id="id
 </figure>
 </section>
 <section id="image-preferences-contrast">
-<h3>Image Preferences <a class="reference internal" href="_images/icon-contrast.svg"><img alt="contrast" src="_images/icon-contrast.svg" style="width: 14pt;" /></a><a class="headerlink" href="#image-preferences-contrast" title="Link to this heading"></a></h3>
+<span id="hdr-display"></span><h3>Image Preferences <a class="reference internal" href="_images/icon-contrast.svg"><img alt="contrast" src="_images/icon-contrast.svg" style="width: 14pt;" /></a><a class="headerlink" href="#image-preferences-contrast" title="Link to this heading"></a></h3>
 <p>The Image Preferences panel controls how pixel values are displayed, including brightness, contrast, and color.</p>
 <ul class="simple">
 <li><p>Color map inversion (negative mode)</p></li>
@@ -234,21 +236,56 @@ positive and negative images of Centaurus A <span class="bibtex-citation" id="id
 <li><p>Contrast (scaling factor)</p></li>
 <li><p>Color saturation: 0 for gray levels, &gt;1 for exaggerating colors</p></li>
 <li><p>Gamma correction: 2.2 for linear output on a properly calibrated monitor, higher values for compressing the dynamic range, lower values for expanding it</p></li>
-<li><p>JPEG quality percentage. The lower the quality percentage, the more
-compressed the image and the more artifacts in the rendering.</p></li>
 </ul>
+<p>Click <strong>Reset</strong> to restore the initial values of the five controls above it.
+The browser remembers the settings below <strong>Reset</strong> across images.</p>
 <figure class="align-center" id="id9" style="width: 75%">
-<a class="reference internal image-reference" href="_images/image_prefs.png"><img alt="Image Preferences" src="_images/image_prefs.png" style="width: 50%;" />
+<a class="reference internal image-reference" href="_images/image_prefs.png"><img alt="Image Preferences with Reset above JPEG quality, HDR, Contrast pivot and Grayscale" src="_images/image_prefs.png" style="width: 50%;" />
 </a>
 <figcaption>
 <p><span class="caption-number">Fig. 6 </span><span class="caption-text">Snapshot of the Image Preferences panel.</span><a class="headerlink" href="#id9" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Users with a low bandwidth can improve the reactivity of the display by setting a lower JPEG quality percentage.</p>
-</div>
-<p>For brighter highlights on HDR displays, see <a class="reference internal" href="#viewer-preferences"><span class="std std-ref">Preferences</span></a>.</p>
+<dl>
+<dt><strong>JPEG quality</strong></dt><dd><p>Lowering the quality reduces the amount of data transferred and can make the viewer more responsive
+on slow connections. Lower values can also introduce visible compression artifacts.</p>
+</dd>
+<dt><strong>HDR</strong></dt><dd><p><a class="reference external" href="https://en.wikipedia.org/wiki/High-dynamic-range_television">High dynamic range (HDR)</a> lets a compatible browser and display show brighter image highlights.</p>
+<p>HDR is off by default. When enabled, VisiOmatic sends image tiles and image snapshots in the
+<a class="reference external" href="https://developer.android.com/media/platform/hdr-image-format">Ultra HDR JPEG format</a>.
+Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
+how much to brighten each pixel. An SDR viewer displays the base image.</p>
+<p>In HDR mode, false-color maps blend smoothly between their usual colors. Beyond the
+upper display cut, <strong>jet</strong> continues from red through orange toward pale yellow,
+<strong>cold</strong> shifts from magenta toward pale pink, and <strong>hot</strong> grows brighter while staying
+white. With the scale inverted, these highlights appear below the lower cut.</p>
+<p>The switch is disabled when the server has no Ultra HDR encoder. On Python 3.12 and newer,
+pip installs <a class="reference external" href="https://pypi.org/project/imagecodecs/">imagecodecs</a> with VisiOmatic.
+Its binary wheels include the encoder. The server can also use a system installation of
+<a class="reference external" href="https://github.com/google/libultrahdr">libultrahdr 1.4 or newer</a>, including on Python 3.10 and 3.11.</p>
+</dd>
+<dt><strong>Contrast pivot</strong></dt><dd><p>This setting chooses the intensity that stays at the same shade when you adjust contrast.
+<strong>Measured sky</strong> (the default) holds each channel's estimated background fixed, including in
+color composites. <strong>Lower cut</strong> restores the original contrast behavior. At contrast 1 the
+two settings give the same image.</p>
+</dd>
+<dt><strong>Grayscale</strong></dt><dd><p>The grayscale curve determines which displayed shade of gray corresponds to each image intensity.</p>
+<p><strong>Default</strong> uses the viewer's usual gamma adjustment. The other choices apply standard brightness curves:</p>
+<ul class="simple">
+<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/SRGB">sRGB</a> is commonly used for web images and was designed for
+<a class="reference external" href="https://www.w3.org/Graphics/Color/sRGB">desktop viewing at home or in an office</a>.
+Its curve gives dark tones more shades of gray than the same intensity range receives near white.</p></li>
+<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/Rec._709">BT.709</a> is the high-definition television standard.
+Programs are typically mastered for <a class="reference external" href="https://www.itu.int/rec/R-REC-BT.2035/en">dim surroundings</a>,
+much like a living room in the evening. Its curve renders shadows darker than sRGB at the same input intensity.</p></li>
+<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/Rec._2020">BT.2020</a> is the ultra-high-definition television standard.
+Standard dynamic range programs using BT.2020 are also typically mastered for a dim room.
+VisiOmatic uses its 12-bit curve coefficients, which give a grayscale image almost the same appearance as BT.709.</p></li>
+</ul>
+<p>With a named curve, a gamma of 2.2 in <strong>Image Preferences</strong> applies the curve as defined.
+The selector is disabled if the server does not support grayscale curves.</p>
+</dd>
+</dl>
 </section>
 <section id="bookmarks-bookmark">
 <h3>Bookmarks <a class="reference internal" href="_images/icon-bookmark.svg"><img alt="bookmark" src="_images/icon-bookmark.svg" style="width: 14pt;" /></a><a class="headerlink" href="#bookmarks-bookmark" title="Link to this heading"></a></h3>
@@ -263,20 +300,28 @@ Click the active play button to pause.
 <strong>Dwell (s)</strong> sets how long playback stays at a bookmark after arriving. The icon at the right of the navigation row cycles through <strong>No loop</strong>, <strong>Loop</strong>, and <strong>Back and forth</strong>.</p>
 </section>
 <section id="catalog-overlays-make-group">
-<h3>Catalog Overlays <a class="reference internal" href="_images/icon-make-group.svg"><img alt="make-group" src="_images/icon-make-group.svg" style="width: 14pt;" /></a><a class="headerlink" href="#catalog-overlays-make-group" title="Link to this heading"></a></h3>
+<span id="catalog-overlays"></span><h3>Catalog Overlays <a class="reference internal" href="_images/icon-make-group.svg"><img alt="make-group" src="_images/icon-make-group.svg" style="width: 14pt;" /></a><a class="headerlink" href="#catalog-overlays-make-group" title="Link to this heading"></a></h3>
 <p>The Catalog Overlays panel plots catalog sources over the current field of view so you can identify objects and compare catalogs.</p>
 <p>Pan and zoom to the field you want to search, select a catalog and an overlay color, then click <strong>GO</strong>.
 The default menu offers Gaia DR3, 2MASS, SDSS, Pan-STARRS1 and unWISE through <a class="reference external" href="http://vizier.u-strasbg.fr"><cite>VizieR</cite></a> at <a class="reference external" href="http://cds.u-strasbg.fr"><cite>CDS</cite></a> <span class="bibtex-citation" id="id4">[<a class="reference internal" href="references.html#id6" title="F. Ochsenbein, P. Bauer, and J. Marcout, 2000. The VizieR database of astronomical catalogues. Astronomy and Astrophysics Supplement Series, 143:23-32.">7</a>]</span>.
 SkyBoT searches for Solar System objects at the image's observation time.</p>
 <p>Choose <strong>Add VizieR catalog</strong> to search by title or enter a table identifier such as <code class="docutils literal notranslate"><span class="pre">II/246/out</span></code>.
-Selecting a suggestion adds the table to the menu. Click <strong>GO</strong> to plot its sources using the <strong>CDS mirror</strong> selected in <strong>Preferences</strong>.
+Selecting a suggestion adds the table to the menu. Click <strong>GO</strong> to plot its sources.
 The browser remembers the menu and catalog colors across images. <strong>Remove catalog</strong> removes one entry from the menu.
 <strong>Reset catalog list</strong> restores the configured entries and their original colors.</p>
+<dl>
+<dt><strong>CDS mirror</strong></dt><dd><p>The mirror selector appears below the catalog menu when you select a VizieR catalog or choose <strong>Add VizieR catalog</strong>.
+The browser remembers your choice for both VizieR queries and Sesame object-name lookups.</p>
+<p>The default is <a class="reference external" href="https://vizier.cds.unistra.fr/viz-bin/VizieR">CDS (Strasbourg)</a>.
+If a site is slow or unavailable, you can switch to <a class="reference external" href="https://vizier.cfa.harvard.edu/viz-bin/VizieR">CfA (Harvard)</a>
+or <a class="reference external" href="https://vizier.idia.ac.za/viz-bin/VizieR">IDIA (South Africa)</a>.</p>
+</dd>
+</dl>
 <p>Each query creates an overlay. Use its checkbox to hide or show it, click its name to bring it to the front, or click its trash icon to delete the overlay.</p>
 <figure class="align-center" id="id10">
-<img alt="Catalog Overlays" src="_images/catalog_overlays.png" />
+<img alt="Catalog Overlays with the CDS mirror selector below Gaia DR3 and a source popup on the map" src="_images/catalog_overlays.png" />
 <figcaption>
-<p><span class="caption-number">Fig. 7 </span><span class="caption-text">Snapshot of the Catalog Overlay panel.</span><a class="headerlink" href="#id10" title="Link to this image"></a></p>
+<p><span class="caption-number">Fig. 7 </span><span class="caption-text">Gaia DR3 (yellow) and 2MASS (blue) overlaid on the same field. The popup shows a Gaia source.</span><a class="headerlink" href="#id10" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>Click a source to inspect its fields. For added VizieR tables that declare an identifier,
@@ -299,60 +344,16 @@ click the identifier in the popup to open a 0.1 arcsecond radius search around t
 <h3>Snapshots <a class="reference internal" href="_images/icon-camera.svg"><img alt="camera" src="_images/icon-camera.svg" style="width: 14pt;" /></a><a class="headerlink" href="#snapshots-camera" title="Link to this heading"></a></h3>
 <p><strong>Image</strong> saves the current field of view as a JPEG without overlays.
 Choose <strong>current</strong> for the displayed resolution or <strong>native</strong> for the original image resolution.
-With <strong>HDR</strong> enabled in Preferences, both options save an Ultra HDR JPEG with a gain map.</p>
+With <strong>HDR</strong> enabled in <a class="reference internal" href="#hdr-display"><span class="std std-ref">Image Preferences</span></a>, both options save an Ultra HDR JPEG with a gain map.</p>
 <p><strong>Screen</strong> includes visible map overlays and hides the viewer controls.
 Choose <strong>PNG</strong> or <strong>JPEG</strong> and click the image button to save an SDR screenshot.
 Use the printer button to print or save a PDF.</p>
 </section>
 <section id="preferences-cog">
-<span id="viewer-preferences"></span><span id="hdr-display"></span><h3>Preferences <a class="reference internal" href="_images/icon-cog.svg"><img alt="cog" src="_images/icon-cog.svg" style="width: 14pt;" /></a><a class="headerlink" href="#preferences-cog" title="Link to this heading"></a></h3>
-<p>The Preferences panel sets the viewer theme, display options, and CDS mirror for use across images.</p>
-<p>The browser remembers your choices.</p>
-<dl>
-<dt><strong>Theme</strong></dt><dd><p>The theme sets the colors of the viewer's menus and controls.</p>
-<p><strong>Auto</strong> follows the system's light or dark appearance. Choose <strong>Light</strong>, <strong>Dark</strong> or <strong>CFHT</strong> for a fixed theme.</p>
-</dd>
-<dt><strong>HDR</strong></dt><dd><p><a class="reference external" href="https://en.wikipedia.org/wiki/High-dynamic-range_television">High dynamic range (HDR)</a> lets a compatible browser and display show brighter image highlights.</p>
-<p>HDR is off by default. When enabled, VisiOmatic sends image tiles and image snapshots in the
-<a class="reference external" href="https://developer.android.com/media/platform/hdr-image-format">Ultra HDR JPEG format</a>.
-Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
-how much to brighten each pixel. An SDR viewer displays the base image.</p>
-<p>In HDR mode, false-color maps blend smoothly between their usual colors. Beyond the
-upper display cut, <strong>jet</strong> continues from red through orange toward pale yellow,
-<strong>cold</strong> shifts from magenta toward pale pink, and <strong>hot</strong> grows brighter while staying
-white. With the scale inverted, these highlights appear below the lower cut.</p>
-<p>The switch is disabled when the server has no Ultra HDR encoder. On Python 3.12 and newer,
-pip installs <a class="reference external" href="https://pypi.org/project/imagecodecs/">imagecodecs</a> with VisiOmatic.
-Its binary wheels include the encoder. The server can also use a system installation of
-<a class="reference external" href="https://github.com/google/libultrahdr">libultrahdr 1.4 or newer</a>, including on Python 3.10 and 3.11.</p>
-</dd>
-<dt><strong>Contrast pivot</strong></dt><dd><p>This setting chooses the intensity that stays at the same shade when you adjust contrast.
-<strong>Measured sky</strong> (the default) holds each channel's estimated background fixed, including in
-color composites. <strong>Lower cut</strong> restores the original contrast behavior. At contrast 1 the
-two settings give the same image. The browser remembers your choice across images.</p>
-</dd>
-<dt><strong>Grayscale</strong></dt><dd><p>The grayscale curve determines which displayed shade of gray corresponds to each image intensity.</p>
-<p><strong>Default</strong> uses the viewer's usual gamma adjustment. The other choices apply standard brightness curves:</p>
-<ul class="simple">
-<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/SRGB">sRGB</a> is commonly used for web images and was designed for
-<a class="reference external" href="https://www.w3.org/Graphics/Color/sRGB">desktop viewing at home or in an office</a>.
-Its curve gives dark tones more shades of gray than the same intensity range receives near white.</p></li>
-<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/Rec._709">BT.709</a> is the high-definition television standard.
-Programs are typically mastered for <a class="reference external" href="https://www.itu.int/rec/R-REC-BT.2035/en">dim surroundings</a>,
-much like a living room in the evening. Its curve renders shadows darker than sRGB at the same input intensity.</p></li>
-<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/Rec._2020">BT.2020</a> is the ultra-high-definition television standard.
-Standard dynamic range programs using BT.2020 are also typically mastered for a dim room.
-VisiOmatic uses its 12-bit curve coefficients, which give a grayscale image almost the same appearance as BT.709.</p></li>
-</ul>
-<p>With a named curve, a gamma of 2.2 in <strong>Image Preferences</strong> applies the curve as defined.
-The selector is disabled if the server does not support grayscale curves.</p>
-</dd>
-<dt><strong>CDS mirror</strong></dt><dd><p>This setting chooses which CDS service site answers VizieR catalog queries and Sesame object-name lookups.</p>
-<p>The default is <a class="reference external" href="https://vizier.cds.unistra.fr/viz-bin/VizieR">CDS (Strasbourg)</a>.
-If a site is slow or unavailable, you can switch to <a class="reference external" href="https://vizier.cfa.harvard.edu/viz-bin/VizieR">CfA (Harvard)</a>
-or <a class="reference external" href="https://vizier.idia.ac.za/viz-bin/VizieR">IDIA (South Africa)</a>.</p>
-</dd>
-</dl>
+<span id="viewer-preferences"></span><h3>Preferences <a class="reference internal" href="_images/icon-cog.svg"><img alt="cog" src="_images/icon-cog.svg" style="width: 14pt;" /></a><a class="headerlink" href="#preferences-cog" title="Link to this heading"></a></h3>
+<p>The <strong>Theme</strong> menu sets the colors of the viewer's menus and controls.
+<strong>Auto</strong> follows the system's light or dark appearance. Choose <strong>Light</strong>, <strong>Dark</strong> or <strong>CFHT</strong> for a fixed theme.
+The browser remembers your choice across images.</p>
 </section>
 <section id="documentation-panel-info">
 <h3>Documentation panel <a class="reference internal" href="_images/icon-info.svg"><img alt="info" src="_images/icon-info.svg" style="width: 14pt;" /></a><a class="headerlink" href="#documentation-panel-info" title="Link to this heading"></a></h3>

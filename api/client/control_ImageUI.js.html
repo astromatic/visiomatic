@@ -35,9 +35,16 @@
  * @copyright (c) 2014-2023 CNRS/IAP/CFHT/SorbonneU/CEA/UParisSaclay
  * @author Emmanuel Bertin &lt;bertin@cfht.hawaii.edu>
 */
-import {Util} from 'leaflet';
+import {DomUtil, TileLayer, Util} from 'leaflet';
 
 import {UI} from './UI';
+import {FlipSwitch} from './widget';
+
+const qualityPreference = 'visiomaticJPEGQuality';
+const pivotPreference = 'visiomaticContrastPivot';
+const hdrPreference = 'visiomaticHDR';
+const grayTransferPreference = 'visiomaticGrayTransfer';
+const grayTransfers = {'': 'Default', srgb: 'sRGB', bt709: 'BT.709', bt2020: 'BT.2020'};
 
 
 export const ImageUI = UI.extend( /** @lends ImageUI */ {
@@ -72,6 +79,21 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 		this._initsettings = {};
 	},
 
+	addTo: function (dest) {
+		const map = dest._sidebar ? dest._map : dest;
+		const quality = Number(localStorage.getItem(qualityPreference));
+		if (Number.isInteger(quality) &amp;&amp; quality >= 1 &amp;&amp; quality &lt;= 100) {
+			map.options.jpegQuality = quality;
+		}
+		map.options.skyContrast = localStorage.getItem(pivotPreference) !== 'lower';
+		map.fire('contrastpivotchange');
+		map.options.hdr = localStorage.getItem(hdrPreference) === 'true';
+		const transfer = localStorage.getItem(grayTransferPreference);
+		map.options.grayTransfer = Object.hasOwn(grayTransfers, transfer) ? transfer : '';
+		map.fire('graytransferchange');
+		return UI.prototype.addTo.call(this, dest);
+	},
+
 	/**
 	 * Copy rendering settings from a VisiOmatic layer.
 	 * @param {VTileLayer} layer
@@ -90,7 +112,6 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 		settings.contrast = visio.contrast;
 		settings.colorSaturation = visio.colorSaturation;
 		settings.gamma = visio.gamma;
-		settings.quality = visio.quality;
 	},
 
 	/**
@@ -116,8 +137,6 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 		this._updateInput(this._input.colorSaturation, settings.colorSaturation);
 		visio.gamma = settings.gamma;
 		this._updateInput(this._input.gamma, settings.gamma);
-		visio.quality = settings.quality;
-		this._updateInput(this._input.quality, settings.quality);
 	},
 
 	/**
@@ -196,18 +215,6 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 			0.2, 5.0
 		);
 
-		// JPEG quality
-		this._input.quality = this._addNumericalInput(
-			layer,
-			'quality',
-			this._dialog,
-			'JPEG quality:',
-			'Adjust JPEG compression quality. 1: lowest, 100: highest',
-			visio.quality,
-			1,
-			1, 100
-		);
-
 		// Reset settings button
 		const line = this._addDialogLine('Reset:', this._dialog),
 		    elem = this._addDialogElement(line);
@@ -223,6 +230,98 @@ export const ImageUI = UI.extend( /** @lends ImageUI */ {
 				layer.redraw();
 			}
 		);
+
+		// Display preferences shared across images
+		// JPEG quality
+		this._input.quality = this._addNumericalInput(
+			layer,
+			'quality',
+			this._dialog,
+			'JPEG quality:',
+			'Adjust JPEG compression quality. 1: lowest, 100: highest',
+			visio.quality,
+			1,
+			1, 100,
+			() => {
+				const quality = Number.isFinite(visio.quality) ? Math.round(visio.quality) :
+					map.options.jpegQuality ?? layer.visioDefault.quality;
+				visio.quality = map.options.jpegQuality = quality;
+				this._input.quality.spinbox.value(quality);
+				localStorage.setItem(qualityPreference, quality);
+			}
+		);
+
+		const hdrAvailable = !!visio.hdrAvailable,
+			hdrLine = this._addDialogLine('HDR:', this._dialog),
+			hdrElement = this._addDialogElement(hdrLine),
+			hdrSwitch = new FlipSwitch(hdrElement, {
+				id: 'visiomatic-hdr',
+				checked: hdrAvailable &amp;&amp; map.options.hdr,
+				title: hdrAvailable ? 'Show brighter highlights on HDR displays' :
+					'Ultra HDR is unavailable on this server'
+			}),
+			hdrInput = hdrElement.querySelector('input');
+
+		hdrInput.disabled = !hdrAvailable;
+		hdrInput.setAttribute('aria-label', 'HDR');
+		hdrSwitch.on('change', () => {
+			map.options.hdr = hdrSwitch.value();
+			localStorage.setItem(hdrPreference, map.options.hdr);
+			map.eachLayer(layer => {
+				if (layer.visio?.hdrAvailable) {
+					TileLayer.prototype.redraw.call(layer);
+				}
+			});
+		});
+
+		const pivotLine = this._addDialogLine('Contrast pivot:', this._dialog);
+		const pivotWrapper = DomUtil.create('div', className + '-select', this._addDialogElement(pivotLine));
+		const pivotSelect = DomUtil.create('select', className + '-select', pivotWrapper);
+		pivotSelect.setAttribute('aria-label', 'Contrast pivot');
+		pivotSelect.add(new Option('Measured sky', 'sky'));
+		pivotSelect.add(new Option('Lower cut', 'lower'));
+		pivotSelect.disabled = !visio.skyContrastAvailable;
+		pivotSelect.value = !pivotSelect.disabled &amp;&amp; map.options.skyContrast ? 'sky' : 'lower';
+		pivotWrapper.title = pivotSelect.disabled ? 'This server supports the lower-cut pivot only' :
+			'Intensity held fixed when adjusting contrast';
+		pivotSelect.addEventListener('change', () => {
+			map.options.skyContrast = pivotSelect.value === 'sky';
+			localStorage.setItem(pivotPreference, pivotSelect.value);
+			map.eachLayer(layer => {
+				if (layer.visio?.skyContrastAvailable) {
+					TileLayer.prototype.redraw.call(layer);
+				}
+			});
+			map.fire('contrastpivotchange');
+		});
+
+		const grayLine = this._addDialogLine('Grayscale:', this._dialog);
+		const grayElement = this._addDialogElement(grayLine);
+		const grayWrapper = DomUtil.create('div', className + '-select', grayElement);
+		const graySelect = DomUtil.create('select', className + '-select', grayWrapper);
+		graySelect.setAttribute('aria-label', 'Grayscale curve');
+		const grayTransferAvailable = visio.grayTransferAvailable;
+		graySelect.disabled = !grayTransferAvailable;
+		grayWrapper.title = grayTransferAvailable ? 'Display curve for grayscale images' :
+			'Grayscale curves require an updated VisiOmatic server. Restart it after updating.';
+		if (grayTransferAvailable) {
+			for (const [curve, label] of Object.entries(grayTransfers)) {
+				graySelect.add(new Option(label, curve));
+			}
+			graySelect.value = map.options.grayTransfer;
+		} else {
+			graySelect.add(new Option('Unavailable', ''));
+		}
+		graySelect.addEventListener('change', () => {
+			map.options.grayTransfer = graySelect.value;
+			localStorage.setItem(grayTransferPreference, graySelect.value);
+			map.eachLayer(layer => {
+				if (layer.visio?.grayTransferAvailable &amp;&amp; layer.isGrayscale()) {
+					TileLayer.prototype.redraw.call(layer);
+				}
+			});
+			map.fire('graytransferchange');
+		});
 
 	}
 
@@ -256,7 +355,7 @@ export const imageUI = function (options) {
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 15 2026 08:19:22 GMT+0000 (Coordinated Universal Time)
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 15 2026 14:58:01 GMT+0000 (Coordinated Universal Time)
 </footer>
 
 <script> prettyPrint(); </script>
