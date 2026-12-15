@@ -19,7 +19,7 @@ import {
 } from 'leaflet';
 
 import {VUtil} from '../util';
-import {getServiceMirror, useVizierMirror} from '../util/ServiceMirrors';
+import {getServiceMirror, mirrorPreference, serviceMirrors, useVizierMirror} from '../util/ServiceMirrors';
 import {commonObservers, loadObserverDirectory, normalizeObserverCode} from '../catalog/ObserverDirectory';
 import {VizierCatalog, searchVizier} from '../catalog/VizierCatalog';
 import {UI} from './UI';
@@ -131,8 +131,9 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 	_initDialog: function () {
 		const	className = this._className,
 			catalogs = this._catalogs,
-			box = this._addDialogBox(),
-			line = this._addDialogLine('', box),
+			box = this._addDialogBox();
+
+		const line = this._addDialogLine('', box),
 			elem = this._addDialogElement(line),
 			colpick = this._addColorPicker(
 				className + '-color',
@@ -152,6 +153,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 
 		const select = this._catalogSelect = this._addSelectMenu(className + '-select',
 			elem, [], undefined, -1, 'Select Catalog');
+		select.setAttribute('aria-label', 'Catalog');
 		line.style.display = 'flex';
 		line.style.padding = '0';
 		line.firstElementChild.hidden = true;
@@ -162,8 +164,24 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 		select.style.maxWidth = '100%';
 
 		const actions = this._addDialogElement(line);
-		actions.style.display = 'flex';
-		actions.style.alignItems = 'center';
+
+		const mirrorLine = this._addDialogLine('CDS mirror:', box);
+		Object.assign(mirrorLine.style, {
+			gridTemplateColumns: 'auto 1fr', alignItems: 'center', padding: '0', marginTop: '4px'
+		});
+		const mirrorElement = this._addDialogElement(mirrorLine);
+		const mirrorWrapper = DomUtil.create('div', className + '-select', mirrorElement);
+		const mirrorSelect = DomUtil.create('select', className + '-select', mirrorWrapper);
+		mirrorSelect.setAttribute('aria-label', 'CDS mirror');
+		mirrorSelect.title = 'Mirror for VizieR and Sesame';
+		for (const [id, mirror] of Object.entries(serviceMirrors)) {
+			mirrorSelect.add(new Option(mirror.label, id));
+		}
+		mirrorSelect.value = getServiceMirror();
+		mirrorSelect.addEventListener('change', () => {
+			localStorage.setItem(mirrorPreference, mirrorSelect.value);
+		});
+
 		const removalRow = DomUtil.create('div');
 		removalRow.style.marginTop = '10px';
 		const removalLabel = DomUtil.create('label', '', removalRow);
@@ -186,6 +204,7 @@ export const CatalogUI = UI.extend( /** @lends CatalogUI */ {
 			DomUtil.setClass(select, className + '-select ' +
 				(catalog?.className || (searching ? 'logo-catalog-vizier' : '')));
 			colpick.setColor(catalog ? this._colors.get(catalog.name) || catalog.color : this.options.color);
+			mirrorLine.style.display = searching || catalog?.service === 'Vizier@CDS' ? 'grid' : 'none';
 			this._vizierRow.hidden = !searching;
 			this._vizierInput.value = '';
 			this._vizierInput.dispatchEvent(new Event('input'));

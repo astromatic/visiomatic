@@ -9,7 +9,6 @@
 */
 import {DomUtil, Util} from 'leaflet';
 
-import {getServiceMirror, mirrorPreference, serviceMirrors} from '../util/ServiceMirrors';
 import {UI} from './UI';
 
 export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
@@ -49,8 +48,7 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 	 * @private
 	 */
 	_initDialog: function () {
-		const	className = this._className,
-			line = this._addDialogLine('Theme:', this._dialog),
+		const	line = this._addDialogLine('Theme:', this._dialog),
 			elem = this._addDialogElement(line),
 			prefix = 'visiomatic-theme-',
 			defaultTheme = localStorage.getItem('visiomaticDefaultTheme');
@@ -106,20 +104,6 @@ export const PreferencesUI = UI.extend( /** @lends PreferencesUI */ {
 				this._map.fire('themeChange');
 			}
 		);
-
-		const mirrorLine = this._addDialogLine('CDS mirror:', this._dialog);
-		const mirrorElement = this._addDialogElement(mirrorLine);
-		const mirrorWrapper = DomUtil.create('div', className + '-select', mirrorElement);
-		const mirrorSelect = DomUtil.create('select', className + '-select', mirrorWrapper);
-		mirrorSelect.setAttribute('aria-label', 'CDS mirror');
-		mirrorSelect.title = 'Mirror for VizieR and Sesame';
-		for (const [id, mirror] of Object.entries(serviceMirrors)) {
-			mirrorSelect.add(new Option(mirror.label, id));
-		}
-		mirrorSelect.value = getServiceMirror();
-		mirrorSelect.addEventListener('change', () => {
-			localStorage.setItem(mirrorPreference, mirrorSelect.value);
-		});
 	}
 
 });

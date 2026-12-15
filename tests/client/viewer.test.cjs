@@ -375,22 +375,34 @@ test('one CDS mirror preference routes VizieR and Sesame and persists across rel
 		body: '# 2MASS\n05351682-0523153;83.8201;-5.3876;14;13;12\n'
 	}));
 
-	async function openPreferences() {
+	async function openCatalog() {
 		await page.locator('.leaflet-control-zoom-sidebar').click();
-		await page.locator('#visiomatic-preferences-toggle').click();
+		await page.locator('#visiomatic-catalog-toggle').click();
 	}
 
 	await page.goto(viewerUrl + '/?image=m42.fits');
-	await openPreferences();
-	const mirror = page.getByRole('combobox', {name: 'CDS mirror'});
+	await openCatalog();
+	const catalog = page.locator('#visiomatic-catalog');
+	const menu = catalog.getByLabel('Catalog', {exact: true});
+	const mirror = catalog.getByLabel('CDS mirror');
+	assert.equal(await page.locator('#visiomatic-preferences [aria-label="CDS mirror"]').count(), 0);
+	await menu.waitFor();
+	assert.equal(await mirror.isVisible(), false);
+	await menu.selectOption({label: '2MASS'});
+	assert.ok(await mirror.isVisible());
+	const selector = await menu.boundingBox();
+	assert.ok((await mirror.boundingBox()).y >= selector.y + selector.height);
 	assert.equal(await mirror.inputValue(), 'cds');
 	await mirror.selectOption('harvard');
+	await menu.selectOption({label: 'SkyBot'});
+	assert.equal(await mirror.isVisible(), false);
 
 	const startLookup = page.waitForRequest(harvard + '/nph-sesame/**');
 	await page.goto(viewerUrl + '/?image=m42.fits&center=M%2042');
 	assert.equal(new URL((await startLookup).url()).search, '?M%2042');
 	await page.waitForFunction(() => map.getCenter().distanceTo([ -5.3876, 83.8201 ]) < 10);
-	await openPreferences();
+	await openCatalog();
+	await menu.selectOption({label: '2MASS'});
 	assert.equal(await mirror.inputValue(), 'harvard');
 
 	const manualLookup = page.waitForRequest(harvard + '/nph-sesame/**');
@@ -399,13 +411,11 @@ test('one CDS mirror preference routes VizieR and Sesame and persists across rel
 	await input.press('Tab');
 	assert.equal(new URL((await manualLookup).url()).search, '?M42');
 
-	await page.locator('#visiomatic-catalog-toggle').click();
-	const catalog = page.locator('#visiomatic-catalog');
-	await catalog.locator('select').selectOption({label: '2MASS'});
 	const query = page.waitForRequest(vizierQuery);
 	await catalog.locator('[title="Query catalog"]').click();
 	assert.equal(new URL((await query).url()).searchParams.get('-source'), 'II/246');
 	await catalog.getByText('2MASS (1 entries)').waitFor();
+	assert.equal(await mirror.isVisible(), false);
 	await page.evaluate(() => map.eachLayer(layer => {
 		if (layer instanceof L.CircleMarker && layer.getPopup()) {
 			layer.openPopup();
@@ -454,7 +464,7 @@ test('SkyBoT draws motion and reports empty fields and service errors', async t 
 	await page.locator('#visiomatic-catalog-toggle').click();
 	const catalog = page.locator('#visiomatic-catalog');
 	async function querySkybot() {
-		await catalog.locator('select').selectOption({label: 'SkyBot'});
+		await catalog.getByLabel('Catalog', {exact: true}).selectOption({label: 'SkyBot'});
 		await catalog.locator('[title="Query catalog"]').click();
 	}
 
@@ -532,12 +542,12 @@ test('SkyBoT observatory search is optional and saves overrides per image', asyn
 		await page.goto(viewerUrl + '/?image=' + image);
 		await page.locator('.leaflet-control-zoom-sidebar').click();
 		await page.locator('#visiomatic-catalog-toggle').click();
-		await catalog.locator('select').waitFor();
+		await catalog.getByLabel('Catalog', {exact: true}).waitFor();
 	}
 
 	await openCatalog('m42.fits');
 	assert.equal(await observer.isVisible(), false);
-	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	await catalog.getByLabel('Catalog', {exact: true}).selectOption({label: 'SkyBot'});
 	assert.equal(await observer.getAttribute('placeholder'), 'Auto (568)');
 	assert.equal(directoryRequests, 0);
 	await observer.focus();
@@ -554,12 +564,12 @@ test('SkyBoT observatory search is optional and saves overrides per image', asyn
 	assert.equal(await observer.isVisible(), false);
 
 	await openCatalog('field-a/sky.fits');
-	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	await catalog.getByLabel('Catalog', {exact: true}).selectOption({label: 'SkyBot'});
 	assert.equal(await observer.getAttribute('placeholder'), 'Auto (500)');
 	assert.equal(await observer.inputValue(), '');
 
 	await openCatalog('m42.fits');
-	await catalog.locator('select').selectOption({label: 'SkyBot'});
+	await catalog.getByLabel('Catalog', {exact: true}).selectOption({label: 'SkyBot'});
 	assert.equal(await observer.inputValue(), '007');
 	await observer.fill('Auto');
 	await observer.press('Tab');
@@ -852,7 +862,7 @@ test('VizieR suggestions fall back to Harvard when the CDS footprint is unavaila
 	await page.locator('.leaflet-control-zoom-sidebar').click();
 	await page.locator('#visiomatic-catalog-toggle').click();
 	const catalog = page.locator('#visiomatic-catalog');
-	await catalog.locator('select').selectOption({label: 'Add VizieR catalog'});
+	await catalog.getByLabel('Catalog', {exact: true}).selectOption({label: 'Add VizieR catalog'});
 	await catalog.getByLabel('VizieR catalog').fill('I/355');
 	await catalog.getByAltText('Catalog sky coverage').and(catalog.locator('img[src="' + footprint + '"]'))
 		.waitFor();
@@ -865,7 +875,6 @@ test('search a VizieR table and display its columns from the selected mirror', a
 	const page = await newPage(t);
 	const pageErrors = [];
 	page.on('pageerror', error => pageErrors.push(error));
-	await page.addInitScript(() => localStorage.setItem('visiomaticCDSMirror', 'harvard'));
 	const source = 'J/A+A/123/45/stars';
 	const cors = {'access-control-allow-origin': '*'};
 	await page.route('https://alasky.cds.unistra.fr/MocServer/query?**', route =>
@@ -896,7 +905,7 @@ test('search a VizieR table and display its columns from the selected mirror', a
 	await page.locator('.leaflet-control-zoom-sidebar').click();
 	await page.locator('#visiomatic-catalog-toggle').click();
 	const catalog = page.locator('#visiomatic-catalog');
-	const menu = catalog.locator('select');
+	const menu = catalog.getByLabel('Catalog', {exact: true});
 	const picker = catalog.getByTitle('Click to set catalog color');
 	const color = () => picker.evaluate(el => el.value);
 	await menu.selectOption({label: 'SkyBot'});
@@ -909,6 +918,9 @@ test('search a VizieR table and display its columns from the selected mirror', a
 	await page.locator('.sp-choose:visible').click();
 	assert.equal(await color(), '#123456');
 	await menu.selectOption({label: 'Add VizieR catalog'});
+	const mirror = catalog.getByLabel('CDS mirror');
+	assert.ok(await mirror.isVisible());
+	await mirror.selectOption('harvard');
 	const input = catalog.getByLabel('VizieR catalog');
 	await input.fill('Example');
 	assert.ok(await input.evaluate(el => {
@@ -952,6 +964,7 @@ test('search a VizieR table and display its columns from the selected mirror', a
 	await catalog.getByRole('button', {name: 'I/123/table23'}).waitFor();
 	await suggestion.getByRole('button').click();
 	assert.equal(await input.isVisible(), false);
+	assert.ok(await mirror.isVisible());
 	assert.equal(await menu.locator('option:checked').innerText(), source);
 	assert.equal(await menu.getAttribute('title'), 'Example stars (Robin+2012)');
 	await catalog.getByTitle('Query catalog').click();

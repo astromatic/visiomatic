@@ -851,6 +851,8 @@ a#visiomatic-catalog-toggle {
 
 #visiomatic-control-button-catalog {
 	width: 32px;
+	height: 32px;
+	margin-top: 2px;
 	padding: 2px;
 	border-radius: 0px 4px 4px 0px;
 }
