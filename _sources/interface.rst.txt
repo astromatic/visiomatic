@@ -277,6 +277,17 @@ The spectrum option, as its name implied extracts pixel data along the channel a
 
    Snapshot of the Profile Overlay panel with a "spectrum" plot.
 
+Snapshots |camera|
+------------------
+
+**Image** saves the current field of view as a JPEG without overlays.
+Choose **current** for the displayed resolution or **native** for the original image resolution.
+With **HDR** enabled in Preferences, both options save an Ultra HDR JPEG with a gain map.
+
+**Screen** includes visible map overlays and hides the viewer controls.
+Choose **PNG** or **JPEG** and click the image button to save an SDR screenshot.
+Use the printer button to print or save a PDF.
+
 .. _hdr-display:
 .. _viewer-preferences:
 
@@ -295,7 +306,7 @@ The browser remembers your choices.
 **HDR**
    `High dynamic range (HDR) <https://en.wikipedia.org/wiki/High-dynamic-range_television>`_ lets a compatible browser and display show brighter image highlights.
 
-   HDR is off by default. When enabled, VisiOmatic currently sends image tiles in the
+   HDR is off by default. When enabled, VisiOmatic sends image tiles and image snapshots in the
    `Ultra HDR JPEG format <https://developer.android.com/media/platform/hdr-image-format>`_.
    Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
    how much to brighten each pixel. An SDR viewer displays the base image.

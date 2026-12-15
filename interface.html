@@ -65,6 +65,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#catalog-overlays-make-group">Catalog Overlays </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#region-overlays-location">Region Overlays </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#profile-overlays-plot">Profile Overlays  </a></li>
+<li class="toctree-l3"><a class="reference internal" href="#snapshots-camera">Snapshots </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#preferences-cog">Preferences </a></li>
 <li class="toctree-l3"><a class="reference internal" href="#documentation-panel-info">Documentation panel </a></li>
 </ul>
@@ -294,6 +295,15 @@ click the identifier in the popup to open a 0.1 arcsecond radius search around t
 <p>Each request can return up to 65,536 samples and 262,144 pixel values across all selected channels. Shorten the line or select fewer channels if a profile exceeds these limits.</p>
 <p>The spectrum option, as its name implied extracts pixel data along the channel axis at a given position. The position is selected by dragging the map to the desired coordinate and clicking on the &quot;Go&quot; button. A circle marker appears with the color that was selected using the color picker (purple by default). After some calculation, a window pops out with the &quot;spectrum&quot; of pixel values at the selected coordinate. Note that the ordering of pixel values follows that of the channels in the data cube.</p>
 </section>
+<section id="snapshots-camera">
+<h3>Snapshots <a class="reference internal" href="_images/icon-camera.svg"><img alt="camera" src="_images/icon-camera.svg" style="width: 14pt;" /></a><a class="headerlink" href="#snapshots-camera" title="Link to this heading"></a></h3>
+<p><strong>Image</strong> saves the current field of view as a JPEG without overlays.
+Choose <strong>current</strong> for the displayed resolution or <strong>native</strong> for the original image resolution.
+With <strong>HDR</strong> enabled in Preferences, both options save an Ultra HDR JPEG with a gain map.</p>
+<p><strong>Screen</strong> includes visible map overlays and hides the viewer controls.
+Choose <strong>PNG</strong> or <strong>JPEG</strong> and click the image button to save an SDR screenshot.
+Use the printer button to print or save a PDF.</p>
+</section>
 <section id="preferences-cog">
 <span id="viewer-preferences"></span><span id="hdr-display"></span><h3>Preferences <a class="reference internal" href="_images/icon-cog.svg"><img alt="cog" src="_images/icon-cog.svg" style="width: 14pt;" /></a><a class="headerlink" href="#preferences-cog" title="Link to this heading"></a></h3>
 <p>The Preferences panel sets the viewer theme, display options, and CDS mirror for use across images.</p>
@@ -303,7 +313,7 @@ click the identifier in the popup to open a 0.1 arcsecond radius search around t
 <p><strong>Auto</strong> follows the system's light or dark appearance. Choose <strong>Light</strong>, <strong>Dark</strong> or <strong>CFHT</strong> for a fixed theme.</p>
 </dd>
 <dt><strong>HDR</strong></dt><dd><p><a class="reference external" href="https://en.wikipedia.org/wiki/High-dynamic-range_television">High dynamic range (HDR)</a> lets a compatible browser and display show brighter image highlights.</p>
-<p>HDR is off by default. When enabled, VisiOmatic currently sends image tiles in the
+<p>HDR is off by default. When enabled, VisiOmatic sends image tiles and image snapshots in the
 <a class="reference external" href="https://developer.android.com/media/platform/hdr-image-format">Ultra HDR JPEG format</a>.
 Each tile contains a standard dynamic range (SDR) image and a gain map that tells an HDR viewer
 how much to brighten each pixel. An SDR viewer displays the base image.</p>
