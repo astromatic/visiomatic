@@ -20,7 +20,10 @@
 		var args = V.util.VUtil.parseURL(window.location.search.substring(1)),
 				api = {{ (root_path + api_path)|tojson }},
 				url = api + '?FIF=' + (args['image'] || encodeURIComponent({{ image|tojson }})),
-				map = L.map('map', {fullscreenControl: true, zoom: 1, preferCanvas: false}),
+				map = L.map('map', {
+					fullscreenControl: true, zoom: 1, preferCanvas: false,
+					visiomaticVersion: {{ request.app.version|tojson }}
+				}),
 				vlayer = V.layer.vTileLayer(url, {
 					setTitleBar: true,
 					center: args['center'] ? args['center'] : false,

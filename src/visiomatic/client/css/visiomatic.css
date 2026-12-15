@@ -1579,20 +1579,21 @@ UL.filetree A:hover {
 .leaflet-control-attribution-logo:hover {
 	opacity: 1.0;
 	filter: opacity(100%);
-	text-decoration: none !important;
 }
 
 .leaflet-control-attribution-logo {
 	opacity: 0.7;
 	filter: opacity(70%);
-	width: 2em;
-	height: 2em;
-	float: left;
-	vertical-align: middle;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	vertical-align: top;
 	margin-left: 0.5em;
 }
 
 #logo-visiomatic {
+	width: 2em;
+	height: 2em;
 	background-image: url(../images/visiomatic.png);
 	background-repeat: no-repeat;
 	background-size: 2.1em;
@@ -2090,7 +2091,17 @@ a#visiomatic-bookmarks-toggle {
 }
 
 .leaflet-bottom.leaflet-right > .visiomatic-health:has(+ .leaflet-control-attribution) {
-	margin: 0 0 5px;
+	order: 1;
+	margin: 0 10px 5px 0;
+}
+
+.leaflet-bottom.leaflet-right > .visiomatic-health + .leaflet-control-attribution {
+	margin-right: 5px !important;
+}
+
+.visiomatic-version,
+.leaflet-bottom.leaflet-right > .visiomatic-health:has(+ .leaflet-control-attribution .visiomatic-version) {
+	transform: translateY(3px);
 }
 
 .visiomatic-health.ok {

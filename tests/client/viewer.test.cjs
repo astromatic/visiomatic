@@ -281,15 +281,18 @@ test('health disk matches PyDIET colors and recovers after failure and timeout',
 	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
 	const indicator = page.locator('.visiomatic-health');
 	await indicator.and(page.getByRole('img', {name: 'Server OK'})).waitFor();
-	assert.ok(await indicator.evaluate(disk => {
-		const logo = disk.nextElementSibling.querySelector('#logo-visiomatic');
-		const logoBox = logo.getBoundingClientRect();
-		const diskBox = disk.getBoundingClientRect();
-		const gap = logoBox.left - diskBox.right;
-		return disk.parentElement.matches('.leaflet-bottom.leaflet-right') &&
-			gap > 0 && gap < 16 &&
-			Math.abs(diskBox.top + diskBox.height / 2 - logoBox.top - logoBox.height / 2) < 1;
-	}));
+	const corner = page.locator('.leaflet-bottom.leaflet-right');
+	const prefix = corner.locator('.leaflet-control-attribution-logo');
+	const logo = prefix.getByRole('link', {name: 'VisiOmatic'});
+	const version = prefix.locator('.visiomatic-version');
+	const schema = await page.request.get(viewerUrl + '/openapi.json');
+	assert.equal(await version.innerText(), 'v' + (await schema.json()).info.version);
+	const [icon, label, disk] = await Promise.all([logo, version, indicator].map(el => el.boundingBox()));
+	const center = box => box.y + box.height / 2;
+	const gap = disk.x - (label.x + label.width);
+	assert.ok(icon.x + icon.width < label.x && gap >= 8 && gap <= 12);
+	assert.ok(Math.abs(center(label) - center(icon) - 3) < 1);
+	assert.ok(Math.abs(center(label) - center(disk)) < 1);
 	assert.deepEqual(await indicator.evaluate(element => {
 		const style = getComputedStyle(element);
 		return [style.backgroundColor, style.width, style.height, style.borderRadius];

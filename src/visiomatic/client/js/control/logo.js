@@ -5,7 +5,7 @@
  * @copyright (c) 2013-2023 CNRS/IAP/CFHT/SorbonneU
  * @author Emmanuel Bertin <bertin@cfht.hawaii.edu>
 */
-import {Control, Map} from 'leaflet';
+import {Control, DomUtil, Map} from 'leaflet';
 
 
 /**
@@ -39,7 +39,7 @@ Control.Attribution.include({
 });
 
 /**
- * Add a hook to set the attribution prefix to a series of clickable logos.
+ * Show the VisiOmatic link and optional package version in the attribution.
  * @method
  * @static
  * @memberof leaflet.Map
@@ -47,10 +47,16 @@ Control.Attribution.include({
 Map.addInitHook(function () {
 	if (this.options.visiomaticLogo !== false &&
 	 this.options.attributionControl) {
-		this.attributionControl.setPrefix(
-			'<a id="logo-visiomatic" class="leaflet-control-attribution-logo "' +
-			 'href="http://visiomatic.org" target="_blank">&nbsp;</a>'
-		);
+		const prefix = DomUtil.create('span', 'leaflet-control-attribution-logo');
+		const logo = DomUtil.create('a', '', prefix);
+		logo.id = 'logo-visiomatic';
+		logo.href = 'https://visiomatic.org';
+		logo.target = '_blank';
+		logo.setAttribute('aria-label', 'VisiOmatic');
+		if (this.options.visiomaticVersion) {
+			DomUtil.create('span', 'visiomatic-version', prefix).textContent = 'v' + this.options.visiomaticVersion;
+		}
+		this.attributionControl.setPrefix(prefix.outerHTML);
 	}
 });
 
