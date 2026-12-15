@@ -1048,7 +1048,13 @@ a#visiomatic-snapshot-toggle {
 	display: inline-block;
 }
 
+#visiomatic-snapshot .visiomatic-control-line:first-child div.visiomatic-control-select {
+	/* Span the print button and its gap, allowing for the selector's 2px margin. */
+	width: calc(100% + 34px);
+}
+
 #visiomatic-snapshot .visiomatic-control-element:last-child {
+	text-align: right;
 	white-space: nowrap;
 }
 
