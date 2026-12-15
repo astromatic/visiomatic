@@ -59,7 +59,7 @@ jobs:
           echo "DOC_DEST=${{ github.ref_name }}" >> $GITHUB_ENV
 
       - name: Deploy
-        if: success()
+        if: success() && github.actor != 'dependabot[bot]'
         uses: peaceiris/actions-gh-pages@v4
         with:
           publish_branch: doc-pages
