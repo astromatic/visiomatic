@@ -351,6 +351,8 @@ class Tiled(object):
                 return None
         except (FileNotFoundError, EOFError, pickle.UnpicklingError, AttributeError):
             return None
+        # Older cache entries can truncate a full border tile at odd dimensions.
+        tiled._set_border_shapes()
         tiled.nbytes += state.st_size
         for key in ("brightness", "contrast", "color_saturation", "gamma", "quality"):
             setattr(tiled, key, override(key, kwargs.get(key)))
@@ -397,10 +399,16 @@ class Tiled(object):
         shape: tuple[int, int, int]
             Border shape.
         """
+        # A partial bin can extend past the last allocated tile. Keep the
+        # whole tile in that case instead of wrapping its size back to one.
+        _, rows, cols = self.shapes[level]
+        channels, height, width = self.tile_shape
+        level_height = ((self.shape[1] - 1) >> level) + 1
+        level_width = ((self.shape[2] - 1) >> level) + 1
         return (
-            self.tile_shape[0],
-            ((self.shape[1] - 1) >> level) % self.tile_shape[1] + 1,
-            ((self.shape[2] - 1) >> level) % self.tile_shape[2] + 1
+            channels,
+            min(height, level_height - (int(rows) - 1) * height),
+            min(width, level_width - (int(cols) - 1) * width),
         )
 
 
@@ -452,6 +460,10 @@ class Tiled(object):
 
         self.shapes = np.asarray(grids, dtype=np.int32)
         self.counts = np.asarray(counts, dtype=np.int64)
+        self._set_border_shapes()
+
+
+    def _set_border_shapes(self) -> None:
         self.border_shapes = np.asarray(
             [self.compute_tile_bordershape(level) for level in range(self.nlevels)],
             dtype=np.int32,
@@ -1054,8 +1066,10 @@ class Tiled(object):
         height, width = self.tile_shape[1:]
         xmin = max(0, (bounds[0][0] - 1) >> level)
         ymin = max(0, (bounds[0][1] - 1) >> level)
-        xmax = min(((self.shape[2] - 1) >> level) + 1, (bounds[1][0] - 1) >> level)
-        ymax = min(((self.shape[1] - 1) >> level) + 1, (bounds[1][1] - 1) >> level)
+        _, grid_rows, grid_cols = self.shapes[level]
+        _, last_height, last_width = self.border_shapes[level]
+        xmax = min((int(grid_cols) - 1) * width + int(last_width), (bounds[1][0] - 1) >> level)
+        ymax = min((int(grid_rows) - 1) * height + int(last_height), (bounds[1][1] - 1) >> level)
         if xmax <= xmin or ymax <= ymin:
             raise IndexError("Inconsistent region bounding box coordinates")
 
