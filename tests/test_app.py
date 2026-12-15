@@ -172,7 +172,8 @@ def test_grayscale_transfer(client):
     assert client.get(color + "&TRANSFER=bt709").content == client.get(color).content
 
 
-def test_hdr_tiles(client):
+@pytest.mark.parametrize("request_type", ["JTL=1,0", "RGN=101,113:401,373&BIN=1", "RGN=101,113:701,673&BIN=2"])
+def test_hdr_jpeg(client, request_type):
     if not hdr.hdr_available():
         pytest.skip("Ultra HDR encoder is unavailable")
 
@@ -180,7 +181,7 @@ def test_hdr_tiles(client):
     assert client.get(image + "&INFO").json()["hdr_available"] is True
 
     for rendering in ("CHAN=1", "CHAN=1&CMP=hot", "MIX=1:0.5,0.5,0.5", "CHAN=1&INV=1"):
-        tile = image + "&JTL=1,0&" + rendering
+        tile = image + "&" + request_type + "&" + rendering
         sdr = client.get(tile)
         result = client.get(tile + "&HDR=1")
         assert result.status_code == 200
@@ -192,12 +193,12 @@ def test_hdr_tiles(client):
         assert client.get(tile + "&HDR=1").content == result.content
         assert client.get(tile).content == sdr.content
 
-    default = client.get(image + "&CHAN=1&JTL=1,0&HDR=1")
-    bt709 = client.get(image + "&CHAN=1&JTL=1,0&HDR=1&TRANSFER=bt709")
+    default = client.get(image + "&CHAN=1&" + request_type + "&HDR=1")
+    bt709 = client.get(image + "&CHAN=1&" + request_type + "&HDR=1&TRANSFER=bt709")
     assert bt709.status_code == 200
     assert b"MPF\x00" in bt709.content
     assert default.content != bt709.content
-    neutral = image + "&MIX=1:0.333,0.333,0.333&JTL=1,0&HDR=1"
+    neutral = image + "&MIX=1:0.333,0.333,0.333&" + request_type + "&HDR=1"
     alternate = client.get(neutral + "&TRANSFER=bt709")
     assert alternate.status_code == 200
     assert b"MPF\x00" in alternate.content
@@ -209,6 +210,7 @@ def test_hdr_unavailable(client, monkeypatch):
     image = "/api?FIF=test.fits"
     assert client.get(image + "&INFO").json()["hdr_available"] is False
     tile = image + "&JTL=1,0&CHAN=1"
+    assert client.get(image + "&RGN=10,20:109,89&HDR=1").status_code == 501
     assert client.get(tile + "&HDR=1").status_code == 501
     assert client.get(tile).status_code == 200
 

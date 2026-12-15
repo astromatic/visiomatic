@@ -1038,6 +1038,10 @@ a#visiomatic-snapshot-toggle {
 	display: inline-block;
 }
 
+#visiomatic-snapshot .visiomatic-control-element:last-child {
+	white-space: nowrap;
+}
+
 #visiomatic-control-button-snapimage {
 	width: 32px;
 	border-radius: 0px 4px 4px 0px;

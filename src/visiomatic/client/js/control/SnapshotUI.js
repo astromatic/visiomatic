@@ -12,7 +12,6 @@ import html2canvas from 'html2canvas';
 
 import {Util} from 'leaflet';
 
-import {VUtil} from '../util';
 import {UI} from './UI';
 
 
@@ -77,119 +76,129 @@ export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
 			}
 		);
 
-		// Set up a hidden link and trigger download using the HTML5 attribute.
-		const	hiddenlink = document.createElement('a'),
-			elem2 = this._addDialogElement(line),
-			button = this._addButton(
-				className + '-button',
-				elem2,
-				'snapimage',
-				'Snap the image within the current frame',
-				function (event) {
-					const	latlng = map.getCenter(),
-						bounds = map.getPixelBounds(),
-						wcs = map.options.crs,
-						z = map.getZoom(),
-						binfac = Math.pow(2, visio.maxZoom - z),
-						bin = binfac > 1 ? binfac : 1;
-					fetch(
+		const filename = () => visio.imageName.replace(/(\.fits)|(\.fit)|(\.fz)/g, '') +
+			'_' + map.options.crs.latLngToHMSDMS(map.getCenter()).replace(/[\s:.]/g, '');
+		const download = (blob, name) => {
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = name;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+		};
+
+		this._addButton(
+			className + '-button',
+			this._addDialogElement(line),
+			'snapimage',
+			'Snap the image within the current frame',
+			async function () {
+				const bounds = map.getPixelBounds(),
+					binfac = Math.pow(2, visio.maxZoom - map.getZoom()),
+					bin = this._snapType ? 1 : Math.max(1, binfac),
+					name = filename() + '.jpg';
+				try {
+					const response = await fetch(
 						layer.getTileSettingsURL() + '&RGN=' +
 						(binfac * bounds.min.x).toFixed(0) + ',' +
 						(binfac * bounds.min.y).toFixed(0) + ':' +
 						(binfac * bounds.max.x).toFixed(0) + ',' +
-						(binfac * bounds.max.y).toFixed(0) +
-						'&BIN=' + (this._snapType ? 1 : bin.toFixed(0))
-					).then((res) => res.status === 200 ?
-						res.blob() : Promise.reject(res)
-					).then((blob) => {
-						hiddenlink.href = window.URL.createObjectURL(
-							new Blob([blob], {type: "image/jpg"})
-						);
-						hiddenlink.download = visio.imageName.replace(
-							/(\.fits)|(\.fit)|(\.fz)/g,
-							''
-						) + '_' + wcs.latLngToHMSDMS(latlng).replace(
-							/[\s\:\.]/g,
-							'') + '.jpg';
-						hiddenlink.click();
-					}).catch(async (res) => {
-						const	json = await res.json();
-						alert('Error ' + res.status + ': ' +
-							json.detail[0].msg + '.');
-					});
+						(binfac * bounds.max.y).toFixed(0) + '&BIN=' + bin.toFixed(0)
+					);
+					if (!response.ok) {
+						const {detail} = await response.json();
+						throw new Error(detail[0]?.msg || detail);
+					}
+					download(await response.blob(), name);
+				} catch (error) {
+					alert('Image export failed: ' + error.message);
 				}
-			);
-
-		document.body.appendChild(hiddenlink);
+			}
+		);
 
 		// Screen snapshot
-		const	line2 = this._addDialogLine('Screen:', this._dialog),
-			elem3 = this._addDialogElement(line2);
+		const line2 = this._addDialogLine('Screen:', this._dialog),
+			formatCell = this._addDialogElement(line2),
+			elem3 = this._addDialogElement(line2),
+			container = map.getContainer(),
+			controls = container.querySelector('.leaflet-control-container'),
+			format = this._addSelectMenu(className + '-select', formatCell,
+				['PNG', 'JPEG'], undefined, 0, 'Select screenshot format');
 
 		this._addButton(
 			className + '-button',
 			elem3,
 			'printscreen',
 			'Print current screen',
-			function (event) {
-				var	control = document.querySelector(
-					'#map > .leaflet-control-container'
-				);
-				control.style.display = 'none';
-				window.print();
-				control.style.display = 'unset';
+			function () {
+				const display = controls.style.display;
+				controls.style.display = 'none';
+				try {
+					window.print();
+				} finally {
+					controls.style.display = display;
+				}
 			}
 		);
-
-		// Set up a hidden link and trigger download using the HTML5 attribute
-		// and an output element for the screenshot.
-		const	hiddenlink2 = document.createElement('a'),
-			canvasoutput = document.createElement('div');
 
 		this._addButton(
 			className + '-button',
 			elem3,
 			'snapscreen',
 			'Snap current screen',
-			function (event) {
-				const	control = document.querySelector(
-						'#map > .leaflet-control-container'
-					),
-					popup = document.querySelector(
-						'.leaflet-popup-content-wrapper'
-					);
-				control.style.display = 'none';
-				// Backup popup box shadow style, as it is not
-				// supported by html2canvas yet.
-				if (popup) {
-					var	popup_style = popup.style.boxShadow;
-					popup.style.boxShadow = 'none';
+			async function () {
+				const jpeg = format.value === '1',
+					name = filename() + (jpeg ? '.jpg' : '.png');
+				try {
+					const canvas = await html2canvas(container, {
+						// Keep adjacent tile edges on whole pixels at fractional display scales.
+						scale: Math.ceil(window.devicePixelRatio),
+						backgroundColor: '#000000',
+						ignoreElements: element => element === controls,
+						// html2canvas can apply nested Leaflet translations twice.
+						// Flatten them only in the copy used for the screenshot.
+						onclone: (_, root) => {
+							root.style.overflow = 'clip';
+							// Leave popup and marker anchors to Leaflet.
+							const layers = root.querySelectorAll(
+								'.leaflet-map-pane, .leaflet-tile-container, .leaflet-tile, ' +
+								'.leaflet-pane > svg, .leaflet-pane > canvas'
+							);
+							for (const el of layers) {
+								// Leaflet uses pixel offsets when 3D transforms are disabled.
+								const m = new DOMMatrix(el.style.transform),
+									left = (parseFloat(el.style.left) || 0) + m.e,
+									top = (parseFloat(el.style.top) || 0) + m.f;
+								// Firefox also applies inline offsets inside a serialized SVG.
+								// Position its wrapper instead so the offset is applied once.
+								let target = el;
+								if (el.localName === 'svg') {
+									target = root.ownerDocument.createElement('div');
+									target.style.position = 'absolute';
+									el.replaceWith(target);
+									target.appendChild(el);
+									el.style.position = 'static';
+								}
+								target.style.left = left + 'px';
+								target.style.top = top + 'px';
+								m.e = m.f = 0;
+								el.style.transform = m.isIdentity ? 'none' : m.toString();
+							}
+						},
+						useCORS: true,
+						logging: false
+					});
+					canvas.toBlob(blob => {
+						if (blob) {
+							download(blob, name);
+						} else {
+							alert('Could not encode screenshot.');
+						}
+					}, jpeg ? 'image/jpeg' : 'image/png', 0.95);
+				} catch (error) {
+					alert('Screenshot failed: ' + error.message);
 				}
-				// Re-render to canvas (for best results map option
-				// preferCanvas should be set to true)
-				html2canvas(
-					document.querySelector('#map'),
-					{backgroundColor: '#000000'}
-				).then(
-					function (canvas) {
-						const	latlng = map.getCenter(),
-							wcs = map.options.crs;
-						hiddenlink2.href = canvas.toDataURL();
-						hiddenlink2.download = visio.imageName.replace(
-							/(\.fits)|(\.fit)|(\.fz)/g, ''
-						) + '_' + wcs.latLngToHMSDMS(latlng).replace(
-							/[\s\:\.]/g, '') +'.jpg';
-						hiddenlink2.click();
-					}
-				);
-				if (popup) {
-					popup.style.boxShadow = popup_style;
-				}
-				control.style.display = 'unset';
 			}
 		);
-
-		document.body.appendChild(hiddenlink2);
 	}
 
 });

@@ -363,11 +363,22 @@ def test_get_encoded_region(tmp_image, tmp_cachedir):
         assert tiled_image.get_encoded_region([(500,11), (26,263)], binning=1)
 
 
-def test_region_tile_limit_is_checked_before_allocating_grid(tmp_image, tmp_cachedir, monkeypatch):
+def test_binned_region_clips_to_stored_tiles(tmp_path):
+    path = tmp_path / "odd.fits"
+    fits.writeto(path, np.ones((1025, 1025), dtype=np.float32))
+    image = tiled.Tiled(str(path), cache_dir=tmp_path)
+    image.max_region_tile_count = 4
+    region = image.get_encoded_region(((-10, -10), (1100, 1100)), binning=2, channel=1)
+    assert decode_jpeg(region).shape[:2] == (512, 512)
+    with pytest.raises(IndexError, match="Inconsistent"):
+        image.get_encoded_region(((1025, 1025), (1100, 1100)), binning=2)
+
+
+def test_region_tile_limit_is_checked_before_rendering(tmp_image, tmp_cachedir, monkeypatch):
     config.settings["cache_dir"] = tmp_cachedir
     image = tiled.pickledTiled(tmp_image)
     monkeypatch.setattr(image, "max_region_tile_count", 1)
-    monkeypatch.setattr(tiled.np, "mgrid", None)
+    monkeypatch.setattr(image, "get_tile_raster", lambda *args, **kwargs: pytest.fail("rendered tile"))
     with pytest.raises(IndexError, match="server limit of 1 tile"):
         image.get_encoded_region(((1, 1), (300, 300)))
 

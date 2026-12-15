@@ -26,17 +26,15 @@ jobs:
 # Build and test Python API #
 #############################
   test:
-    continue-on-error: false
     strategy:
+      fail-fast: false
       matrix:
         os: [ ubuntu-latest ]
         python-version: [ '3.10', '3.11', '3.12', '3.13', '3.14']
         include:
-          - os: macos-latest
-            python-version: '3.12'
           - os: windows-latest
             python-version: '3.12'
-    name: Test Python ${{ matrix.python-version }} API
+    name: Test Python ${{ matrix.python-version }} API on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -63,8 +61,12 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  macos:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/macos.yml
+
   web-client:
-    name: Test web client in Chromium
+    name: Test web client in Chromium on ubuntu-latest
     runs-on: ubuntu-latest
     defaults:
       run:

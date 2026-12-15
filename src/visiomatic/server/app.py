@@ -254,7 +254,7 @@ def create_app() -> FastAPI:
                 ),
             HDR: bool = Query(
                 False,
-                title="Encode display tiles as Ultra HDR JPEG"
+                title="Encode tiles and image regions as Ultra HDR JPEG"
                 ),
             PIVOT: Literal["lower", "sky"] = Query("lower", title="Contrast pivot"),
             TRANSFER: GrayTransfer | None = Query(
@@ -404,12 +404,9 @@ def create_app() -> FastAPI:
                             float(r[3])
                         ) for r in resp
                     )
+                if HDR and not hdr_available():
+                    raise HTTPException(status_code=501, detail=HDR_ENCODER_REQUIRED)
                 if JTL is not None:
-                    if HDR and not hdr_available():
-                        raise HTTPException(
-                            status_code=501,
-                            detail=HDR_ENCODER_REQUIRED,
-                        )
                     # Regular image tile
                     resp = parse_jtl.findall(JTL)[0]
                     tl = tiled.nlevels - 1 - int(resp[0])
@@ -448,6 +445,7 @@ def create_app() -> FastAPI:
                             colormap=CMP,
                             invert=(INV is not None),
                             quality=QLT,
+                            hdr=HDR,
                             sky_contrast=(PIVOT == "sky"),
                             gray_transfer=TRANSFER
                         )
@@ -460,7 +458,7 @@ def create_app() -> FastAPI:
                             }]
                         )
                 return responses.Response(
-                    content=pix, media_type="image/jpeg" if JTL is not None and HDR else "image/jpg"
+                    content=pix, media_type="image/jpeg" if HDR else "image/jpg"
                 )
         except ImageBuildLimitError as error:
             raise HTTPException(
