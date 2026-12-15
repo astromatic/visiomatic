@@ -645,11 +645,25 @@ test('grayscale curve is marked unavailable when the server lacks support', asyn
 });
 
 test('screen snapshots include map tiles and overlays in PNG and JPEG', async t => {
+	await checkScreenSnapshots(t, false);
+});
+
+test('screen snapshots preserve Leaflet left/top positioning without 3D', async t => {
+	await checkScreenSnapshots(t, true);
+});
+
+async function checkScreenSnapshots(t, disable3D) {
 	const page = await newPage(t);
+	if (disable3D) {
+		await page.addInitScript(() => { window.L_DISABLE_3D = true; });
+	}
 	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
 	await page.locator('#map img.leaflet-tile-loaded').first().waitFor();
 	await page.locator('.leaflet-control-zoom-sidebar').click();
 	await page.locator('#visiomatic-snapshot-toggle').click();
+	if (disable3D) {
+		assert.equal(await page.evaluate(() => L.Browser.any3d), false);
+	}
 	const popup = await page.evaluate(() => {
 		map.panBy([30, 20], {animate: false});
 		L.circleMarker(map.getCenter(), {radius: 20, color: 'red', fillOpacity: 1}).addTo(map);
@@ -681,7 +695,7 @@ test('screen snapshots include map tiles and overlays in PNG and JPEG', async t 
 		assert.ok(pixels[1][0] > 0, JSON.stringify(pixels));
 		assert.ok(pixels[2][1] > 240 && pixels[2][0] < 15, JSON.stringify(pixels));
 	}
-});
+}
 
 test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending', async t => {
 	const meta = await fetch(viewerUrl + '/tiles?FIF=field-a/sky.fits&INFO');

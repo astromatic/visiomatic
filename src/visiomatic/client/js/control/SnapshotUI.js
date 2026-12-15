@@ -164,7 +164,10 @@ export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
 								'.leaflet-pane > svg, .leaflet-pane > canvas'
 							);
 							for (const el of layers) {
-								const m = new DOMMatrix(el.style.transform);
+								// Leaflet uses pixel offsets when 3D transforms are disabled.
+								const m = new DOMMatrix(el.style.transform),
+									left = (parseFloat(el.style.left) || 0) + m.e,
+									top = (parseFloat(el.style.top) || 0) + m.f;
 								// Firefox also applies inline offsets inside a serialized SVG.
 								// Position its wrapper instead so the offset is applied once.
 								let target = el;
@@ -173,10 +176,10 @@ export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
 									target.style.position = 'absolute';
 									el.replaceWith(target);
 									target.appendChild(el);
-									el.style.left = el.style.top = '0';
+									el.style.position = 'static';
 								}
-								target.style.left = m.e + 'px';
-								target.style.top = m.f + 'px';
+								target.style.left = left + 'px';
+								target.style.top = top + 'px';
 								m.e = m.f = 0;
 								el.style.transform = m.isIdentity ? 'none' : m.toString();
 							}
