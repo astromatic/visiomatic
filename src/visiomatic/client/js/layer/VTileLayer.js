@@ -795,6 +795,10 @@ export const VTileLayer = TileLayer.extend( /** @lends VTileLayer */ {
 			curcrs._prevZoom = map.getZoom();
 		}
 
+		// Apply the saved quality before Leaflet requests the first tiles.
+		if (this.options.quality == null && map.options.jpegQuality != null) {
+			this.visio.quality = map.options.jpegQuality;
+		}
 		map._prevcrs = map.options.crs = newcrs;
 		TileLayer.prototype.addTo.call(this, map);
 

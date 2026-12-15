@@ -569,6 +569,54 @@ test('SkyBoT observatory search is optional and saves overrides per image', asyn
 	await catalog.getByText('SkyBot (0 entries)').waitFor();
 });
 
+test('JPEG quality survives image reset and applies to the first tiles after reload', async t => {
+	const page = await newPage(t);
+	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-image-toggle').click();
+	const panel = page.locator('#visiomatic-image');
+	const quality = panel.locator('input[title^="Adjust JPEG"]');
+	const gamma = panel.locator('input[title^="Adjust gamma"]');
+	const initialGamma = await gamma.inputValue();
+	await gamma.fill('3');
+	await gamma.press('Tab');
+	await quality.fill('73');
+	await quality.press('Tab');
+	await panel.locator('#visiomatic-control-button-image-reset').click();
+	assert.equal(await gamma.inputValue(), initialGamma);
+	assert.equal(await quality.inputValue(), '73');
+	assert.equal(await page.evaluate(() => new URL(vlayer.getTileSettingsURL(), location.href)
+		.searchParams.get('QLT')), '73');
+
+	const tile = page.waitForRequest(request =>
+		new URL(request.url()).searchParams.get('JTL')?.startsWith('1,'));
+	await page.reload();
+	assert.equal(new URL((await tile).url()).searchParams.get('QLT'), '73');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-image-toggle').click();
+	assert.equal(await quality.inputValue(), '73');
+});
+
+test('Contrast pivot persists for the main image and minimap', async t => {
+	const page = await newPage(t);
+	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-image-toggle').click();
+	const pivot = page.getByRole('combobox', {name: 'Contrast pivot'});
+	assert.equal(await pivot.inputValue(), 'sky');
+	await pivot.selectOption('lower');
+	await page.reload();
+	await page.locator('.leaflet-control-zoom-sidebar').click();
+	await page.locator('#visiomatic-image-toggle').click();
+	assert.equal(await pivot.inputValue(), 'lower');
+	const pivots = () => page.evaluate(() => [vlayer, minivlayer].map(layer =>
+		new URL(layer.getTileSettingsURL(), location.href).searchParams.get('PIVOT')
+	));
+	assert.deepEqual(await pivots(), [null, null]);
+	await pivot.selectOption('sky');
+	assert.deepEqual(await pivots(), ['sky', 'sky']);
+});
+
 test('grayscale curve is saved and sent for grayscale tiles and snapshots', async t => {
 	const page = await newPage(t);
 	const url = viewerUrl + '/?image=field-a/sky.fits';
@@ -581,7 +629,7 @@ test('grayscale curve is saved and sent for grayscale tiles and snapshots', asyn
 	await page.goto(url);
 	await initial;
 	await page.locator('.leaflet-control-zoom-sidebar').click();
-	await page.locator('#visiomatic-preferences-toggle').click();
+	await page.locator('#visiomatic-image-toggle').click();
 	const select = page.getByRole('combobox', {name: 'Grayscale curve'});
 	assert.equal(await select.inputValue(), '');
 
@@ -616,7 +664,7 @@ test('grayscale curve is saved and sent for grayscale tiles and snapshots', asyn
 	});
 
 	await page.locator('.leaflet-control-zoom-sidebar').click();
-	await page.locator('#visiomatic-preferences-toggle').click();
+	await page.locator('#visiomatic-image-toggle').click();
 	const mixed = page.waitForResponse(response => {
 		const params = new URL(response.url()).searchParams;
 		return params.has('JTL') && params.has('MIX') && params.get('TRANSFER') === 'bt709' && response.ok();
@@ -636,7 +684,7 @@ test('grayscale curve is marked unavailable when the server lacks support', asyn
 	await page.addInitScript(() => localStorage.setItem('visiomaticGrayTransfer', 'bt709'));
 	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
 	await page.locator('.leaflet-control-zoom-sidebar').click();
-	await page.locator('#visiomatic-preferences-toggle').click();
+	await page.locator('#visiomatic-image-toggle').click();
 	const select = page.getByRole('combobox', {name: 'Grayscale curve'});
 	assert.equal(await select.isDisabled(), true);
 	assert.equal(await select.locator('option:checked').textContent(), 'Unavailable');
@@ -712,7 +760,7 @@ test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending',
 	await page.goto(viewerUrl + '/?image=field-a/sky.fits');
 	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');
 	await page.locator('.leaflet-control-zoom-sidebar').click();
-	await page.locator('#visiomatic-preferences-toggle').click();
+	await page.locator('#visiomatic-image-toggle').click();
 	const hdrToggle = page.locator('label[for="visiomatic-hdr"]');
 	const response = page.waitForResponse(response => {
 		const params = new URL(response.url()).searchParams;
@@ -728,7 +776,7 @@ test('HDR tiles use normal blending and SDR tiles retain Leaflet seam blending',
 	const file = await pending;
 	const jpeg = await readFile(await file.path());
 	assert.ok(jpeg.includes(Buffer.from('MPF\x00')));
-	await page.locator('#visiomatic-preferences-toggle').click();
+	await page.locator('#visiomatic-image-toggle').click();
 
 	await hdrToggle.click();
 	assert.equal(await getBlendMode(sdrTile), 'plus-lighter');

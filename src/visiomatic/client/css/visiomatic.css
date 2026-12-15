@@ -822,6 +822,14 @@ a#visiomatic-image-toggle {
 	left: 254px;
 }
 
+#visiomatic-image .visiomatic-control-dialog {
+	margin-inline: 6px;
+}
+
+#visiomatic-image .visiomatic-control-label {
+	white-space: nowrap;
+}
+
 #visiomatic-control-button-image-reset >div {
 	mask-image: url(../images/icon-reset.svg); -webkit-mask-image: url(../images/icon-reset.svg);
 }
