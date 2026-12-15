@@ -650,9 +650,16 @@ test('screen snapshots include map tiles and overlays in PNG and JPEG', async t 
 	await page.locator('#map img.leaflet-tile-loaded').first().waitFor();
 	await page.locator('.leaflet-control-zoom-sidebar').click();
 	await page.locator('#visiomatic-snapshot-toggle').click();
-	await page.evaluate(() => {
+	const popup = await page.evaluate(() => {
 		map.panBy([30, 20], {animate: false});
 		L.circleMarker(map.getCenter(), {radius: 20, color: 'red', fillOpacity: 1}).addTo(map);
+		const swatch = document.createElement('div');
+		swatch.style.cssText = 'background: lime; width: 40px; height: 24px';
+		L.popup({autoPan: false, closeButton: false})
+			.setLatLng(map.containerPointToLatLng([730, 350]))
+			.setContent(swatch).openOn(map);
+		const rect = swatch.getBoundingClientRect();
+		return [rect.x + rect.width / 2, rect.y + rect.height / 2];
 	});
 	const format = page.locator('#visiomatic-snapshot select').last();
 	for (const [label, ext] of [['PNG', 'png'], ['JPEG', 'jpg']]) {
@@ -663,15 +670,16 @@ test('screen snapshots include map tiles and overlays in PNG and JPEG', async t 
 		assert.ok(file.suggestedFilename().endsWith('.' + ext));
 		const data = await readFile(await file.path());
 		assert.equal(data.readUInt16BE(), ext === 'png' ? 0x8950 : 0xffd8);
-		const pixels = await page.evaluate(async bytes => {
+		const pixels = await page.evaluate(async ({bytes, popup}) => {
 			const image = await createImageBitmap(new Blob([bytes]));
 			const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
 			ctx.drawImage(image, 0, 0);
-			const pixel = x => [...ctx.getImageData(x, 400, 1, 1).data];
-			return [pixel(550), pixel(650)];
-		}, new Uint8Array(data));
+			const pixel = (x, y = 400) => [...ctx.getImageData(x, y, 1, 1).data];
+			return [pixel(550), pixel(650), pixel(...popup)];
+		}, {bytes: new Uint8Array(data), popup});
 		assert.ok(pixels[0][0] > 240 && pixels[0][1] < 15, JSON.stringify(pixels));
 		assert.ok(pixels[1][0] > 0, JSON.stringify(pixels));
+		assert.ok(pixels[2][1] > 240 && pixels[2][0] < 15, JSON.stringify(pixels));
 	}
 });
 

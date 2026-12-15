@@ -158,7 +158,12 @@ export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
 						// Flatten them only in the copy used for the screenshot.
 						onclone: (_, root) => {
 							root.style.overflow = 'clip';
-							for (const el of root.querySelectorAll('.leaflet-pane [style*="translate"], .leaflet-map-pane')) {
+							// Leave popup and marker anchors to Leaflet.
+							const layers = root.querySelectorAll(
+								'.leaflet-map-pane, .leaflet-tile-container, .leaflet-tile, ' +
+								'.leaflet-pane > svg, .leaflet-pane > canvas'
+							);
+							for (const el of layers) {
 								const m = new DOMMatrix(el.style.transform);
 								// Firefox also applies inline offsets inside a serialized SVG.
 								// Position its wrapper instead so the offset is applied once.
