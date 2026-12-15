@@ -1,0 +1,34 @@
+/* Dark theme for the VisiOmatic manual */
+:root { color-scheme: dark; }
+.wy-body-for-nav, .wy-nav-content-wrap, .wy-nav-content {
+  background: #282828;
+  color: #f0f0f0;
+}
+.wy-nav-top, .wy-side-nav-search { background: #404040; }
+.wy-nav-content a { color: #86caff; }
+.wy-nav-content a:hover { color: white; }
+.wy-nav-content footer { color: #bbb; }
+.rst-content hr { border-color: #555; }
+.rst-content code.literal, .rst-content .guilabel {
+  background: #383838;
+  border-color: #555;
+  color: #ffc196;
+}
+.rst-content a code.literal { color: inherit; }
+.rst-content .admonition { background: #333; }
+.rst-content .admonition-title, .rst-content .highlighted { color: #181818; }
+.rst-content table.docutils :is(thead, caption) { color: inherit; }
+.rst-content table.docutils:not(.field-list) tr:nth-child(odd) td { background: #333; }
+img[src$="/visiomatic-chart.svg"] { background: white; }
+.rst-content img[src*="/icon-"] { filter: invert(1); }
+.highlight, .rst-content dt.sig {
+  color: #222;
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Keep the same sky and overlay colors in both themes. */
+img[src$="/web_interface.png"] { content: url("../dark/web_interface.png"); }
+img[src$="/advanced_menu.png"] { content: url("../dark/advanced_menu.png"); }
+img[src$="/channel_mixing.png"] { content: url("../dark/channel_mixing.png"); }
+img[src$="/image_prefs.png"] { content: url("../dark/image_prefs.png"); }
+img[src$="/catalog_overlays.png"] { content: url("../dark/catalog_overlays.png"); }
