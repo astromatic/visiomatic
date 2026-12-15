@@ -50,7 +50,7 @@ Map.addInitHook(function () {
 		const prefix = DomUtil.create('span', 'leaflet-control-attribution-logo');
 		const logo = DomUtil.create('a', '', prefix);
 		logo.id = 'logo-visiomatic';
-		logo.href = 'https://visiomatic.org';
+		logo.href = 'https://www.visiomatic.org/';
 		logo.target = '_blank';
 		logo.setAttribute('aria-label', 'VisiOmatic');
 		if (this.options.visiomaticVersion) {

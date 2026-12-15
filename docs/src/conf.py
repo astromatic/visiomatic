@@ -104,6 +104,8 @@ def resolve_jsdoc_links(app, doctree):
 # Apply the theme stylesheet and resolve links emitted by sphinx-js.
 def setup(app):
     app.add_css_file("css/custom.css")
+    app.add_css_file("css/dark.css", id="visiomatic-doc-dark",
+                     media="screen and (prefers-color-scheme: dark)")
     app.connect("doctree-read", resolve_jsdoc_links)
 
 # If true, "Created using Sphinx" is shown in the HTML footer. Default is True.

@@ -74,7 +74,9 @@ export const DocUI = UI.extend( /** @lends DocUI */ {
 				this._className + '-doc',
 				frameBox
 			);
-		iframe.src = this._url;
+		const url = new URL(this._url, document.baseURI);
+		this._versionPage(url);
+		iframe.src = url.href;
 		iframe.frameborder = 0;
 
 		this._navHistory = [];
@@ -82,6 +84,7 @@ export const DocUI = UI.extend( /** @lends DocUI */ {
 		this._navIgnore = false;
 
 		DomEvent.on(iframe, 'load', this._onloadNav, this);
+		this._map.on('themeChange', this._updateTheme, this);
 
 		const	box = this._addDialogBox('visiomatic-doc-dialog'),
 			line = this._addDialogLine('Navigate:', box),
@@ -117,6 +120,24 @@ export const DocUI = UI.extend( /** @lends DocUI */ {
 				'Download PDF version'
 			);
 			pdfButton.href = this.options.pdflink;
+		}
+	},
+
+	// Relative links in the manual do not inherit the entry page's cache key.
+	_versionPage: function (url) {
+		const version = this._map.options.visiomaticVersion;
+		if (version && url.origin === location.origin && url.pathname.endsWith('.html') && !url.search) {
+			url.search = 'v=' + encodeURIComponent(version);
+		}
+	},
+
+	// Override the manual's browser preference when the viewer uses a fixed theme.
+	_updateTheme: function () {
+		const dark = this._iframe.contentDocument?.getElementById('visiomatic-doc-dark');
+		if (dark) {
+			const themes = this._map.getContainer().classList;
+			dark.media = themes.contains('visiomatic-theme-auto') ? 'screen and (prefers-color-scheme: dark)' :
+				(themes.contains('visiomatic-theme-dark') ? 'screen' : 'not all');
 		}
 	},
 
@@ -187,6 +208,7 @@ export const DocUI = UI.extend( /** @lends DocUI */ {
 	_onloadNav: function (event) {
 		// Do specific things if the event is a page load
 		if (event.type == 'load') {
+			this._updateTheme();
 			// Add listener for hashchanges on current page
 			DomEvent.on(this._iframe.contentWindow, 'hashchange', this._onloadNav, this);
 			// Force all external page links to open in new tab/window
@@ -194,6 +216,8 @@ export const DocUI = UI.extend( /** @lends DocUI */ {
 			for (var i = 0; i < as.length; i++) {
 				if (VUtil.isExternal(as[i].href)) {
 					as[i].setAttribute('target', '_blank');
+				} else {
+					this._versionPage(as[i]);
 				}
 			}
 		}
