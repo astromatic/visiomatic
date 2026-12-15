@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: control/SnapshotUI.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: control/SnapshotUI.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ #	This file part of:	VisiOmatic
+ * @file User Interface for taking snapshots of the current screen/image.
+
+ * @requires util/VUtil.js
+ * @requires control/UI.js
+
+ * @copyright (c) 2015-2024 CNRS/IAP/CFHT/SorbonneU/CEA/UParisSaclay
+ * @author Emmanuel Bertin &lt;bertin@cfht.hawaii.edu>
+*/
+import html2canvas from 'html2canvas';
+
+import {Util} from 'leaflet';
+
+import {UI} from './UI';
+
+
+export const SnapshotUI = UI.extend( /** @lends SnapshotUI */ {
+	options: {
+		title: 'Snapshots',
+		collapsed: true,
+		position: 'topleft'
+	},
+
+	/**
+	 * Create a VisiOmatic dialog for taking snapshots of the current
+	 screen/image.
+
+	 * @extends UI
+	 * @memberof module:control/SnapshotUI.js
+	 * @constructs
+	 * @param {object} [options] - Options.
+
+	 * @param {string} [options.title='Snapshots']
+	   Title of the dialog window or panel.
+
+	 * @see {@link UI} for additional control options.
+
+	 * @returns {SnapshotUI} Instance of a VisiOmatic snapshot interface.
+	 */
+	initialize: function (options) {
+		Util.setOptions(this, options);
+
+		this._className = 'visiomatic-control';
+		this._id = 'visiomatic-snapshot';
+		this._sideClass = 'snapshot';
+	},
+
+	/**
+	 * Initialize the snapshot dialog.
+	 * @method
+	 * @static
+	 * @private
+	 */
+	_initDialog: function () {
+		const	className = this._className,
+			layer = this._layer,
+			visio = layer.visio,
+			map = this._map;
+
+		// Image snapshot
+		const	line = this._addDialogLine('Image:', this._dialog),
+			elem = this._addDialogElement(line),
+			items = ['current', 'native'];
+
+		this._snapType = 0;
+		this._snapSelect =  this._addSelectMenu(
+			this._className + '-select',
+			elem,
+			items,
+			undefined,
+			this._snapType,
+			'Select snapshot resolution',
+			function () {
+				this._snapType = parseInt(this._snapSelect.selectedIndex - 1, 10);
+			}
+		);
+
+		const filename = () => visio.imageName.replace(/(\.fits)|(\.fit)|(\.fz)/g, '') +
+			'_' + map.options.crs.latLngToHMSDMS(map.getCenter()).replace(/[\s:.]/g, '');
+		const download = (blob, name) => {
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = name;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+		};
+
+		this._addButton(
+			className + '-button',
+			this._addDialogElement(line),
+			'snapimage',
+			'Snap the image within the current frame',
+			async function () {
+				const bounds = map.getPixelBounds(),
+					binfac = Math.pow(2, visio.maxZoom - map.getZoom()),
+					bin = this._snapType ? 1 : Math.max(1, binfac),
+					name = filename() + '.jpg';
+				try {
+					const response = await fetch(
+						layer.getTileSettingsURL() + '&amp;RGN=' +
+						(binfac * bounds.min.x).toFixed(0) + ',' +
+						(binfac * bounds.min.y).toFixed(0) + ':' +
+						(binfac * bounds.max.x).toFixed(0) + ',' +
+						(binfac * bounds.max.y).toFixed(0) + '&amp;BIN=' + bin.toFixed(0)
+					);
+					if (!response.ok) {
+						const {detail} = await response.json();
+						throw new Error(detail[0]?.msg || detail);
+					}
+					download(await response.blob(), name);
+				} catch (error) {
+					alert('Image export failed: ' + error.message);
+				}
+			}
+		);
+
+		// Screen snapshot
+		const line2 = this._addDialogLine('Screen:', this._dialog),
+			formatCell = this._addDialogElement(line2),
+			elem3 = this._addDialogElement(line2),
+			container = map.getContainer(),
+			controls = container.querySelector('.leaflet-control-container'),
+			format = this._addSelectMenu(className + '-select', formatCell,
+				['PNG', 'JPEG'], undefined, 0, 'Select screenshot format');
+
+		this._addButton(
+			className + '-button',
+			elem3,
+			'printscreen',
+			'Print current screen',
+			function () {
+				const display = controls.style.display;
+				controls.style.display = 'none';
+				try {
+					window.print();
+				} finally {
+					controls.style.display = display;
+				}
+			}
+		);
+
+		this._addButton(
+			className + '-button',
+			elem3,
+			'snapscreen',
+			'Snap current screen',
+			async function () {
+				const jpeg = format.value === '1',
+					name = filename() + (jpeg ? '.jpg' : '.png');
+				try {
+					const canvas = await html2canvas(container, {
+						// Keep adjacent tile edges on whole pixels at fractional display scales.
+						scale: Math.ceil(window.devicePixelRatio),
+						backgroundColor: '#000000',
+						ignoreElements: element => element === controls,
+						// html2canvas can apply nested Leaflet translations twice.
+						// Flatten them only in the copy used for the screenshot.
+						onclone: (_, root) => {
+							root.style.overflow = 'clip';
+							for (const el of root.querySelectorAll('.leaflet-pane [style*="translate"], .leaflet-map-pane')) {
+								const m = new DOMMatrix(el.style.transform);
+								// Firefox also applies inline offsets inside a serialized SVG.
+								// Position its wrapper instead so the offset is applied once.
+								let target = el;
+								if (el.localName === 'svg') {
+									target = root.ownerDocument.createElement('div');
+									target.style.position = 'absolute';
+									el.replaceWith(target);
+									target.appendChild(el);
+									el.style.left = el.style.top = '0';
+								}
+								target.style.left = m.e + 'px';
+								target.style.top = m.f + 'px';
+								m.e = m.f = 0;
+								el.style.transform = m.isIdentity ? 'none' : m.toString();
+							}
+						},
+						useCORS: true,
+						logging: false
+					});
+					canvas.toBlob(blob => {
+						if (blob) {
+							download(blob, name);
+						} else {
+							alert('Could not encode screenshot.');
+						}
+					}, jpeg ? 'image/jpeg' : 'image/png', 0.95);
+				} catch (error) {
+					alert('Screenshot failed: ' + error.message);
+				}
+			}
+		);
+	}
+
+});
+
+
+/**
+ * Instantiate a VisiOmatic dialog for taking snapshots.
+ * @function
+ * @param {object} [options] - Options: see {@link SnapshotUI}
+ * @returns {SnapshotUI} Instance of a VisiOmatic snapshot interface.
+ */
+export const snapshotUI = function (options) {
+	return new SnapshotUI(options);
+};
+
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Namespaces</h3><ul><li><a href="VUtil.html">VUtil</a></li><li><a href="catalogs.html">catalogs</a></li></ul><h3>Classes</h3><ul><li><a href="AIT.html">AIT</a></li><li><a href="CAR.html">CAR</a></li><li><a href="CEA.html">CEA</a></li><li><a href="COE.html">COE</a></li><li><a href="Catalog.html">Catalog</a></li><li><a href="CatalogUI.html">CatalogUI</a></li><li><a href="CelSys.html">CelSys</a></li><li><a href="ChannelUI.html">ChannelUI</a></li><li><a href="Conical.html">Conical</a></li><li><a href="Coords.html">Coords</a></li><li><a href="Cylindrical.html">Cylindrical</a></li><li><a href="DocUI.html">DocUI</a></li><li><a href="Ellipse.html">Ellipse</a></li><li><a href="EllipseMarker.html">EllipseMarker</a></li><li><a href="ExtraMap.html">ExtraMap</a></li><li><a href="FlipsSwitch.html">FlipsSwitch</a></li><li><a href="FullScreen.html">FullScreen</a></li><li><a href="ImageUI.html">ImageUI</a></li><li><a href="MER.html">MER</a></li><li><a href="MOL.html">MOL</a></li><li><a href="PIX.html">PIX</a></li><li><a href="PixelValues.html">PixelValues</a></li><li><a href="PreferencesUI.html">PreferencesUI</a></li><li><a href="ProfileUI.html">ProfileUI</a></li><li><a href="Projection.html">Projection</a></li><li><a href="RGB.html">RGB</a></li><li><a href="RegionUI.html">RegionUI</a></li><li><a href="Reticle.html">Reticle</a></li><li><a href="Scale.html">Scale</a></li><li><a href="Sidebar.html">Sidebar</a></li><li><a href="SnapshotUI.html">SnapshotUI</a></li><li><a href="Spinbox.html">Spinbox</a></li><li><a href="TAN.html">TAN</a></li><li><a href="TPV.html">TPV</a></li><li><a href="UI.html">UI</a></li><li><a href="VTileLayer.html">VTileLayer</a></li><li><a href="WCS.html">WCS</a></li><li><a href="ZEA.html">ZEA</a></li><li><a href="Zenithal.html">Zenithal</a></li></ul><h3>Events</h3><ul><li><a href="VTileLayer.html#.event:channelupdate">channelupdate</a></li><li><a href="VTileLayer.html#.event:metaload">metaload</a></li></ul><h3>Global</h3><ul><li><a href="global.html#catalogUI">catalogUI</a></li><li><a href="global.html#channelUI">channelUI</a></li><li><a href="global.html#coords">coords</a></li><li><a href="global.html#docUI">docUI</a></li><li><a href="global.html#ellipse">ellipse</a></li><li><a href="global.html#ellipseMarker">ellipseMarker</a></li><li><a href="global.html#flipSwitch">flipSwitch</a></li><li><a href="global.html#fullScreen">fullScreen</a></li><li><a href="global.html#imageUI">imageUI</a></li><li><a href="global.html#pixelValues">pixelValues</a></li><li><a href="global.html#preferencesUI">preferencesUI</a></li><li><a href="global.html#profileUI">profileUI</a></li><li><a href="global.html#regionUI">regionUI</a></li><li><a href="global.html#reticle">reticle</a></li><li><a href="global.html#rgb">rgb</a></li><li><a href="global.html#scale">scale</a></li><li><a href="global.html#sidebar">sidebar</a></li><li><a href="global.html#skybotAngle">skybotAngle</a></li><li><a href="global.html#snapshotUI">snapshotUI</a></li><li><a href="global.html#spinbox">spinbox</a></li><li><a href="global.html#vTileLayer">vTileLayer</a></li><li><a href="global.html#wcs">wcs</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Tue Dec 15 2026 07:25:28 GMT+0000 (Coordinated Universal Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

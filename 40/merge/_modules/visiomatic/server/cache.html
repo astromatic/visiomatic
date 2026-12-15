@@ -1,0 +1,538 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>visiomatic.server.cache &mdash; VisiOmatic 3.1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_js.css" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/autodoc_pydantic.css" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/custom.css?v=3ff5e572" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            VisiOmatic
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../intro.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../overview.html">Technical overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../setup.html">Setup</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../interface.html">How to use VisiOmatic</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../references.html">References</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">VisiOmatic</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">visiomatic.server.cache</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for visiomatic.server.cache</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Shared disk image cache and per-worker image metadata cache.</span>
+<span class="sd">"""</span>
+<span class="c1"># Copyright CFHT/CNRS/SorbonneU</span>
+<span class="c1"># Licensed under the MIT licence</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExitStack</span><span class="p">,</span> <span class="n">contextmanager</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hashlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">blake2b</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mmap</span><span class="w"> </span><span class="kn">import</span> <span class="n">ACCESS_WRITE</span><span class="p">,</span> <span class="n">mmap</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">stat</span><span class="w"> </span><span class="kn">import</span> <span class="n">S_IMODE</span><span class="p">,</span> <span class="n">S_ISDIR</span><span class="p">,</span> <span class="n">S_ISLNK</span><span class="p">,</span> <span class="n">S_ISREG</span><span class="p">,</span> <span class="n">S_ISVTX</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">threading</span><span class="w"> </span><span class="kn">import</span> <span class="n">Event</span><span class="p">,</span> <span class="n">Lock</span><span class="p">,</span> <span class="n">Thread</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">time</span><span class="w"> </span><span class="kn">import</span> <span class="n">monotonic</span><span class="p">,</span> <span class="n">time_ns</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Iterator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">weakref</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReferenceType</span><span class="p">,</span> <span class="n">ref</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.tiled</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageBuildLimitError</span><span class="p">,</span> <span class="n">Tiled</span><span class="p">,</span> <span class="n">delTiled</span><span class="p">,</span> <span class="n">get_image_filename</span><span class="p">,</span> <span class="n">get_object_filename</span><span class="p">,</span> <span class="n">pickledTiled</span>
+
+<span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"win32"</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ctypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">POINTER</span><span class="p">,</span> <span class="n">Structure</span><span class="p">,</span> <span class="n">WinDLL</span><span class="p">,</span> <span class="n">WinError</span><span class="p">,</span> <span class="n">byref</span><span class="p">,</span> <span class="n">c_size_t</span><span class="p">,</span> <span class="n">get_last_error</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ctypes.wintypes</span><span class="w"> </span><span class="kn">import</span> <span class="n">BOOL</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">HANDLE</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">msvcrt</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_osfhandle</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Overlapped</span><span class="p">(</span><span class="n">Structure</span><span class="p">):</span>
+        <span class="n">_fields_</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="s2">"Internal"</span><span class="p">,</span> <span class="n">c_size_t</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"InternalHigh"</span><span class="p">,</span> <span class="n">c_size_t</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"Offset"</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"OffsetHigh"</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"hEvent"</span><span class="p">,</span> <span class="n">HANDLE</span><span class="p">),</span>
+        <span class="p">]</span>
+
+    <span class="n">LOCKFILE_EXCLUSIVE_LOCK</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">kernel32</span> <span class="o">=</span> <span class="n">WinDLL</span><span class="p">(</span><span class="s2">"kernel32"</span><span class="p">,</span> <span class="n">use_last_error</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">lock_file_ex</span> <span class="o">=</span> <span class="n">kernel32</span><span class="o">.</span><span class="n">LockFileEx</span>
+    <span class="n">lock_file_ex</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">HANDLE</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">POINTER</span><span class="p">(</span><span class="n">Overlapped</span><span class="p">)]</span>
+    <span class="n">lock_file_ex</span><span class="o">.</span><span class="n">restype</span> <span class="o">=</span> <span class="n">BOOL</span>
+    <span class="n">unlock_file_ex</span> <span class="o">=</span> <span class="n">kernel32</span><span class="o">.</span><span class="n">UnlockFileEx</span>
+    <span class="n">unlock_file_ex</span><span class="o">.</span><span class="n">argtypes</span> <span class="o">=</span> <span class="p">[</span><span class="n">HANDLE</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">DWORD</span><span class="p">,</span> <span class="n">POINTER</span><span class="p">(</span><span class="n">Overlapped</span><span class="p">)]</span>
+    <span class="n">unlock_file_ex</span><span class="o">.</span><span class="n">restype</span> <span class="o">=</span> <span class="n">BOOL</span>
+
+    <span class="nd">@contextmanager</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_lock</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">exclusive</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+        <span class="n">fd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_CREAT</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDWR</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_BINARY</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">handle</span> <span class="o">=</span> <span class="n">get_osfhandle</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="n">Overlapped</span><span class="p">()</span>
+            <span class="c1"># LockFileEx on this synchronous handle waits for the lock.</span>
+            <span class="n">flags</span> <span class="o">=</span> <span class="n">LOCKFILE_EXCLUSIVE_LOCK</span> <span class="k">if</span> <span class="n">exclusive</span> <span class="k">else</span> <span class="mi">0</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">lock_file_ex</span><span class="p">(</span><span class="n">handle</span><span class="p">,</span> <span class="n">flags</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">byref</span><span class="p">(</span><span class="n">offset</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="n">WinError</span><span class="p">(</span><span class="n">get_last_error</span><span class="p">())</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">yield</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">unlock_file_ex</span><span class="p">(</span><span class="n">handle</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">byref</span><span class="p">(</span><span class="n">offset</span><span class="p">)):</span>
+                    <span class="k">raise</span> <span class="n">WinError</span><span class="p">(</span><span class="n">get_last_error</span><span class="p">())</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+
+<span class="k">else</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">fcntl</span><span class="w"> </span><span class="kn">import</span> <span class="n">flock</span><span class="p">,</span> <span class="n">LOCK_EX</span><span class="p">,</span> <span class="n">LOCK_SH</span>
+
+    <span class="nd">@contextmanager</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">file_lock</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">exclusive</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+        <span class="n">fd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_CREAT</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDWR</span><span class="p">,</span> <span class="mo">0o600</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">flock</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="n">LOCK_EX</span> <span class="k">if</span> <span class="n">exclusive</span> <span class="k">else</span> <span class="n">LOCK_SH</span><span class="p">)</span>
+            <span class="k">yield</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="ImageCacheError">
+<a class="viewcode-back" href="../../../api/server/cache.html#visiomatic.server.cache.ImageCacheError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ImageCacheError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""An image could not be opened or cached."""</span></div>
+
+
+
+<span class="n">_CACHE_DATA_SUFFIXES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">".pkl"</span><span class="p">,</span> <span class="s2">".pkl.tmp"</span><span class="p">,</span> <span class="s2">".data.np"</span><span class="p">,</span> <span class="s2">".tiles.np"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_cache_parent</span><span class="p">(</span><span class="n">parent</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">stat_result</span><span class="p">,</span> <span class="n">owner</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">private</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="c1"># A sticky directory such as /tmp protects entries owned by us or root.</span>
+    <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">S_ISDIR</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span><span class="p">)</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">st_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">owner</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="p">(</span><span class="ow">not</span> <span class="n">private</span> <span class="ow">and</span> <span class="n">state</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">&amp;</span> <span class="mo">0o022</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">state</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">&amp;</span> <span class="n">S_ISVTX</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Untrusted parent directory for image cache: </span><span class="si">{</span><span class="n">parent</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">private</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">&amp;</span> <span class="mo">0o011</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="prepare_cache_directory">
+<a class="viewcode-back" href="../../../api/server/cache.html#visiomatic.server.cache.prepare_cache_directory">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">prepare_cache_directory</span><span class="p">(</span><span class="n">directory</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create the cache and check its trust boundary before opening any entry."""</span>
+    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"win32"</span><span class="p">:</span>
+        <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">directory</span>
+
+    <span class="n">owner</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">geteuid</span><span class="p">()</span>
+    <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">directory</span><span class="p">))</span>
+    <span class="n">resolved</span> <span class="o">=</span> <span class="n">directory</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">directory</span> <span class="o">!=</span> <span class="n">resolved</span><span class="p">:</span>
+        <span class="c1"># Check the configured path before accepting a symlink's destination.</span>
+        <span class="n">private</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="nb">reversed</span><span class="p">(</span><span class="n">directory</span><span class="o">.</span><span class="n">parents</span><span class="p">),</span> <span class="n">directory</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">state</span> <span class="o">=</span> <span class="n">component</span><span class="o">.</span><span class="n">lstat</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="k">if</span> <span class="n">S_ISLNK</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">st_uid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">owner</span><span class="p">):</span>
+                    <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Untrusted symlink for image cache: </span><span class="si">{</span><span class="n">component</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">component</span> <span class="o">!=</span> <span class="n">directory</span><span class="p">:</span>
+                <span class="n">private</span> <span class="o">=</span> <span class="n">_check_cache_parent</span><span class="p">(</span><span class="n">component</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">private</span><span class="p">)</span>
+        <span class="n">directory</span> <span class="o">=</span> <span class="n">resolved</span>
+
+    <span class="n">private</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">parent</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">directory</span><span class="o">.</span><span class="n">parents</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">lstat</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="mo">0o700</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="n">parent</span><span class="o">.</span><span class="n">lstat</span><span class="p">()</span>
+        <span class="n">private</span> <span class="o">=</span> <span class="n">_check_cache_parent</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">private</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">directory</span> <span class="o">==</span> <span class="n">directory</span><span class="o">.</span><span class="n">parent</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Use a dedicated directory for the image cache: </span><span class="si">{</span><span class="n">directory</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="mo">0o700</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">directory</span><span class="o">.</span><span class="n">lstat</span><span class="p">()</span>
+    <span class="n">mode</span> <span class="o">=</span> <span class="n">S_IMODE</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">S_ISDIR</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span><span class="p">)</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">st_uid</span> <span class="o">!=</span> <span class="n">owner</span> <span class="ow">or</span> <span class="p">(</span><span class="ow">not</span> <span class="n">private</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">&amp;</span> <span class="mo">0o022</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Image cache must be owned by the service account and protected from other writers: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">directory</span><span class="si">}</span><span class="s2">. Set cache_dir to a new private directory if this cache may have been modified."</span>
+        <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">directory</span><span class="o">.</span><span class="n">iterdir</span><span class="p">():</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">_CACHE_DATA_SUFFIXES</span><span class="p">)</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".revisions"</span><span class="p">,</span> <span class="s2">".prune.lock"</span><span class="p">)</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">".image-"</span><span class="p">,</span> <span class="s2">".pin-"</span><span class="p">))</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">suffix</span> <span class="o">==</span> <span class="s2">".lock"</span><span class="p">)):</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">lstat</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="k">continue</span>  <span class="c1"># Another worker removed or published a cache entry.</span>
+        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">S_ISREG</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_mode</span><span class="p">)</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">st_uid</span> <span class="o">!=</span> <span class="n">owner</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">st_nlink</span> <span class="o">!=</span> <span class="mi">1</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="ow">not</span> <span class="n">private</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">&amp;</span> <span class="mo">0o011</span> <span class="ow">and</span> <span class="n">state</span><span class="o">.</span><span class="n">st_mode</span> <span class="o">&amp;</span> <span class="mo">0o022</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Untrusted image cache entry: </span><span class="si">{</span><span class="n">entry</span><span class="si">}</span><span class="s2">. Set cache_dir to a new private directory."</span>
+            <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">!=</span> <span class="mo">0o700</span><span class="p">:</span>
+        <span class="n">directory</span><span class="o">.</span><span class="n">chmod</span><span class="p">(</span><span class="mo">0o700</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">directory</span></div>
+
+
+
+<span class="c1"># One slot per image-lock stripe. Writers update their slot while holding the</span>
+<span class="c1"># exclusive stripe lock. A collision invalidates both images' local mappings.</span>
+<span class="n">_STRIPE_COUNT</span> <span class="o">=</span> <span class="mi">4096</span>
+<span class="n">_VALIDATE_INTERVAL</span> <span class="o">=</span> <span class="mf">1.0</span>
+<span class="n">_SWEEP_INTERVAL</span> <span class="o">=</span> <span class="mf">0.05</span>
+<span class="n">_PIN_MAPPINGS</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"win32"</span>
+
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_MappedImage</span><span class="p">:</span>
+    <span class="n">tiled</span><span class="p">:</span> <span class="n">Tiled</span>
+    <span class="n">signature</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="n">stripe</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">revision</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">expires</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">pin</span><span class="p">:</span> <span class="n">ExitStack</span>
+    <span class="n">guard</span><span class="p">:</span> <span class="n">Lock</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Lock</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">unmap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tiled</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tiled</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"tiles"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pin</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sweep</span><span class="p">(</span><span class="n">cache_ref</span><span class="p">:</span> <span class="n">ReferenceType</span><span class="p">[</span><span class="n">ImageCache</span><span class="p">],</span> <span class="n">stop</span><span class="p">:</span> <span class="n">Event</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">while</span> <span class="ow">not</span> <span class="n">stop</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">_SWEEP_INTERVAL</span><span class="p">):</span>
+        <span class="n">cache</span> <span class="o">=</span> <span class="n">cache_ref</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">_unmap_invalidated</span><span class="p">()</span>
+        <span class="k">del</span> <span class="n">cache</span>
+
+
+<div class="viewcode-block" id="ImageCache">
+<a class="viewcode-back" href="../../../api/server/cache.html#visiomatic.server.cache.ImageCache">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ImageCache</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Share disk entries across workers and keep their hot arrays mapped.</span>
+
+<span class="sd">    Warm reads consult a shared revision counter and use the existing maps.</span>
+<span class="sd">    The file locks protect disk changes and creation of new mappings.</span>
+<span class="sd">    Each server worker uses one cache from its event loop. The yielded arrays</span>
+<span class="sd">    are valid for the lifetime of the open context.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">directory</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">maxsize</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">**</span><span class="n">image_options</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">=</span> <span class="n">prepare_cache_directory</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">maxsize</span> <span class="o">=</span> <span class="n">maxsize</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">image_options</span> <span class="o">=</span> <span class="n">image_options</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">:</span> <span class="n">OrderedDict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">_MappedImage</span><span class="p">]</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span> <span class="o">=</span> <span class="n">Lock</span><span class="p">()</span>
+        <span class="k">with</span> <span class="n">file_lock</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">".prune.lock"</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">".revisions"</span><span class="p">,</span> <span class="s2">"a+b"</span><span class="p">)</span> <span class="k">as</span> <span class="n">index</span><span class="p">:</span>
+                <span class="n">size</span> <span class="o">=</span> <span class="n">_STRIPE_COUNT</span> <span class="o">*</span> <span class="mi">8</span>
+                <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">fstat</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span><span class="o">.</span><span class="n">st_size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">index</span><span class="o">.</span><span class="n">truncate</span><span class="p">(</span><span class="n">size</span><span class="p">)</span>
+                    <span class="n">index</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_index</span> <span class="o">=</span> <span class="n">mmap</span><span class="p">(</span><span class="n">index</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span> <span class="n">size</span><span class="p">,</span> <span class="n">access</span><span class="o">=</span><span class="n">ACCESS_WRITE</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span> <span class="o">=</span> <span class="nb">memoryview</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">"Q"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop</span> <span class="o">=</span> <span class="n">Event</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sweeper</span> <span class="o">=</span> <span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">_sweep</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">ref</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stop</span><span class="p">),</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sweeper</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stop</span><span class="o">.</span><span class="n">is_set</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_stop</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sweeper</span><span class="o">.</span><span class="n">join</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">unmap</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_stripe</span><span class="p">(</span><span class="n">marker</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">blake2b</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">digest_size</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">(),</span> <span class="s2">"big"</span><span class="p">)</span> <span class="o">%</span> <span class="n">_STRIPE_COUNT</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_writer_pin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stripe</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">locks</span><span class="p">:</span> <span class="n">ExitStack</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># The revision changes before a writer touches disk. On Windows the</span>
+        <span class="c1"># exclusive pin also waits for other workers to unmap the old files.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">stripe</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">stripe</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">64</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_unmap_invalidated</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">_PIN_MAPPINGS</span><span class="p">:</span>
+            <span class="n">locks</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">file_lock</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">".pin-</span><span class="si">{</span><span class="n">stripe</span><span class="si">:</span><span class="s2">03x</span><span class="si">}</span><span class="s2">.lock"</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unmap_invalidated</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span><span class="p">:</span>
+            <span class="n">entries</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+        <span class="k">for</span> <span class="n">filename</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">revision</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">entry</span><span class="o">.</span><span class="n">stripe</span><span class="p">]</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">guard</span><span class="o">.</span><span class="n">acquire</span><span class="p">(</span><span class="kc">False</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="ow">is</span> <span class="n">entry</span><span class="p">:</span>
+                            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">[</span><span class="n">filename</span><span class="p">]</span>
+                    <span class="n">entry</span><span class="o">.</span><span class="n">unmap</span><span class="p">()</span>
+                <span class="k">finally</span><span class="p">:</span>
+                    <span class="n">entry</span><span class="o">.</span><span class="n">guard</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+
+    <span class="nd">@contextmanager</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Tiled</span><span class="p">]:</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">entry</span><span class="o">.</span><span class="n">guard</span><span class="p">:</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">revision</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">entry</span><span class="o">.</span><span class="n">stripe</span><span class="p">]</span>
+                        <span class="ow">and</span> <span class="n">monotonic</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">entry</span><span class="o">.</span><span class="n">expires</span><span class="p">):</span>
+                    <span class="k">yield</span> <span class="n">entry</span><span class="o">.</span><span class="n">tiled</span>
+                    <span class="k">return</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_open_disk</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">tiled</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="n">tiled</span>
+
+    <span class="nd">@contextmanager</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_open_disk</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Tiled</span><span class="p">]:</span>
+        <span class="n">marker</span> <span class="o">=</span> <span class="n">get_object_filename</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span><span class="p">)</span>
+        <span class="n">stripe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stripe</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span>
+        <span class="n">lock</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">".image-</span><span class="si">{</span><span class="n">stripe</span><span class="si">:</span><span class="s2">03x</span><span class="si">}</span><span class="s2">.lock"</span>
+        <span class="n">built</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">ExitStack</span><span class="p">()</span> <span class="k">as</span> <span class="n">locks</span><span class="p">:</span>
+                <span class="n">locks</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">file_lock</span><span class="p">(</span><span class="n">lock</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">marker</span><span class="p">,</span> <span class="n">stripe</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">locks</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+                        <span class="n">locks</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">file_lock</span><span class="p">(</span><span class="n">lock</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+                        <span class="c1"># Another worker may have built the image while we waited.</span>
+                        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">marker</span><span class="p">,</span> <span class="n">stripe</span><span class="p">)</span>
+                        <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                            <span class="n">source</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+                            <span class="k">with</span> <span class="n">ExitStack</span><span class="p">()</span> <span class="k">as</span> <span class="n">pin</span><span class="p">:</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">_writer_pin</span><span class="p">(</span><span class="n">stripe</span><span class="p">,</span> <span class="n">pin</span><span class="p">)</span>
+                                <span class="n">tiled</span> <span class="o">=</span> <span class="n">pickledTiled</span><span class="p">(</span>
+                                    <span class="n">filename</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">image_options</span>
+                                <span class="p">)</span>
+                            <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remember</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">stripe</span><span class="p">,</span> <span class="n">tiled</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">marker</span><span class="p">),</span> <span class="n">source</span><span class="p">)</span>
+                            <span class="n">built</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">except</span> <span class="n">ImageBuildLimitError</span><span class="p">:</span>
+                    <span class="k">raise</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="n">ImageCacheError</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">))</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+                <span class="k">with</span> <span class="n">entry</span><span class="o">.</span><span class="n">guard</span><span class="p">:</span>
+                    <span class="k">yield</span> <span class="n">entry</span><span class="o">.</span><span class="n">tiled</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">built</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">prune</span><span class="p">()</span>
+                <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+                    <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"uvicorn.error"</span><span class="p">)</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="s2">"Could not trim the image cache"</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span>
+                    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remember</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">stripe</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">tiled</span><span class="p">:</span> <span class="n">Tiled</span><span class="p">,</span>
+                  <span class="n">state</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">stat_result</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">stat_result</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_MappedImage</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_forget</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">ExitStack</span><span class="p">()</span> <span class="k">as</span> <span class="n">pin</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">_PIN_MAPPINGS</span><span class="p">:</span>
+                <span class="n">pin</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">file_lock</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">".pin-</span><span class="si">{</span><span class="n">stripe</span><span class="si">:</span><span class="s2">03x</span><span class="si">}</span><span class="s2">.lock"</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+            <span class="c1"># Open both files under the disk lock. Keep their mapped storage</span>
+            <span class="c1"># and use normal ndarray slices without the memmap subclass hooks.</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">tiled</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_data</span><span class="p">()</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span>
+                <span class="n">tiled</span><span class="o">.</span><span class="n">tiles</span> <span class="o">=</span> <span class="n">tiled</span><span class="o">.</span><span class="n">get_tiles</span><span class="p">()</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="n">tiled</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"data"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="n">tiled</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"tiles"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">raise</span>
+            <span class="n">entry</span> <span class="o">=</span> <span class="n">_MappedImage</span><span class="p">(</span><span class="n">tiled</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_signature</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">source</span><span class="p">),</span> <span class="n">stripe</span><span class="p">,</span>
+                                 <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">stripe</span><span class="p">],</span> <span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="n">_VALIDATE_INTERVAL</span><span class="p">,</span>
+                                 <span class="n">pin</span><span class="o">.</span><span class="n">pop_all</span><span class="p">())</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">[</span><span class="n">filename</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry</span>
+            <span class="n">oldest</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">popitem</span><span class="p">(</span><span class="n">last</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">maxsize</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">oldest</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">oldest</span><span class="o">.</span><span class="n">guard</span><span class="p">:</span>
+                <span class="n">oldest</span><span class="o">.</span><span class="n">unmap</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">entry</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_forget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span><span class="p">:</span>
+            <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">entry</span><span class="o">.</span><span class="n">guard</span><span class="p">:</span>
+                <span class="n">entry</span><span class="o">.</span><span class="n">unmap</span><span class="p">()</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_signature</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">stat_result</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">stat_result</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">st_ino</span><span class="p">,</span> <span class="n">state</span><span class="o">.</span><span class="n">st_mtime_ns</span><span class="p">,</span> <span class="o">*</span><span class="n">Tiled</span><span class="o">.</span><span class="n">source_signature</span><span class="p">(</span><span class="n">source</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">marker</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">stripe</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_MappedImage</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_forget</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">entry</span><span class="o">.</span><span class="n">revision</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_revisions</span><span class="p">[</span><span class="n">stripe</span><span class="p">]</span>
+                <span class="ow">or</span> <span class="n">entry</span><span class="o">.</span><span class="n">signature</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_signature</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">source</span><span class="p">)):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_forget</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+            <span class="n">tiled</span> <span class="o">=</span> <span class="n">Tiled</span><span class="o">.</span><span class="n">load_cache</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">marker</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">image_options</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">tiled</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remember</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">stripe</span><span class="p">,</span> <span class="n">tiled</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+        <span class="n">entry</span><span class="o">.</span><span class="n">expires</span> <span class="o">=</span> <span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="n">_VALIDATE_INTERVAL</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_images_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">images</span><span class="o">.</span><span class="n">move_to_end</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="n">time_ns</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">now</span> <span class="o">-</span> <span class="n">state</span><span class="o">.</span><span class="n">st_atime_ns</span> <span class="o">&gt;=</span> <span class="mi">1_000_000_000</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">utime</span><span class="p">(</span><span class="n">marker</span><span class="p">,</span> <span class="n">ns</span><span class="o">=</span><span class="p">(</span><span class="n">now</span><span class="p">,</span> <span class="n">state</span><span class="o">.</span><span class="n">st_mtime_ns</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">entry</span>
+
+<div class="viewcode-block" id="ImageCache.prune">
+<a class="viewcode-back" href="../../../api/server/cache.html#visiomatic.server.cache.ImageCache.prune">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prune</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">recover</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">clear</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Trim least-recently-used disk entries, including those from earlier runs."""</span>
+        <span class="k">with</span> <span class="n">file_lock</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">".prune.lock"</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">recover</span> <span class="ow">or</span> <span class="n">clear</span><span class="p">:</span>
+                <span class="n">prefixes</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">candidate</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">removesuffix</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
+                    <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">_CACHE_DATA_SUFFIXES</span>
+                    <span class="k">if</span> <span class="n">candidate</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span>
+                <span class="p">}</span>
+                <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="p">:</span>
+                    <span class="n">marker</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="p">(</span><span class="n">prefix</span> <span class="o">+</span> <span class="s2">".pkl"</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">clear</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">marker</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="n">marker</span><span class="p">,</span> <span class="n">missing_only</span><span class="o">=</span><span class="ow">not</span> <span class="n">clear</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">clear</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="n">entries</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.pkl"</span><span class="p">):</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">state</span> <span class="o">=</span> <span class="n">candidate</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span>
+                    <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                        <span class="k">continue</span>
+                    <span class="n">entries</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">state</span><span class="o">.</span><span class="n">st_atime_ns</span><span class="p">,</span> <span class="n">candidate</span><span class="p">))</span>
+                <span class="n">excess</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">maxsize</span>
+                <span class="k">if</span> <span class="n">excess</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">return</span>
+                <span class="k">for</span> <span class="n">atime</span><span class="p">,</span> <span class="n">marker</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entries</span><span class="p">)[:</span><span class="n">excess</span><span class="p">]:</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">(</span><span class="n">marker</span><span class="p">,</span> <span class="n">atime</span><span class="o">=</span><span class="n">atime</span><span class="p">):</span>
+                        <span class="k">break</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">return</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_remove</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">marker</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">atime</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">missing_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">stripe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stripe</span><span class="p">(</span><span class="n">marker</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">ExitStack</span><span class="p">()</span> <span class="k">as</span> <span class="n">locks</span><span class="p">:</span>
+            <span class="n">locks</span><span class="o">.</span><span class="n">enter_context</span><span class="p">(</span><span class="n">file_lock</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">directory</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">".image-</span><span class="si">{</span><span class="n">stripe</span><span class="si">:</span><span class="s2">03x</span><span class="si">}</span><span class="s2">.lock"</span><span class="p">,</span> <span class="n">exclusive</span><span class="o">=</span><span class="kc">True</span>
+            <span class="p">))</span>
+            <span class="k">if</span> <span class="n">missing_only</span> <span class="ow">and</span> <span class="n">marker</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="n">atime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">marker</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_atime_ns</span> <span class="o">!=</span> <span class="n">atime</span><span class="p">:</span>
+                        <span class="k">return</span> <span class="kc">False</span>
+                <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_writer_pin</span><span class="p">(</span><span class="n">stripe</span><span class="p">,</span> <span class="n">locks</span><span class="p">)</span>
+            <span class="n">delTiled</span><span class="p">(</span><span class="n">get_image_filename</span><span class="p">(</span><span class="n">marker</span><span class="o">.</span><span class="n">stem</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">directory</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">True</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026 CEA/CFHT/CNRS/UParisSaclay.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
